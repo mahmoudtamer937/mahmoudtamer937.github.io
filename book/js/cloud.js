@@ -1,16 +1,17 @@
-/* الربط بـ Supabase. بيتفعل بـ ?cloud=1 (والعادي لسه نسخة تجريبية على الجهاز).
+/* الربط بـ Supabase.
    الفكرة: db يفضل نسخة محلية، وأي تغيير من صاحب النشاط بيتبعت للقاعدة بمقارنته بآخر نسخة وصلت منها.
-   حجز العميل بيروح بدالة create_booking. المرحلة دي: الأنشطة اللي بتتحجز بالساعة بس. */
+   حجز العميل بيروح بدوال create_booking و create_stay و create_seats. */
 const CLOUD = window.CLOUD_OVERRIDE || { url: 'https://lqsnbtgwiomkbjpgdxav.supabase.co', key: 'sb_publishable_1ClXMiQ60aiZz76f_OjLIA_EXaB6Z-D' }; // المفتاح العام، آمن في المتصفح
-const cloudOn = new URLSearchParams(location.search).get('cloud') === '1';
+/* الموقع المنشور بيشتغل على القاعدة، و ?demo=1 هي النسخة التجريبية على الجهاز */
+const urlFlags = new URLSearchParams(location.search);
+const cloudOn = urlFlags.get('cloud') === '1' || (!urlFlags.has('demo') && location.hostname.endsWith('.github.io'));
 
 if (cloudOn) (() => {
   const LS = 'bookvo.cloud';
-  let geo = false, session = null, snap = {}, mine = { list: [], favs: [] }, queue = Promise.resolve();
+  let geo = false, admin = false, session = null, snap = {}, mine = { list: [], favs: [] }, queue = Promise.resolve();
   try { const x = JSON.parse(localStorage.getItem(LS)); session = x?.session || null; mine = x?.mine || mine; } catch (e) { /* أول مرة */ }
   const persist = () => { try { localStorage.setItem(LS, JSON.stringify({ session, mine })); } catch (e) { /* التخزين مقفول */ } };
   uid = () => crypto.randomUUID();
-  Object.values(TYPES).forEach(x => { if (x.mode) x.live = false; });
 
   /* ---------- الاتصال ---------- */
   async function call(path, { method = 'GET', body, auth = true, prefer } = {}) {
@@ -35,7 +36,8 @@ if (cloudOn) (() => {
     bookings_barber_id_during_excl: 'That time was just taken, pick another', too_many_bookings: 'You already have 3 open bookings with this number',
     bad_phone: 'That mobile number is not valid', shop_closed: 'No longer available, pick another', day_closed: 'This day is closed, reopen it from Daily close first',
     'Invalid login': 'Wrong email or password', 'already registered': 'This email already has an account', 'Email not confirmed': 'Confirm your email first',
-    'at least 6': 'Password must be at least 6 characters'
+    'at least 6': 'Password must be at least 6 characters', not_available: 'No longer available, pick another',
+    shop_not_found: 'This place is not accepting bookings yet', not_allowed: 'You can rate after the visit is finished'
   };
 
   /* ---------- الوقت: توقيت الدولة <-> UTC ---------- */
@@ -59,10 +61,12 @@ if (cloudOn) (() => {
 
   /* ---------- تحويل الصفوف ---------- */
   const shopIn = r => ({ id: r.id, type: r.type, country: r.country, name: r.name, gov: r.gov, city: r.city, address: r.address, phone: r.phone, open: r.opens.slice(0, 5), close: r.closes.slice(0, 5),
-    step: TYPES[r.type]?.step || 15, offDays: r.off_days, loyalty: r.loyalty, pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, trips: [], owner: r.owner_id, lat: r.lat ?? null, lng: r.lng ?? null,
+    step: TYPES[r.type]?.step || 15, approved: r.approved !== false, offDays: r.off_days, loyalty: r.loyalty, pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, owner: r.owner_id, lat: r.lat ?? null, lng: r.lng ?? null,
     barbers: (r.barbers || []).map(b => ({ id: b.id, name: b.name, commission: +b.commission, active: b.active })),
-    services: (r.services || []).filter(x => x.active).map(x => ({ id: x.id, name: x.name, dur: x.minutes, price: +x.price, qty: x.qty })) });
-  const bookingIn = (r, s) => ({ id: r.id, code: r.id.slice(-5).toUpperCase(), shopId: r.shop_id, barberId: r.barber_id, ...fromRange(r.during, s), services: r.services.map(x => ({ ...x, dur: x.minutes })), total: +r.total,
+    services: (r.services || []).filter(x => x.active).map(x => ({ id: x.id, name: x.name, dur: x.minutes, price: +x.price, qty: x.qty })),
+    trips: (r.trips || []).map(x => { const at = local(Date.parse(x.starts_at), countryOf(r).tz); return { id: x.id, serviceId: x.service_id, date: at.date, time: hhmm(at.min), seats: x.seats, price: +x.price }; }) });
+  const extras = r => r.days ? { days: r.days, dur: r.days * 1440 } : r.trip_id ? { tripId: r.trip_id, seats: r.seats } : {};
+  const bookingIn = (r, s) => ({ id: r.id, code: r.id.slice(-5).toUpperCase(), shopId: r.shop_id, barberId: r.barber_id || '', ...fromRange(r.during, s), ...extras(r), services: r.services.map((x, i) => ({ ...x, dur: x.minutes, ...(r.service_id && !i ? { id: r.service_id } : {}) })), total: +r.total,
     name: r.client_name, phone: r.client_phone, status: r.status, note: r.note, address: r.address, r24: !!r.reminded_day_at, r2: !!r.reminded_2h_at,
     prepay: r.prepay_method ? { method: r.prepay_method, ref: r.prepay_ref, amount: +r.total } : null,
     pay: r.paid_on ? { method: r.pay_method, discount: +r.discount, tip: +r.tip, commission: +r.commission, date: r.paid_on } : undefined });
@@ -71,9 +75,10 @@ if (cloudOn) (() => {
   const TABLES = {
     shops: s => [{ id: s.id, type: s.type, country: s.country, name: s.name, gov: s.gov, city: s.city, address: s.address, phone: s.phone, opens: s.open, closes: s.close, off_days: s.offDays, loyalty: s.loyalty, instapay: s.pay.instapay, wallet: s.pay.wallet, ...(geo ? { lat: s.lat ?? null, lng: s.lng ?? null } : {}) }],
     barbers: s => s.barbers.map(b => ({ id: b.id, shop_id: s.id, name: b.name, commission: b.commission, active: b.active })),
-    services: s => s.services.map(x => ({ id: x.id, shop_id: s.id, name: x.name, minutes: x.dur, price: x.price, active: true })),
+    services: s => s.services.map(x => ({ id: x.id, shop_id: s.id, name: x.name, minutes: x.dur || 60, qty: x.qty || 1, price: x.price, active: true })),
+    trips: s => s.trips.map(x => ({ id: x.id, shop_id: s.id, service_id: x.serviceId, starts_at: toUtc(x.date, toMin(x.time), countryOf(s).tz), seats: x.seats, price: x.price })),
     products: s => db.products.filter(p => p.shopId === s.id).map(p => ({ id: p.id, shop_id: s.id, name: p.name, price: p.price, cost: p.cost, qty: p.qty })),
-    bookings: s => db.bookings.filter(b => b.shopId === s.id && !b.busy).map(b => ({ id: b.id, shop_id: s.id, barber_id: b.barberId, client_name: b.name, client_phone: b.phone, during: range(b, s),
+    bookings: s => db.bookings.filter(b => b.shopId === s.id && !b.busy).map(b => ({ id: b.id, shop_id: s.id, barber_id: b.barberId || null, service_id: b.days ? b.services[0].id : null, days: b.days || null, trip_id: b.tripId || null, seats: b.seats || null, client_name: b.name, client_phone: b.phone, during: range(b, s),
       services: b.services.map(x => ({ name: x.name, price: x.price, minutes: x.dur })), total: b.total, status: b.status, note: b.note || '', address: b.address || '',
       pay_method: b.pay?.method ?? null, discount: b.pay?.discount || 0, tip: b.pay?.tip || 0, commission: b.pay?.commission ?? null, paid_on: b.pay?.date ?? null, r24: !!b.r24, r2: !!b.r2 })),
     moves: s => [...db.moves.filter(m => m.shopId === s.id).map(m => ({ id: m.id, shop_id: s.id, day: m.date, type: m.type, amount: m.amount, method: 'cash', barber_id: m.barberId || null, product_id: null, qty: null, note: m.note })),
@@ -123,13 +128,17 @@ if (cloudOn) (() => {
     // ملف update-1.sql ممكن لسه ماتشغلش على القاعدة: ساعتها الخريطة والدليفري بيستنوا
     geo = await rest('shops?select=lat&limit=1', { auth: false }).then(() => true, () => false);
     TYPES.delivery.live = (await rest('business_types?select=code', { auth: false })).some(x => x.code === 'delivery');
-    const [shops, reviews] = await Promise.all([rest('shops?select=*,barbers(*),services(*)&order=created_at', { auth: !!session }), rest('reviews?select=*', { auth: false })]);
+    const [shops, reviews] = await Promise.all([rest('shops?select=*,barbers(*),services(*),trips(*)&order=created_at', { auth: !!session }), rest('reviews?select=*', { auth: false })]);
+    admin = !!session && await rpc('is_admin', {}, true).catch(() => false);
+    /* حالة حجوزات العميل بتتغير عند صاحب المكان: بنسأل عنها عشان يقدر يقيّم */
+    await Promise.all(mine.list.filter(b => b.token && b.status === 'booked').slice(0, 15).map(async b => { b.status = await rpc('booking_state', { p_id: b.id, p_token: b.token }).catch(() => null) || b.status; }));
+    persist();
     db = { v: 1, shops: shops.map(shopIn), bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: mine.list.map(b => b.id), favs: mine.favs, remind: mine.remind, sent: mine.sent };
-    db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: mine.list.find(b => b.id === r.booking_id)?.shopId, name: '', stars: r.stars, text: r.body }));
+    db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: r.shop_id, name: r.name || t('Client'), stars: r.stars, text: r.body }));
     for (const s of owned()) {
       const q = `shop_id=eq.${s.id}`;
       const [bookings, products, moves, closes] = await Promise.all(['bookings', 'products', 'moves', 'daily_closes'].map(x => rest(`${x}?${q}`)));
-      db.bookings.push(...bookings.filter(r => r.barber_id).map(r => bookingIn(r, s)));
+      db.bookings.push(...bookings.map(r => bookingIn(r, s)));
       db.products.push(...products.map(p => ({ id: p.id, shopId: s.id, name: p.name, price: +p.price, cost: +p.cost, qty: p.qty })));
       for (const m of moves) {
         if (m.type === 'sale') db.sales.push({ id: m.id, shopId: s.id, productId: m.product_id, qty: m.qty, amount: +m.amount, cost: m.qty * (db.products.find(p => p.id === m.product_id)?.cost || 0), method: m.method, date: m.day });
@@ -149,17 +158,41 @@ if (cloudOn) (() => {
     const [, page, id] = location.hash.split('/'), s = page === 'shop' && shopById(id);
     if (!s || (!force && busyFor === id) || owned().includes(s)) return;
     busyFor = id;
-    const rows = await rpc('busy_times', { p_shop: id, p_from: new Date(Date.now() - 864e5).toISOString(), p_to: new Date(Date.now() + 31 * 864e5).toISOString() });
+    const timed = modeOf(s) === 'time';
+    const rows = await (timed ? rpc('busy_times', { p_shop: id, p_from: new Date(Date.now() - 864e5).toISOString(), p_to: new Date(Date.now() + 31 * 864e5).toISOString() }) : rpc('shop_usage', { p_shop: id }));
     db.bookings = db.bookings.filter(b => !b.busy);
-    db.bookings.push(...rows.map(r => ({ busy: true, id: uid(), shopId: id, barberId: r.barber_id, status: 'booked', ...fromRange(r.during, s) })));
+    if (timed) db.bookings.push(...rows.map(r => ({ busy: true, id: uid(), shopId: id, barberId: r.barber_id, status: 'booked', ...fromRange(r.during, s) })));
+    else db.bookings.push(...rows.filter(r => !db.bookings.some(b => b.id === r.id)).map(r => ({ busy: true, id: r.id, shopId: id, status: 'booked', date: local(Date.parse(r.starts_at), countryOf(s).tz).date, ...extras(r), services: [{ id: r.service_id }] })));
     render(true);
   }
   addEventListener('hashchange', () => { busyFor = ''; loadBusy().catch(fail); });
   const boot = start;
-  start = async () => { await boot(); if (session && owned()[0]) { sessionStorage.setItem('miaadak.owner', owned()[0].id); render(); } document.querySelector('.demo')?.remove(); loadBusy().catch(fail); };
+  start = async () => { await boot(); if (session && owned()[0]) sessionStorage.setItem('miaadak.owner', owned()[0].id); render(); document.querySelector('.demo')?.remove(); loadBusy().catch(fail); };
 
   /* ---------- حجز العميل ---------- */
   let sending = false;
+  async function booked(r, s, data) {
+    mine.list.unshift({ id: r.booking_id, token: r.token, code: r.booking_id.slice(-5).toUpperCase(), shopId: s.id, status: 'booked', ...data }); persist();
+    await pull(); busyFor = ''; wiz = null; location.hash = '#/ok/' + r.booking_id;
+  }
+  FORM.other = async f => {
+    const s = shopById(wiz.shopId), daily = modeOf(s) === 'daily';
+    const name = f.elements.name.value.trim(), phone = normPhone(f.elements.phone.value, s.country);
+    const note = (wiz.note || '').trim(), way = f.elements.pay.value, ref = (wiz.ref || '').trim();
+    if (!name) return toast(t('Enter your name'));
+    if (!countryOf(s).phone.test(phone)) return toast(t('That mobile number is not valid'));
+    if (way && !ref) return toast(t('Enter the transfer reference'));
+    const trip = s.trips.find(v => v.id === wiz.pick), x = s.services.find(v => v.id === (daily ? wiz.pick : trip?.serviceId));
+    if (!x || sending) return;
+    sending = true;
+    const common = { p_name: name, p_phone: phone, p_note: note, p_prepay_method: way || null, p_prepay_ref: way ? ref : null };
+    try {
+      const [r] = daily ? await rpc('create_stay', { p_shop: s.id, p_service: x.id, p_date: wiz.date, p_days: wiz.days, ...common }, !!session)
+        : await rpc('create_seats', { p_trip: trip.id, p_seats: wiz.seats, ...common }, !!session);
+      await booked(r, s, daily ? { date: wiz.date, start: toMin(s.open), days: wiz.days, dur: wiz.days * 1440, services: [{ ...x }], total: x.price * wiz.days, name, phone }
+        : { date: trip.date, start: toMin(trip.time), dur: 60, tripId: trip.id, seats: wiz.seats, services: [{ ...x }], total: trip.price * wiz.seats, name, phone });
+    } catch (e) { fail(e); await loadBusy(true).catch(() => {}); render(true); } finally { sending = false; }
+  };
   FORM.book = async f => {
     const s = shopById(wiz.shopId), tot = wizTotals(s);
     const name = f.elements.name.value.trim(), phone = normPhone(f.elements.phone.value, s.country);
@@ -175,9 +208,8 @@ if (cloudOn) (() => {
     sending = true;
     try {
       const [r] = await rpc('create_booking', { p_shop: s.id, p_barber: slot.barberId, p_start: toUtc(wiz.date, wiz.start, countryOf(s).tz), p_services: tot.sv.map(x => x.id), p_name: name, p_phone: phone,
-        p_prepay_method: way || null, p_prepay_ref: way ? ref : null, p_note: note, p_address: address });
-      const b = { id: r.booking_id, token: r.token, code: r.booking_id.slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked' };
-      mine.list.unshift(b); db.mine.unshift(b.id); db.bookings.push({ ...b }); persist(); wiz = null; location.hash = '#/ok/' + b.id;
+        p_prepay_method: way || null, p_prepay_ref: way ? ref : null, p_note: note, p_address: address }, !!session);
+      await booked(r, s, { barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone });
     } catch (e) { fail(e); await loadBusy(true).catch(() => {}); } finally { sending = false; }
   };
   ACT.cancel = async el => {
@@ -190,7 +222,37 @@ if (cloudOn) (() => {
     } catch (e) { fail(e); }
   };
   ACT.move = () => toast(t('Cancel this booking and make a new one'));
-  ACT.review = () => toast(t('Reviews open soon'));
+  FORM.review = async f => {
+    const b = mine.list.find(x => x.id === f.dataset.id);
+    if (!b?.token) return;
+    try {
+      await rpc('add_review', { p_id: b.id, p_token: b.token, p_stars: +f.elements.stars.value, p_body: f.elements.text.value.trim() });
+      await pull(); closeModal(); render(); toast(t('Thanks for your review'));
+    } catch (e) { fail(e); }
+  };
+
+  /* ---------- الإدارة: مراجعة الأماكن والتقييمات ---------- */
+  ROUTES.admin = () => {
+    if (!admin) return `<div class="card"><p>${t('This page is for the site manager.')}</p><a class="btn" href="#/owner">${t('Sign in')}</a></div>`;
+    const waiting = db.shops.filter(s => !s.approved), live = db.shops.filter(s => s.approved);
+    const card = s => `<div class="card"><div class="row between"><b>${esc(s.name)}</b><span class="mut">${t(typeOf(s).label)}</span></div>
+      <p class="mut">${where(s)}${s.address ? ' · ' + esc(s.address) : ''}</p><p><a href="tel:${esc(s.phone)}" dir="ltr">${esc(s.phone)}</a></p>
+      <p class="mut">${s.services.map(x => `${esc(x.name)} (${money(x.price, s)})`).join(' · ')}</p>
+      <button class="btn sm ${s.approved ? 'bad' : 'acc'}" data-act="approve" data-v="${s.approved ? '' : '1'}" data-id="${esc(s.id)}">${t(s.approved ? 'Suspend' : 'Approve')}</button></div>`;
+    return `<h1>${t('Site management')}</h1><div class="stats">${stat(t('Waiting for review'), waiting.length)}${stat(t('Live places'), live.length)}${stat(t('Reviews'), db.reviews.length)}</div>
+      <h2>${t('Waiting for review')}</h2>${waiting.map(card).join('') || `<div class="card">${t('Nothing waiting.')}</div>`}
+      <h2>${t('Live places')}</h2>${live.map(card).join('')}
+      <h2>${t('Reviews')}</h2>${db.reviews.slice(-30).reverse().map(r => `<div class="card"><b>${esc(r.name)}</b> ${'★'.repeat(r.stars)} <span class="mut">${esc(shopById(r.shopId)?.name || '')}</span><p>${esc(r.text)}</p><button class="btn bad sm" data-act="del-review" data-id="${esc(r.id)}">${t('Delete')}</button></div>`).join('')}`;
+  };
+  const manage = async (path, o) => { try { await rest(path, o); await pull(); render(true); } catch (e) { fail(e); } };
+  ACT.approve = el => manage('shops?id=eq.' + el.dataset.id, { method: 'PATCH', body: { approved: !!el.dataset.v } });
+  ACT['del-review'] = el => { if (confirm(t('Delete this review?'))) manage('reviews?booking_id=eq.' + el.dataset.id, { method: 'DELETE' }); };
+  const basePage = ownerPage;
+  ownerPage = tab => {
+    const html = basePage(tab), s = owned()[0];
+    return (admin ? `<p class="row"><a class="btn sm" href="#/admin">${t('Site management')}</a></p>` : '')
+      + (s && !s.approved ? `<div class="card notice">${t('Your place is under review. It will appear to clients once approved.')}</div>` : '') + html;
+  };
 
   /* ---------- حساب صاحب النشاط ---------- */
   const enter = () => { const s = owned()[0]; if (s) sessionStorage.setItem('miaadak.owner', s.id); else sessionStorage.removeItem('miaadak.owner'); };

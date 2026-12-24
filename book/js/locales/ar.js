@@ -777,5 +777,20 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "What to do": "تعمل إيه",
  "How": "إزاي",
  "Week": "الأسبوع",
- "Due": "المستحق"
+ "Due": "المستحق",
+ "This place is not accepting bookings yet": "المكان ده لسه مش بيستقبل حجوزات",
+ "You can rate after the visit is finished": "تقدر تقيّم بعد ما الزيارة تخلص",
+ "This page is for the site manager.": "الصفحة دي لمدير الموقع.",
+ "Suspend": "إيقاف",
+ "Approve": "قبول",
+ "Site management": "إدارة الموقع",
+ "Waiting for review": "مستني المراجعة",
+ "Live places": "الأماكن الظاهرة",
+ "Nothing waiting.": "مفيش حاجة مستنية.",
+ "Delete this review?": "تمسح التقييم ده؟",
+ "Your place is under review. It will appear to clients once approved.": "مكانك تحت المراجعة، وهيظهر للعملاء بعد الموافقة.",
+ "Privacy policy": "سياسة الخصوصية",
+ "Terms of use": "شروط الاستخدام",
+ "By continuing you agree to the": "بالمتابعة إنت موافق على",
+ "and the": "و"
 } };

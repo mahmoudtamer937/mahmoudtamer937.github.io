@@ -10,7 +10,7 @@ function normPhone(s, country) {
   return digits(s).replace(/[\s()-]/g, '').replace(new RegExp(`^(\\+|00)${c.dial}`), c.trunk).replace(new RegExp(`^${c.dial}(?=1)`), c.trunk);
 }
 const waLink = (shop, phone) => `https://wa.me/${countryOf(shop).dial}${esc(phone.slice(countryOf(shop).trunk.length))}`;
-const shopLink = id => location.href.split(/[?#]/)[0] + (new URLSearchParams(location.search).get('cloud') === '1' ? '?cloud=1' : '') + '#/shop/' + id;
+const shopLink = id => location.href.split(/[?#]/)[0] + (/[?&](cloud=1|demo)/.exec(location.search) ? location.search : '') + '#/shop/' + id;
 const time12 = m => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${t(h < 12 ? 'AM' : 'PM')}`; };
 const dateFmt = (d, o) => new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
 const dayName = d => dateFmt(d, { weekday: 'long', day: 'numeric', month: 'short' });
@@ -43,6 +43,11 @@ const ACT = {}, FORM = {};
 let view = { pos: null, map: false, q: '', type: '', country: '', gov: '', city: '', sort: 'rating' }, wiz = null;
 
 const rating = id => { const r = db.reviews.filter(x => x.shopId === id); return r.length ? { avg: sum(r, x => x.stars) / r.length, n: r.length } : { avg: 0, n: 0 }; };
+/* ترتيب "الأعلى تقييماً": متوسط موزون، عشان تقييم واحد 5 نجوم مايسبقش مكان عليه تقييمات كتير */
+const score = id => { const r = rating(id); return (r.avg * r.n + 3.5 * 3) / (r.n + 3); };
+const byRating = (a, b) => score(b.id) - score(a.id) || rating(b.id).n - rating(a.id).n;
+/* صفحات بتضيفها ملفات تانية (السياسات، الإدارة) */
+const ROUTES = {};
 const demoName = s => esc(dn(s, s.name));
 const minPrice = s => s.services.length ? Math.min(...s.services.map(x => x.price)) : 0;
 let group = 'all';
@@ -58,17 +63,17 @@ function shownShops() {
   const q = view.q.trim().toLowerCase();
   const text = s => [t(typeOf(s).label), ...s.services.map(x => dn(s, x.name)), s.name, dn(s, s.name), s.city, place(s.city), s.gov, place(s.gov), s.address].join(' ').toLowerCase();
   // من غير اختيار نشاط أو بحث بنعرض القسم المفتوح بس
-  const list = db.shops.filter(s => typeOf(s).live && (view.type || q || group === 'all' || typeOf(s).group === group) && (!view.type || s.type === view.type) && (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
+  const list = db.shops.filter(s => typeOf(s).live && s.approved !== false && (view.type || q || group === 'all' || typeOf(s).group === group) && (!view.type || s.type === view.type) && (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
   return list;
 }
 function shopCards() {
   const list = shownShops();
-  const fav = s => db.favs.includes(s.id) ? 1 : 0;
+  const fav = s => db.favs.includes(s.id) ? 1 : 0, pinned = view.q.trim() ? () => 0 : fav; // في البحث: التقييم بس
   const far = x => posOf(x) ? kmBetween(view.pos, posOf(x)) : 1e9;
-  list.sort((a, b) => view.sort === 'near' && view.pos ? far(a) - far(b) : fav(b) - fav(a) || (view.sort === 'price' ? minPrice(a) - minPrice(b) : rating(b.id).avg - rating(a.id).avg));
+  list.sort((a, b) => view.sort === 'near' && view.pos ? far(a) - far(b) : pinned(b) - pinned(a) || (view.sort === 'price' ? minPrice(a) - minPrice(b) : byRating(a, b)));
   if (group === 'all' && !view.type && !view.q.trim() && view.sort !== 'near' && list.length > 12) {
     const first = FEATURED.map(g => list.find(s => typeOf(s).group === g)).filter(Boolean);
-    list.splice(0, list.length, ...list.filter(s => db.favs.includes(s.id)), ...first.filter(s => !db.favs.includes(s.id)));
+    list.splice(0, list.length, ...list.filter(s => db.favs.includes(s.id)), ...first.filter(s => !db.favs.includes(s.id)).sort(view.sort === 'price' ? (a, b) => minPrice(a) - minPrice(b) : byRating));
   }
   if (!list.length) return `<div class="card">${t('No shops here yet.')} <a href="#/owner">${t('Register the first shop in your area')}</a></div>`;
   return `<div class="grid">${list.map(s => `<article class="card" ${color(typeOf(s).group)}>
@@ -355,7 +360,7 @@ function render(keepScroll) {
   const [, page, arg] = location.hash.split('/');
   const y = scrollY, app = $('#app'), days = $('.days', app)?.scrollLeft;
   document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href').slice(2) === (['my', 'owner'].includes(page) ? page : '') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  app.innerHTML = page === 'shop' ? shopPage(arg) : page === 'ok' ? confirmation(arg) : page === 'my' ? myBookings() : page === 'owner' ? ownerPage(arg) : home();
+  app.innerHTML = Object.hasOwn(ROUTES, page) ? ROUTES[page](arg) : page === 'shop' ? shopPage(arg) : page === 'ok' ? confirmation(arg) : page === 'my' ? myBookings() : page === 'owner' ? ownerPage(arg) : home();
   if (keepScroll) { scrollTo(0, y); if ($('.days', app)) $('.days', app).scrollLeft = days || 0; }
 }
 async function start() {
