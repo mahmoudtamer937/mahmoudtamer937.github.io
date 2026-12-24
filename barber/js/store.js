@@ -57,6 +57,22 @@ function slots(shop, barberId, date, dur, ignoreId) {
   return out;
 }
 
+/* إيجار بالأيام: كام وحدة فاضية من الخدمة دي طول المدة */
+function unitsFree(shop, service, date, days) {
+  const mine = db.bookings.filter(b => b.shopId === shop.id && ACTIVE.includes(b.status) && b.services[0].id === service.id && b.days);
+  return Math.min(...Array.from({ length: days }, (_, i) => { const d = addDays(date, i); return service.qty - mine.filter(b => d >= b.date && d < addDays(b.date, b.days)).length; }));
+}
+const seatsLeft = (shop, trip) => trip.seats - sum(db.bookings.filter(b => b.shopId === shop.id && b.tripId === trip.id && ACTIVE.includes(b.status)), b => b.seats);
+/* كام دقيقة فاضل على الميعاد */
+const minutesLeft = (b, shop) => { const n = now(shop); return dayIndex(b.date) * 1440 + b.start - dayIndex(n.date) * 1440 - n.min; };
+/* أي تذكير مستحق دلوقتي: قبلها بيوم أو بساعتين */
+function dueReminder(b, shop) {
+  const left = minutesLeft(b, shop);
+  if (b.status !== 'booked' || left <= 0 || left > 1440) return null;
+  const key = left <= 120 ? 'r2' : 'r24';
+  return b[key] ? null : key;
+}
+
 /* ---------- الحسابات ---------- */
 const net = b => Math.max(0, b.total - (b.pay?.discount || 0));
 const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
@@ -95,13 +111,14 @@ const isClosed = (shopId, date) => !!db.closes[closeKey(shopId, date)]?.locked;
 
 /* ---------- بيانات تجريبية ---------- */
 async function makeShop(o) {
-  const id = uid();
+  const id = uid(), mode = TYPES[o.type || 'barber'].mode || 'time';
   return {
     id, type: o.type || 'barber', pay: { instapay: '', wallet: '' }, country: o.country || DEFAULT_COUNTRY, name: o.name, gov: o.gov, city: o.city, address: o.address || '', phone: o.phone || '',
     open: o.open || '10:00', close: o.close || '00:00', step: TYPES[o.type || 'barber'].step || 15, offDays: o.offDays || [], demo: !!o.demo,
     pin: await hashPin(o.pin, id),
     services: (o.services || TYPES[o.type || 'barber'].services.map(([n, d, p]) => [t(n), d, p]))
-      .map(([name, dur, price]) => ({ id: uid(), name, dur, price })),
+      .map(([name, b, c]) => mode === 'time' ? { id: uid(), name, dur: b, price: c } : { id: uid(), name, price: b, qty: c, dur: 0 }), // daily/seats: [الاسم, السعر, العدد]
+    trips: [], loyalty: 0,
     barbers: (o.barbers || TYPES[o.type || 'barber'].team.map(n => t(n))).map(name => ({ id: uid(), name, commission: TYPES[o.type || 'barber'].resource ? 0 : 40, active: true }))
   };
 }
@@ -132,10 +149,10 @@ async function load() {
   await seedTypes();
 }
 /* بيانات النسخ القديمة */
-const upgrade = d => d.shops.forEach(s => { s.country ||= DEFAULT_COUNTRY; s.type ||= 'barber'; s.pay ||= { instapay: '', wallet: '' }; });
+const upgrade = d => d.shops.forEach(s => { s.country ||= DEFAULT_COUNTRY; s.type ||= 'barber'; s.pay ||= { instapay: '', wallet: '' }; s.trips ||= []; s.loyalty ||= 0; });
 /* مكان تجريبي لكل نشاط في القاهرة (بيتضاف مرة واحدة) */
 async function seedTypes() {
-  if (db.typed) return;
+  if (db.typed === Object.keys(TYPES).length) return demoTrips();
   const ar = k => LANGS.ar.dict[k] || k, areas = ['مدينة نصر', 'مصر الجديدة', 'المعادي', 'التجمع الخامس', 'شبرا', 'الزمالك'];
   let i = 0;
   for (const type of liveTypes().filter(k => !db.shops.some(s => s.type === k))) {
@@ -144,7 +161,16 @@ async function seedTypes() {
     s.barbers.forEach(x => x.name = ar(x.name));
     db.shops.push(s);
   }
-  db.typed = true; save();
+  db.typed = Object.keys(TYPES).length; demoTrips(); save();
+}
+/* مواعيد رحلات تجريبية قدام دايماً */
+function demoTrips() {
+  let added = false;
+  db.shops.filter(s => s.demo && modeOf(s) === 'seats' && !s.trips.some(x => x.date > now(s).date)).forEach(s => {
+    for (let d = 2; d <= 14; d += 4) s.services.forEach(x => s.trips.push({ id: uid(), serviceId: x.id, date: addDays(now(s).date, d), time: '09:00', seats: x.qty, price: x.price }));
+    added = true;
+  });
+  if (added) save();
 }
 function validDb(d) {
   return !!d && d.v === 1 && ['shops', 'bookings', 'moves', 'sales', 'products', 'reviews', 'mine', 'favs'].every(k => Array.isArray(d[k])) && typeof d.closes === 'object';

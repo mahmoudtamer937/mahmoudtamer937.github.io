@@ -72,3 +72,5 @@ dialog #toast{bottom:auto;top:10px}
 .cats button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 #results{margin-top:20px;scroll-margin-top:110px}
 @media(max-width:520px){.hero{padding:20px 16px}.hero .filters{grid-template-columns:1fr 1fr}.hero .filters input{grid-column:1/-1}.hero .filters select:last-child{grid-column:auto}}
+.cats .tabs{margin:0 0 10px}
+.cats .tabs button{flex:0 0 auto;flex-direction:row;border-radius:99px;padding:6px 14px}

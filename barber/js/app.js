@@ -24,7 +24,9 @@ const tag = s => `<span class="tag ${s}">${t(STATUS[s])}</span>`;
 const shopById = id => db.shops.find(s => s.id === id);
 const opt = (v, label, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(label)}</option>`;
 const options = (list, sel, all) => (all ? opt('', all, sel) : '') + list.map(x => opt(x, place(x), sel)).join('');
-const serviceNames = (shop, b) => b.services.map(x => esc(dn(shop, x.name))).join(' + ');
+const serviceNames = (shop, b) => b.services.map(x => esc(dn(shop, x.name))).join(' + ') + (b.days ? ` · ${t('{n} days', { n: b.days })}` : '') + (b.seats ? ` · ${t('{n} seats', { n: b.seats })}` : '');
+const whenText = b => `${dayName(b.date)} · ${time12(b.start)}`;
+const reminderText = (s, b) => t('Hi {name}, a reminder of your booking on {day} at {time} at {shop}', { name: b.name, day: dayName(b.date), time: time12(b.start), shop: dn(s, s.name) });
 
 function toast(msg) {
   const el = $('#toast'), m = $('#modal');
@@ -42,6 +44,7 @@ let view = { q: '', type: '', country: '', gov: '', city: '', sort: 'rating' }, 
 const rating = id => { const r = db.reviews.filter(x => x.shopId === id); return r.length ? { avg: sum(r, x => x.stars) / r.length, n: r.length } : { avg: 0, n: 0 }; };
 const demoName = s => esc(dn(s, s.name));
 const minPrice = s => s.services.length ? Math.min(...s.services.map(x => x.price)) : 0;
+let group = 'beauty';
 const stars = r => r.n ? `★ ${r.avg.toFixed(1)} <span class="mut">(${r.n})</span>` : `<span class="mut">${t('New')}</span>`;
 const where = s => `📍 ${esc(place(s.city))} · ${esc(place(s.gov))}`;
 const viewRegions = () => countryOf({ country: view.country }).regions;
@@ -57,12 +60,12 @@ function shopCards() {
     <div class="row between"><h3>${esc(dn(s, s.name))}</h3><button class="btn line sm" data-act="fav" data-id="${esc(s.id)}" aria-label="${t('Favourite')}">${fav(s) ? '♥' : '♡'}</button></div>
     <div>${stars(rating(s.id))} ${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}</div>
     <div class="mut">${typeOf(s).icon} ${t(typeOf(s).label)} · ${where(s)}</div>
-    <div class="mut">${t('From {price}', { price: money(minPrice(s), s) })}</div>
+    <div class="mut">${minPrice(s) ? t('From {price}', { price: money(minPrice(s), s) }) : t('Free booking')}</div>
     <a class="btn acc" href="#/shop/${esc(s.id)}">${t('Book')}</a></article>`).join('')}</div>`;
 }
 function home() {
   const countries = Object.keys(COUNTRIES), types = liveTypes();
-  return `<section class="hero"><h1>${t('Book anything, skip the waiting')}</h1>
+  return `${upcomingBanner()}<section class="hero"><h1>${t('Book anything, skip the waiting')}</h1>
   <p>${t('Haircut, clinic, car wash, pitch or a home repair. No sign-up, no password.')}</p>
   <div class="filters">
    <input type="search" data-on="q" placeholder="${t('Shop name or area')}" value="${esc(view.q)}" aria-label="${t('Search')}">
@@ -71,7 +74,8 @@ function home() {
    <select data-on="city" aria-label="${t('City')}">${options(viewRegions()[view.gov] || [], view.city, t('All cities'))}</select>
    <select data-on="sort" aria-label="${t('Sort')}">${opt('rating', t('Top rated'), view.sort)}${opt('price', t('Cheapest'), view.sort)}</select>
   </div></section>
-  <nav class="cats" aria-label="${t('Business type')}">${Object.entries(GROUPS).map(([g, name]) => `<h3>${t(name)}</h3><div>${types.filter(k => TYPES[k].group === g).map(k => `<button data-act="cat" data-id="${k}" class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span>${TYPES[k].icon}</span>${t(TYPES[k].label)}</button>`).join('')}</div>`).join('')}</nav>
+  <nav class="cats" aria-label="${t('Business type')}"><p class="tabs">${Object.entries(GROUPS).map(([g, name]) => `<button data-act="group" data-id="${g}" class="${group === g ? 'on' : ''}" aria-pressed="${group === g}">${t(name)}</button>`).join('')}</p>
+   <div>${types.filter(k => TYPES[k].group === group).map(k => `<button data-act="cat" data-id="${k}" class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span>${TYPES[k].icon}</span>${t(TYPES[k].label)}</button>`).join('')}</div></nav>
   <div id="results">${shopCards()}</div>`;
 }
 ACT.fav = el => {
@@ -80,12 +84,67 @@ ACT.fav = el => {
   save(); render();
 };
 
+ACT.group = el => { group = el.dataset.id; view.type = ''; render(true); };
 ACT.cat = el => {
   view.type = view.type === el.dataset.id ? '' : el.dataset.id; render(true);
   if (view.type) $('#results').scrollIntoView({ behavior: 'smooth' });
 };
 
 /* ---------- صفحة المحل والحجز ---------- */
+const shopHead = s => `<div class="card"><h1>${esc(dn(s, s.name))}</h1>
+   <div>${stars(rating(s.id))} · ${where(s)}${s.address ? ' · ' + esc(dn(s, s.address)) : ''}</div>
+   <div class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.name, s.address, s.city, s.gov, countryOf(s).name].join(' '))}">${t('Map')}</a>
+   ${s.phone ? `<a class="btn line sm" href="tel:${esc(s.phone)}">${t('Call')}</a><a class="btn line sm" target="_blank" rel="noopener" href="${waLink(s, s.phone)}">${t('WhatsApp')}</a>` : ''}
+   <button class="btn line sm" data-act="share" data-id="${esc(s.id)}">${t('Share')}</button></div></div>`;
+const bindInput = (label, name, on, value, extra) => `<label>${t(label)}<input name="${name}" data-on="${on}" value="${esc(value)}" ${extra || ''}></label>`;
+/* حجز بالأيام أو بالمقاعد */
+function otherPage(s) {
+  if (!wiz || wiz.shopId !== s.id) wiz = { shopId: s.id, date: '', days: 1, pick: '', seats: 1, name: null, phone: null };
+  const last = db.bookings.find(b => db.mine.includes(b.id)), today = now(s).date;
+  wiz.date ||= addDays(today, 1);
+  let choose, total = 0, ok = false;
+  if (modeOf(s) === 'daily') {
+    const list = s.services.map(x => ({ x, free: unitsFree(s, x, wiz.date, wiz.days) }));
+    const chosen = list.find(o => o.x.id === wiz.pick && o.free > 0);
+    if (chosen) { total = chosen.x.price * wiz.days; ok = true; }
+    choose = `<div class="filters">${bindInput('Start date', 'date', 'wdate', wiz.date, `type="date" min="${today}" max="${addDays(today, 365)}"`)}
+      <label>${t('Number of days or nights')}<select data-on="wdays">${Array.from({ length: 30 }, (_, i) => opt(String(i + 1), String(i + 1), String(wiz.days))).join('')}</select></label></div>
+      ${list.map(o => `<label class="check"><span><input type="radio" name="pick" data-on="wpick" value="${esc(o.x.id)}" ${o === chosen ? 'checked' : ''} ${o.free > 0 ? '' : 'disabled'}>${esc(dn(s, o.x.name))} <span class="mut">${o.free > 0 ? t('Available: {n}', { n: o.free }) : t('Fully booked')}</span></span><b>${money(o.x.price, s)} / ${t('day')}</b></label>`).join('')}`;
+  } else {
+    const list = s.trips.filter(x => x.date > today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map(x => ({ x, left: seatsLeft(s, x), sv: s.services.find(v => v.id === x.serviceId) })).filter(o => o.sv);
+    const chosen = list.find(o => o.x.id === wiz.pick && o.left >= wiz.seats);
+    if (chosen) { total = chosen.x.price * wiz.seats; ok = true; }
+    choose = `<label>${t('Number of seats')}<select data-on="wseats">${Array.from({ length: 10 }, (_, i) => opt(String(i + 1), String(i + 1), String(wiz.seats))).join('')}</select></label>
+      ${list.map(o => `<label class="check"><span><input type="radio" name="pick" data-on="wpick" value="${esc(o.x.id)}" ${o === chosen ? 'checked' : ''} ${o.left >= wiz.seats ? '' : 'disabled'}>${esc(dn(s, o.sv.name))}<br><span class="mut">${dayName(o.x.date)} · ${time12(toMin(o.x.time))} · ${t('Seats left: {n}', { n: o.left })}</span></span><b>${money(o.x.price, s)}</b></label>`).join('') || `<p class="mut">${t('No upcoming dates yet.')}</p>`}`;
+  }
+  return `${shopHead(s)}<div class="card">${choose}</div>
+   <div class="card"><h2>${t('Total: {total}', { total: money(total, s) })}</h2><form data-form="other">
+   ${bindInput('Your name', 'name', 'wname', wiz.name ?? last?.name, 'required maxlength="40" autocomplete="name"')}
+   ${bindInput(typeOf(s).note || 'Notes (optional)', 'note', 'wnote', wiz.note, 'maxlength="200"')}
+   ${bindInput('Mobile number', 'phone', 'wphone', wiz.phone ?? last?.phone, 'required inputmode="tel" dir="ltr" autocomplete="tel"')}
+   ${payChoice(s, total)}<button class="btn acc" ${ok ? '' : 'disabled'}>${t('Confirm booking')}</button></form></div>`;
+}
+FORM.other = f => {
+  const s = shopById(wiz.shopId), mode = modeOf(s), today = now(s).date;
+  const name = f.elements.name.value.trim(), phone = normPhone(f.elements.phone.value, s.country);
+  if (!name) return toast(t('Enter your name'));
+  if (!countryOf(s).phone.test(phone)) return toast(t('That mobile number is not valid'));
+  if (db.bookings.filter(b => b.shopId === s.id && b.phone === phone && b.status === 'booked' && b.date >= today).length >= 3) return toast(t('You already have 3 open bookings with this number'));
+  const b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: '', name, phone, status: 'booked', source: 'online', note: (wiz.note || '').trim() };
+  if (mode === 'daily') {
+    const x = s.services.find(v => v.id === wiz.pick);
+    if (!x || wiz.date < today || unitsFree(s, x, wiz.date, wiz.days) < 1) { render(true); return toast(t('No longer available, pick another')); }
+    Object.assign(b, { date: wiz.date, start: toMin(s.open), days: wiz.days, dur: wiz.days * 1440, services: [{ ...x }], total: x.price * wiz.days });
+  } else {
+    const trip = s.trips.find(v => v.id === wiz.pick), x = trip && s.services.find(v => v.id === trip.serviceId);
+    if (!x || trip.date <= today || seatsLeft(s, trip) < wiz.seats) { render(true); return toast(t('No longer available, pick another')); }
+    Object.assign(b, { date: trip.date, start: toMin(trip.time), dur: 60, tripId: trip.id, seats: wiz.seats, services: [{ ...x }], total: trip.price * wiz.seats });
+  }
+  const way = f.elements.pay.value, ref = (wiz.ref || '').trim();
+  if (way && !ref) return toast(t('Enter the transfer reference'));
+  if (way && payWays(s).includes(way)) b.prepay = { method: way, ref, amount: b.total };
+  db.bookings.push(b); db.mine.unshift(b.id); save(); wiz = null; location.hash = '#/ok/' + b.id;
+};
 const TRANSFER = { instapay: 'InstaPay', wallet: 'Mobile wallet' };
 const payWays = s => countryOf(s).methods.filter(m => TRANSFER[m] && s.pay?.[m]);
 function payChoice(s, total) {
@@ -101,6 +160,7 @@ function wizTotals(shop) {
 }
 function shopPage(id) {
   const s = shopById(id);
+  if (s && modeOf(s) !== 'time') return otherPage(s);
   if (!s) return `<div class="card">${t('Shop not found.')} <a href="#/">${t('Back')}</a></div>`;
   if (!wiz || wiz.shopId !== id) wiz = { shopId: id, services: [], barberId: '', date: '', start: null, name: null, phone: null };
   const reviews = db.reviews.filter(r => r.shopId === id).slice(-6).reverse();
@@ -169,7 +229,7 @@ function confirmation(id) {
   const b = db.bookings.find(x => x.id === id), s = b && shopById(b.shopId);
   if (!s) return `<div class="card">${t('Booking not found.')}</div>`;
   return `<div class="card"><h1>${t('Booked ✓')}</h1><div class="code">${esc(b.code)}</div>
-   <p>${t('{shop} with {barber}', { shop: esc(dn(s, s.name)), barber: esc(barberName(s, b.barberId)) })}<br>${dayName(b.date)} · ${time12(b.start)} ${b.start >= 1440 ? t('(after midnight)') : ''}<br>${serviceNames(s, b)} · ${money(b.total, s)}</p>
+   <p>${b.barberId ? t('{shop} with {barber}', { shop: esc(dn(s, s.name)), barber: esc(barberName(s, b.barberId)) }) : esc(dn(s, s.name))}<br>${dayName(b.date)} · ${time12(b.start)} ${b.start >= 1440 ? t('(after midnight)') : ''}<br>${serviceNames(s, b)} · ${money(b.total, s)}</p>
    <div class="row"><button class="btn" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button><a class="btn line" href="#/my">${t('My bookings')}</a></div></div>`;
 }
 function download(name, text, type) {
@@ -183,22 +243,25 @@ ACT.ics = el => {
   const x = v => String(v).replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
   download('miaadak.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//miaadak//EN', 'BEGIN:VEVENT', `UID:${b.id}@miaadak`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=${tz}:${stamp(b.start)}`, `DTEND;TZID=${tz}:${stamp(b.start + b.dur)}`,
-    `SUMMARY:${x(t('Appointment at {shop}', { shop: dn(s, s.name) }))}`, `LOCATION:${x(place(s.city) + ' ' + dn(s, s.address))}`, 'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
+    `SUMMARY:${x(t('Appointment at {shop}', { shop: dn(s, s.name) }))}`, `LOCATION:${x(place(s.city) + ' ' + dn(s, s.address))}`, ...['-P1D', '-PT2H'].flatMap(x => ['BEGIN:VALARM', 'TRIGGER:' + x, 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM']), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
 };
 function myBookings() {
   const list = db.mine.map(id => db.bookings.find(b => b.id === id)).filter(Boolean);
   if (!list.length) return `<div class="card">${t('You have no bookings yet.')} <a href="#/">${t('Find a shop')}</a></div>`;
-  return `<h1>${t('My bookings')}</h1>` + list.map(b => {
+  const ask = 'Notification' in window && Notification.permission === 'default' ? `<button class="btn acc sm" data-act="notify">${t('Turn on reminders on this device')}</button>` : '';
+  return `<h1>${t('My bookings')}</h1>${upcomingBanner()}<p class="mut">${t('Add a booking to your calendar to be reminded a day and two hours before, even when the site is closed.')}</p><p>${ask}</p>` + list.map(b => {
     const s = shopById(b.shopId);
     return `<div class="card"><div class="row between"><h3>${esc(dn(s, s.name))}</h3>${tag(b.status)}</div>
      <p>${dayName(b.date)} · ${time12(b.start)} · ${serviceNames(s, b)} · ${money(b.total, s)} · ${t('code {code}', { code: esc(b.code) })}</p><div class="row">
-     ${b.status === 'booked' ? `<button class="btn sm" data-act="move" data-id="${esc(b.id)}">${t('Change time')}</button><button class="btn bad sm" data-act="cancel" data-id="${esc(b.id)}">${t('Cancel')}</button>` : ''}
+     ${b.status === 'booked' ? `<button class="btn sm" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button>` : ''}
+     ${b.status === 'booked' ? `${modeOf(s) !== 'time' ? '' : `<button class="btn sm" data-act="move" data-id="${esc(b.id)}">${t('Change time')}</button>`}<button class="btn bad sm" data-act="cancel" data-id="${esc(b.id)}">${t('Cancel')}</button>` : ''}
      ${b.status === 'done' && !db.reviews.some(r => r.bookingId === b.id) ? `<button class="btn acc sm" data-act="review" data-id="${esc(b.id)}">${t('Rate')}</button>` : ''}
      <button class="btn line sm" data-act="again" data-id="${esc(b.id)}">${t('Book again')}</button></div></div>`;
   }).join('');
 }
 function rebook(b, move) {
   const s = shopById(b.shopId);
+  if (modeOf(s) !== 'time') { wiz = null; location.hash = '#/shop/' + b.shopId; return; }
   wiz = { shopId: b.shopId, services: b.services.map(x => x.id).filter(id => move || s.services.some(v => v.id === id)), barberId: b.barberId, date: '', start: null, name: null, phone: null, moveId: move ? b.id : null };
   location.hash = '#/shop/' + b.shopId;
 }
@@ -217,6 +280,22 @@ FORM.review = f => {
   save(); closeModal(); render(); toast(t('Thanks for your review'));
 };
 ACT['close-modal'] = closeModal;
+
+/* ---------- التذكيرات ---------- */
+const myUpcoming = () => db.mine.map(id => db.bookings.find(b => b.id === id)).filter(b => b && b.status === 'booked').map(b => ({ b, s: shopById(b.shopId) })).filter(o => o.s);
+function upcomingBanner() {
+  return myUpcoming().filter(({ b, s }) => { const left = minutesLeft(b, s); return left > 0 && left <= 1440; })
+    .map(({ b, s }) => `<div class="card" role="status">⏰ <b>${t(minutesLeft(b, s) <= 120 ? 'Your booking is in less than two hours' : 'Your booking is within a day')}</b><br>${esc(dn(s, s.name))} · ${whenText(b)}</div>`).join('');
+}
+function notifyDue() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  for (const { b, s } of myUpcoming()) {
+    const left = minutesLeft(b, s), key = left <= 120 ? 'n2' : 'n24';
+    if (left <= 0 || left > 1440 || b[key]) continue;
+    try { new Notification(BRAND, { body: `${dn(s, s.name)} · ${whenText(b)}` }); b[key] = true; save(); } catch (e) { /* المتصفح مش بيدعم الإشعار من الصفحة */ }
+  }
+}
+ACT.notify = async () => { await Notification.requestPermission(); notifyDue(); render(true); };
 
 /* ---------- التنقل والأحداث ---------- */
 /* النصوص الثابتة في index.html واتجاه الصفحة */
@@ -254,7 +333,11 @@ async function start() {
     if (k === 'wname') { wiz.name = v; return; }
     if (k === 'wphone') { wiz.phone = v; return; }
     if (e.type !== 'change') return;
-    if (k === 'lang') { setLang(v); closeModal(); applyShell(); render(true); }
+    if (k === 'wdate') { if (v >= now(shopById(wiz.shopId)).date) wiz.date = v; render(true); }
+    else if (k === 'wdays') { wiz.days = +v; render(true); }
+    else if (k === 'wseats') { wiz.seats = +v; render(true); }
+    else if (k === 'wpick') { wiz.pick = v; render(true); }
+    else if (k === 'lang') { setLang(v); closeModal(); applyShell(); render(true); }
     else if (k === 'svc') { wiz.services = e.target.checked ? [...wiz.services, v] : wiz.services.filter(x => x !== v); render(true); }
     else if (k === 'barber') { wiz.barberId = v; render(true); }
     else if (k === 'wpay') { wiz.pay = v; render(true); }
@@ -271,4 +354,5 @@ async function start() {
   document.addEventListener('input', changed);
   document.addEventListener('change', changed);
   render();
+  notifyDue(); setInterval(notifyDue, 60000);
 }

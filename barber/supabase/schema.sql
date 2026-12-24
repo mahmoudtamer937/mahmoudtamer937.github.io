@@ -78,6 +78,7 @@ create table bookings (
   prepay_method text check (prepay_method in ('instapay','wallet')), prepay_ref text check (char_length(prepay_ref) <= 40),
   pay_method text, discount numeric(10,2) not null default 0, tip numeric(10,2) not null default 0,
   commission numeric, paid_on date,
+  reminded_day_at timestamptz, reminded_2h_at timestamptz,
   created_at timestamptz not null default now(),
   foreign key (shop_id, barber_id) references barbers (shop_id, id),
   -- منع الحجز المزدوج على مستوى قاعدة البيانات
@@ -188,6 +189,15 @@ begin
     values (p_shop, p_barber, trim(p_name), p_phone, tstzrange(p_start, p_start + make_interval(mins => v_min)), v_list, v_total, p_prepay_method, p_prepay_ref, p_note, p_address)
     returning id, manage_token;
 end $$;
+
+-- التذكيرات المستحقة: يقرأها مرسل الرسائل (مهمة مجدولة بمفتاح الخادم فقط)
+create or replace function due_reminders()
+returns table (booking_id uuid, client_phone text, starts_at timestamptz, kind text)
+language sql stable security definer set search_path = public as
+$$ select id, client_phone, lower(during), case when lower(during) <= now() + interval '2 hours' then '2h' else 'day' end
+   from bookings where status = 'booked' and lower(during) > now() and lower(during) <= now() + interval '24 hours'
+     and case when lower(during) <= now() + interval '2 hours' then reminded_2h_at is null else reminded_day_at is null end $$;
+revoke execute on function due_reminders() from public;
 
 create or replace function cancel_booking(p_id uuid, p_token uuid) returns boolean
 language plpgsql security definer set search_path = public as $$
