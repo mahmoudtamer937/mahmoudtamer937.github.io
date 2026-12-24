@@ -37,6 +37,8 @@ addType('tailor', 'services', '🧵', 'Tailor', SPEC, [['Measurements visit', 30
 addType('driving', 'services', '🚘', 'Driving school', pick('tutor'), [['Driving lesson', 60, 250]]);
 
 /* كل كام يوم نفكّر العميل يرجع */
+TYPES.delivery = { live: true, group: 'services', icon: '🛵', label: 'Courier and delivery', staff: 'courier', staffTitle: 'Courier', staffMany: 'Couriers', accounts: 'Courier accounts', team: ['Courier 1', 'Courier 2'],
+  services: [['Delivery in the same area', 60, 50], ['Delivery across the city', 90, 90], ['Errand or shopping', 90, 100]], visit: true, estimate: true, needNote: true, addressLabel: 'Pick-up address', note: 'Drop-off address and what you are sending' };
 const CYCLES = { barber: 21, salon: 30, makeup: 180, spa: 30, clinic: 90, dentist: 180, physio: 30, vet: 90, carwash: 14, mechanic: 180, ac: 180, cleaning: 14, pest: 90, laundry: 14, pitch: 14, padel: 14, gaming: 14, gym: 14, restaurant: 30, hotel: 180, trips: 60, tyres: 180 };
 const cycleOf = shop => CYCLES[shop.type] || 60;
 const modeOf = shop => typeOf(shop).mode || 'time';

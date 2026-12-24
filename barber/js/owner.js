@@ -27,6 +27,7 @@ function authPage() {
    ${field('Address', 'name="address" maxlength="100"')}
    ${field('Shop mobile', 'name="phone" inputmode="tel" dir="ltr" required')}
    ${field('Dashboard PIN (4 digits or more)', 'name="pin" type="password" inputmode="numeric" minlength="4" required')}
+   <input type="hidden" name="lat"><input type="hidden" name="lng"><p><button type="button" class="btn line sm" data-act="set-location">${icon('nav')} ${t('Set my place on the map (optional)')}</button></p>
    <button class="btn acc">${t('Create shop')}</button></form></div>`;
 }
 FORM.login = async f => {
@@ -41,6 +42,7 @@ FORM.register = async f => {
   if (!/^\d{4,}$/.test(pin)) return toast(t('PIN must be at least 4 digits'));
   const type = el.type?.value || liveTypes()[0];
   const s = await makeShop({ name, phone, pin, country, type, gov: el.gov.value, city: el.city.value, address: el.address.value.trim(), barbers: [t('Me')] });
+  if (el.lat.value) Object.assign(s, { lat: +el.lat.value, lng: +el.lng.value });
   db.shops.push(s); save();
   sessionStorage.setItem('miaadak.owner', s.id); ov = { date: '', from: '', to: '' };
   history.replaceState(null, '', '#/owner/settings'); render(); scrollTo(0, 0); toast(t('Shop created. Check your prices and team'));
@@ -73,6 +75,7 @@ const PAGES = {
       const reminder = reminderText(s, b);
       return `<div class="card"><div class="row between"><b>${time12(b.start)} · ${esc(b.name)}</b>${tag(b.status)}</div>
       ${b.address || b.note ? `<p class="mut">${b.address ? '📍 ' + esc(b.address) : ''} ${b.note ? '📝 ' + esc(b.note) : ''}</p>` : ''}
+      ${b.address ? `<p class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b.address)}">${icon('nav')} ${t('Directions')}</a></p>` : ''}
       ${b.prepay ? `<p class="bad-t">${t('Client says they sent {amount} by {method}, reference {ref}. Check your app before confirming.', { amount: cash(b.prepay.amount), method: t(METHODS[b.prepay.method]), ref: esc(b.prepay.ref) })}</p>` : ''}
       <div class="mut">${b.barberId ? esc(barberName(s, b.barberId)) + ' · ' : ''}${serviceNames(s, b)} · ${cash(b.pay ? net(b) : b.total)}${b.pay ? ' · ' + t(METHODS[b.pay.method] || '') : ''}${missed ? ` · <span class="bad-t">${t('Missed {n} times before', { n: missed })}</span>` : ''}</div>
       ${open ? `<div class="row">${b.status === 'booked' ? `<button class="btn line sm" data-act="status" data-v="arrived" data-id="${esc(b.id)}">${t('Arrived')}</button>` : ''}
@@ -212,7 +215,9 @@ ACT.pay = el => {
   const visits = db.bookings.filter(x => x.shopId === b.shopId && x.phone && x.phone === b.phone && x.status === 'done').length + 1;
   const gift = me().loyalty && b.phone && visits % (me().loyalty + 1) === 0 ? `<p class="good"><b>🎁 ${t('Loyalty reward: this visit is free')}</b></p>` : '';
   modal(`<h3>${t('Bill for {name}: {total}', { name: esc(b.name), total: cash(b.total) })}</h3>${gift}<form data-form="pay" data-id="${esc(b.id)}"><label>${t('Payment method')}<select name="method">${methodOptions(b.prepay?.method)}</select></label>
-   ${field('Final amount', `name="final" inputmode="decimal" value="${b.total}"`)}${field('Discount', 'name="discount" inputmode="decimal" value="0"')}${field('Tip', 'name="tip" inputmode="decimal" value="0"')}<button class="btn acc">${t('Paid')}</button></form>`);
+   <div class="extras"></div><p><button type="button" class="btn line sm" data-act="add-extra">${t('+ Add an item not on the list')}</button></p>
+   <label class="chipbox"><input type="checkbox" name="keep"> ${t('Save new items to my price list')}</label>
+   ${field('Final amount', `name="final" inputmode="decimal" value="${b.total}" data-base="${b.total}"`)}${field('Discount', 'name="discount" inputmode="decimal" value="0"')}${field('Tip', 'name="tip" inputmode="decimal" value="0"')}<button class="btn acc">${t('Paid')}</button></form>`);
 };
 FORM.pay = f => {
   const s = me(), b = mineBooking(f.dataset.id), today = bizToday(s);
@@ -220,10 +225,21 @@ FORM.pay = f => {
   const final = num(f.elements.final.value);
   if (!(discount <= final) || Number.isNaN(tip)) return toast(t('Check the numbers'));
   if (!['booked', 'arrived'].includes(b.status) || locked(s, today)) return;
+  const extras = extraRows(f);
+  if (extras.some(x => !x.name || !(x.price > 0))) return toast(t('Check the numbers'));
+  if (extras.length) b.services = [...b.services, ...extras.map(x => ({ name: x.name, price: x.price, dur: 0, extra: true }))];
+  if (f.elements.keep.checked) extras.forEach(x => { if (!s.services.some(v => v.name === x.name)) s.services.push({ id: uid(), name: x.name, dur: 30, price: x.price }); });
   b.status = 'done'; b.total = final;
   b.pay = { method: f.elements.method.value, discount, tip, date: today, commission: s.barbers.find(x => x.id === b.barberId)?.commission || 0 };
   done('Payment recorded');
 };
+/* بنود مش في القايمة: بتتجمع على المبلغ النهائي */
+const extraRows = f => [...f.querySelectorAll('.extra')].map(r => ({ name: r.querySelector('[name=xname]').value.trim(), price: num(r.querySelector('[name=xprice]').value || 'x') })).filter(x => x.name || x.price);
+ACT['add-extra'] = el => { el.closest('form').querySelector('.extras').insertAdjacentHTML('beforeend', `<div class="filters extra"><input name="xname" maxlength="40" placeholder="${t('Item')}" aria-label="${t('Item')}"><input name="xprice" inputmode="decimal" placeholder="${t('Price')}" aria-label="${t('Price')}"></div>`); };
+document.addEventListener('input', e => {
+  const f = e.target.closest('[data-form=pay]'); if (!f || !e.target.matches('[name=xprice]')) return;
+  f.elements.final.value = +f.elements.final.dataset.base + sum(extraRows(f), x => x.price || 0);
+});
 ACT.walkin = () => {
   const s = me();
   modal(`<h3>${t('Walk-in client')}</h3><form data-form="walkin">${field('Name', `name="name" placeholder="${t('Optional')}" maxlength="40"`)}${field('Mobile', `name="phone" inputmode="tel" placeholder="${t('Optional')}" dir="ltr"`)}

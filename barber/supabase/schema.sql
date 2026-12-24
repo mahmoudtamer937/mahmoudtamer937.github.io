@@ -60,7 +60,8 @@ insert into business_types values
   ('moving', 'time', true),
   ('laundry', 'time', true),
   ('tailor', 'time', false),
-  ('driving', 'time', false);
+  ('driving', 'time', false),
+  ('delivery', 'time', true);
 
 create table shops (
   id uuid primary key default gen_random_uuid(),
@@ -75,6 +76,7 @@ create table shops (
   off_days int[] not null default '{}',
   loyalty int not null default 0 check (loyalty between 0 and 100),
   active boolean not null default true,
+  lat double precision check (lat between -90 and 90), lng double precision check (lng between -180 and 180),
   created_at timestamptz not null default now()
 );
 create index on shops (country, gov, city) where active;

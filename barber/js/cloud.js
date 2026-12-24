@@ -6,7 +6,7 @@ const cloudOn = new URLSearchParams(location.search).get('cloud') === '1';
 
 if (cloudOn) (() => {
   const LS = 'bookvo.cloud';
-  let session = null, snap = {}, mine = { list: [], favs: [] }, queue = Promise.resolve();
+  let geo = false, session = null, snap = {}, mine = { list: [], favs: [] }, queue = Promise.resolve();
   try { const x = JSON.parse(localStorage.getItem(LS)); session = x?.session || null; mine = x?.mine || mine; } catch (e) { /* أول مرة */ }
   const persist = () => { try { localStorage.setItem(LS, JSON.stringify({ session, mine })); } catch (e) { /* التخزين مقفول */ } };
   uid = () => crypto.randomUUID();
@@ -59,7 +59,7 @@ if (cloudOn) (() => {
 
   /* ---------- تحويل الصفوف ---------- */
   const shopIn = r => ({ id: r.id, type: r.type, country: r.country, name: r.name, gov: r.gov, city: r.city, address: r.address, phone: r.phone, open: r.opens.slice(0, 5), close: r.closes.slice(0, 5),
-    step: TYPES[r.type]?.step || 15, offDays: r.off_days, loyalty: r.loyalty, pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, trips: [], owner: r.owner_id,
+    step: TYPES[r.type]?.step || 15, offDays: r.off_days, loyalty: r.loyalty, pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, trips: [], owner: r.owner_id, lat: r.lat ?? null, lng: r.lng ?? null,
     barbers: (r.barbers || []).map(b => ({ id: b.id, name: b.name, commission: +b.commission, active: b.active })),
     services: (r.services || []).filter(x => x.active).map(x => ({ id: x.id, name: x.name, dur: x.minutes, price: +x.price, qty: x.qty })) });
   const bookingIn = (r, s) => ({ id: r.id, code: r.id.slice(-5).toUpperCase(), shopId: r.shop_id, barberId: r.barber_id, ...fromRange(r.during, s), services: r.services.map(x => ({ ...x, dur: x.minutes })), total: +r.total,
@@ -69,7 +69,7 @@ if (cloudOn) (() => {
 
   /* كل جدول: الصفوف المحلية لمحل صاحب الحساب بشكل صفوف القاعدة */
   const TABLES = {
-    shops: s => [{ id: s.id, type: s.type, country: s.country, name: s.name, gov: s.gov, city: s.city, address: s.address, phone: s.phone, opens: s.open, closes: s.close, off_days: s.offDays, loyalty: s.loyalty, instapay: s.pay.instapay, wallet: s.pay.wallet }],
+    shops: s => [{ id: s.id, type: s.type, country: s.country, name: s.name, gov: s.gov, city: s.city, address: s.address, phone: s.phone, opens: s.open, closes: s.close, off_days: s.offDays, loyalty: s.loyalty, instapay: s.pay.instapay, wallet: s.pay.wallet, ...(geo ? { lat: s.lat ?? null, lng: s.lng ?? null } : {}) }],
     barbers: s => s.barbers.map(b => ({ id: b.id, shop_id: s.id, name: b.name, commission: b.commission, active: b.active })),
     services: s => s.services.map(x => ({ id: x.id, shop_id: s.id, name: x.name, minutes: x.dur, price: x.price, active: true })),
     products: s => db.products.filter(p => p.shopId === s.id).map(p => ({ id: p.id, shop_id: s.id, name: p.name, price: p.price, cost: p.cost, qty: p.qty })),
@@ -120,6 +120,9 @@ if (cloudOn) (() => {
 
   /* ---------- التحميل ---------- */
   async function pull() {
+    // ملف update-1.sql ممكن لسه ماتشغلش على القاعدة: ساعتها الخريطة والدليفري بيستنوا
+    geo = await rest('shops?select=lat&limit=1', { auth: false }).then(() => true, () => false);
+    TYPES.delivery.live = (await rest('business_types?select=code', { auth: false })).some(x => x.code === 'delivery');
     const [shops, reviews] = await Promise.all([rest('shops?select=*,barbers(*),services(*)&order=created_at', { auth: !!session }), rest('reviews?select=*', { auth: false })]);
     db = { v: 1, shops: shops.map(shopIn), bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: mine.list.map(b => b.id), favs: mine.favs, remind: mine.remind, sent: mine.sent };
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: mine.list.find(b => b.id === r.booking_id)?.shopId, name: '', stars: r.stars, text: r.body }));
@@ -166,6 +169,7 @@ if (cloudOn) (() => {
     if (!tot.dur || wiz.start === null) return toast(t('Pick a service and a time'));
     if (typeOf(s).visit && !address) return toast(t('Enter your address'));
     if (way && !ref) return toast(t('Enter the transfer reference'));
+    if (typeOf(s).needNote && !note) return toast(t('Fill in the drop-off details'));
     const slot = slots(s, wiz.barberId, wiz.date, tot.dur).find(x => x.start === wiz.start);
     if (!slot || sending) return;
     sending = true;
@@ -213,6 +217,7 @@ if (cloudOn) (() => {
     if (!name || !COUNTRIES[country].phone.test(phone)) return toast(t('Enter a shop name and a valid mobile number'));
     const s = await makeShop({ name, phone, pin: uid(), country, type, gov: el.gov.value, city: el.city.value, address: el.address.value.trim(), barbers: [t('Me')] });
     Object.assign(s, { owner: session.user.id }); delete s.pin;
+    if (el.lat.value) Object.assign(s, { lat: +el.lat.value, lng: +el.lng.value });
     db.shops.push(s); sessionStorage.setItem('miaadak.owner', s.id); save(); await queue;
     history.replaceState(null, '', '#/owner/settings'); render(); toast(t('Shop created. Check your prices and team'));
   };

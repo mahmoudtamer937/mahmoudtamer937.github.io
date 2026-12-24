@@ -40,7 +40,7 @@ const closeModal = () => { const m = $('#modal'); document.body.appendChild($('#
 
 /* كل زر data-act وكل فورم data-form */
 const ACT = {}, FORM = {};
-let view = { q: '', type: '', country: '', gov: '', city: '', sort: 'rating' }, wiz = null;
+let view = { pos: null, map: false, q: '', type: '', country: '', gov: '', city: '', sort: 'rating' }, wiz = null;
 
 const rating = id => { const r = db.reviews.filter(x => x.shopId === id); return r.length ? { avg: sum(r, x => x.stars) / r.length, n: r.length } : { avg: 0, n: 0 }; };
 const demoName = s => esc(dn(s, s.name));
@@ -51,20 +51,25 @@ const where = s => `${icon('pin')} ${esc(place(s.city))} · ${esc(place(s.gov))}
 const color = group => `style="--c:${GROUP_COLORS[group]}"`;
 const viewRegions = () => countryOf({ country: view.country }).regions;
 
-function shopCards() {
+function shownShops() {
   const q = view.q.trim().toLowerCase();
   const text = s => [t(typeOf(s).label), ...s.services.map(x => dn(s, x.name)), s.name, dn(s, s.name), s.city, place(s.city), s.gov, place(s.gov), s.address].join(' ').toLowerCase();
   // من غير اختيار نشاط أو بحث بنعرض القسم المفتوح بس
   const list = db.shops.filter(s => typeOf(s).live && (view.type || q || typeOf(s).group === group) && (!view.type || s.type === view.type) && (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
+  return list;
+}
+function shopCards() {
+  const list = shownShops();
   const fav = s => db.favs.includes(s.id) ? 1 : 0;
-  list.sort((a, b) => fav(b) - fav(a) || (view.sort === 'price' ? minPrice(a) - minPrice(b) : rating(b.id).avg - rating(a.id).avg));
+  const far = x => posOf(x) ? kmBetween(view.pos, posOf(x)) : 1e9;
+  list.sort((a, b) => view.sort === 'near' && view.pos ? far(a) - far(b) : fav(b) - fav(a) || (view.sort === 'price' ? minPrice(a) - minPrice(b) : rating(b.id).avg - rating(a.id).avg));
   if (!list.length) return `<div class="card">${t('No shops here yet.')} <a href="#/owner">${t('Register the first shop in your area')}</a></div>`;
   return `<div class="grid">${list.map(s => `<article class="card" ${color(typeOf(s).group)}>
     <div class="cover">${icon(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${!!fav(s)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
     <div class="card-body"><h3>${esc(dn(s, s.name))}</h3>
     <div class="stars">${stars(rating(s.id))}</div>
     <div class="mut">${t(typeOf(s).label)}</div>
-    <div class="mut meta">${where(s)}</div>
+    <div class="mut meta">${where(s)}${distanceText(s)}</div>
     <div class="price">${minPrice(s) ? t('From {price}', { price: money(minPrice(s), s) }) : t('Free booking')}</div>
     <a class="btn acc" href="#/shop/${esc(s.id)}">${t('Book')}</a></div></article>`).join('')}</div>`;
 }
@@ -79,6 +84,8 @@ function home() {
    <select data-on="city" aria-label="${t('City')}">${options(viewRegions()[view.gov] || [], view.city, t('All cities'))}</select>
    <select data-on="sort" aria-label="${t('Sort')}">${opt('rating', t('Top rated'), view.sort)}${opt('price', t('Cheapest'), view.sort)}</select>
   </div></section>
+  <div class="row finder"><button class="btn line" data-act="near" aria-pressed="${view.sort === 'near'}">${icon('nav')} ${t('Nearest to me')}</button><button class="btn line" data-act="map" aria-pressed="${view.map}">${icon('map')} ${t(view.map ? 'Hide map' : 'Show on map')}</button></div>
+  ${view.map ? '<div id="map"></div>' : ''}
   <ol class="steps"><li>${icon('tap')}${t('Pick a service')}</li><li>${icon('clock')}${t('Pick your time')}</li><li>${icon('bell')}${t('We remind you')}</li></ol>
   <nav class="cats" aria-label="${t('Business type')}"><p class="tabs">${Object.entries(GROUPS).map(([g, name]) => `<button data-act="group" data-id="${g}" ${color(g)} class="${group === g ? 'on' : ''}" aria-pressed="${group === g}">${icon('g_' + g)}${t(name)}</button>`).join('')}</p>
    <div>${types.filter(k => TYPES[k].group === group).map(k => `<button data-act="cat" data-id="${k}" ${color(TYPES[k].group)} class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span class="chip">${icon(k)}</span>${t(TYPES[k].label)}</button>`).join('')}</div></nav>
@@ -99,7 +106,7 @@ ACT.cat = el => {
 /* ---------- صفحة المحل والحجز ---------- */
 const shopHead = s => `<div class="card shop-head" ${color(typeOf(s).group)}><h1>${esc(dn(s, s.name))}</h1>
    <div>${stars(rating(s.id))} · ${where(s)}${s.address ? ' · ' + esc(dn(s, s.address)) : ''}</div>
-   <div class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.name, s.address, s.city, s.gov, countryOf(s).name].join(' '))}">${t('Map')}</a>
+   <div class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(s))}">${t('Map')}</a>
    ${s.phone ? `<a class="btn line sm" href="tel:${esc(s.phone)}">${t('Call')}</a><a class="btn line sm" target="_blank" rel="noopener" href="${waLink(s, s.phone)}">${t('WhatsApp')}</a>` : ''}
    <button class="btn line sm" data-act="share" data-id="${esc(s.id)}">${t('Share')}</button></div></div>`;
 const bindInput = (label, name, on, value, extra) => `<label>${t(label)}<input name="${name}" data-on="${on}" value="${esc(value)}" ${extra || ''}></label>`;
@@ -180,7 +187,7 @@ function shopPage(id) {
   return `<div class="card"><h1>${esc(dn(s, s.name))}</h1>
    <div>${stars(rating(id))} · ${where(s)}${s.address ? ' · ' + esc(dn(s, s.address)) : ''}</div>
    <div class="mut">${t('Open {from} to {to}', { from: time12(toMin(s.open)), to: time12(toMin(s.close)) })}</div>
-   <div class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.name, s.address, s.city, s.gov, c.name].join(' '))}">${t('Map')}</a>
+   <div class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(s))}">${t('Map')}</a>
    ${s.phone ? `<a class="btn line sm" href="tel:${esc(s.phone)}">${t('Call')}</a><a class="btn line sm" target="_blank" rel="noopener" href="${waLink(s, s.phone)}">${t('WhatsApp')}</a>` : ''}
    <button class="btn line sm" data-act="share" data-id="${esc(id)}">${t('Share')}</button></div></div>
   ${wiz.moveId ? `<div class="card">${t('You are moving your booking: pick a new day and time, then confirm.')}</div>` : ''}
@@ -191,8 +198,8 @@ function shopPage(id) {
     `<div class="slots">${free.map(x => `<button data-act="slot" data-t="${x.start}" class="${x.start === wiz.start ? 'on' : ''}">${time12(x.start)}${x.start >= 1440 ? ' 🌙' : ''}</button>`).join('')}</div>`}</div>
   <div class="card"><h2>${t('4. Confirm')}</h2><p><b>${t('Services: {n} · {min} min · {total}', { n: tot.sv.length, min: tot.dur, total: money(tot.total, s) })}</b> </p>
    <form data-form="book"><label>${t('Your name')}<input name="name" data-on="wname" required maxlength="40" value="${esc(wiz.name ?? last?.name)}" autocomplete="name"></label>
-   ${typeOf(s).visit ? `<label>${t('Your address')}<input name="address" data-on="waddress" required maxlength="150" value="${esc(wiz.address)}" autocomplete="street-address"></label>` : ''}
-   <label>${t(typeOf(s).note || 'Notes (optional)')}<input name="note" data-on="wnote" maxlength="200" value="${esc(wiz.note)}"></label>
+   ${typeOf(s).visit ? `<label>${t(typeOf(s).addressLabel || 'Your address')}<input name="address" data-on="waddress" required maxlength="150" value="${esc(wiz.address)}" autocomplete="street-address"></label>` : ''}
+   <label>${t(typeOf(s).note || 'Notes (optional)')}<input name="note" data-on="wnote" maxlength="200" ${typeOf(s).needNote ? 'required' : ''} value="${esc(wiz.note)}"></label>
    <label>${t('Mobile number')}<input name="phone" data-on="wphone" required inputmode="tel" dir="ltr" value="${esc(wiz.phone ?? last?.phone)}" autocomplete="tel"></label>
    ${typeOf(s).estimate ? `<p class="mut">${t('Starting price, the final amount is set after inspection.')}</p>` : ''}
    ${payChoice(s, tot.total)}
@@ -213,6 +220,7 @@ FORM.book = f => {
   if (!tot.dur || wiz.start === null) return toast(t('Pick a service and a time'));
   const address = (wiz.address || '').trim(), note = (wiz.note || '').trim();
   if (typeOf(s).visit && !address) return toast(t('Enter your address'));
+  if (typeOf(s).needNote && !note) return toast(t('Fill in the drop-off details'));
   const slot = slots(s, wiz.barberId, wiz.date, tot.dur, wiz.moveId).find(x => x.start === wiz.start);
   if (!slot) { render(true); return toast(t('That time was just taken, pick another')); }
   const today = now(s).date;
