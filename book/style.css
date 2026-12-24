@@ -345,3 +345,4 @@ html,body{overflow-x:clip}
   .hero .scene .stage{width:max(100cqw,200cqh);height:auto;aspect-ratio:2/1;left:50%;right:auto;top:auto;bottom:0;transform:translateX(-50%)}
   .hero .filters{max-width:900px}
 }
+@media(max-width:640px){#land{max-width:96px}}

@@ -9,7 +9,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = W, W // 2
-sc.view_settings.view_transform = 'Standard'
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = -.18
 
 def lin(h): return tuple(((c / 255) / 12.92) if c / 255 <= .04045 else (((c / 255) + .055) / 1.055) ** 2.4 for c in bytes.fromhex(h)) + (1,)
 
@@ -35,7 +35,7 @@ class N:  # بناء شجرة خامات باختصار
         for el, (p, c) in zip(e, stops): el.position = p; el.color = lin(c)
         self.set(n.inputs[0], f); return n.outputs[0]
 
-HAZE = 'e9b98c'
+HAZE = 'e2c3a6'
 def mat(name, c1, c2, scale=1.0, rough=.85, bump=.3, haze=True, bscale=None):
     m = bpy.data.materials.new(name); m.use_nodes = True; n = N(m.node_tree)
     pos = n.node('ShaderNodeNewGeometry').outputs['Position']
@@ -43,11 +43,14 @@ def mat(name, c1, c2, scale=1.0, rough=.85, bump=.3, haze=True, bscale=None):
     col = n.ramp(noi.outputs['Fac'], [(.35, c1), (.65, c2)])
     fine = n.node('ShaderNodeTexNoise', Vector=pos, Scale=bscale or scale * 9, Detail=6.0)
     bp = n.node('ShaderNodeBump', Height=fine.outputs['Fac'], Strength=bump, Distance=.25)
+    if name.startswith('stone') or name in ('sand', 'rock'):
+        big = n.node('ShaderNodeTexNoise', Vector=pos, Scale=.045 if name != 'rock' else .2, Detail=7.0, Roughness=.65)
+        col = n.mix(col, lin('7d6450'), n.math('MULTIPLY', n.math('SUBTRACT', big.outputs['Fac'], .47), 2.6, clamp=True))
     b = n.node('ShaderNodeBsdfPrincipled', Base_Color=col, Roughness=rough, Normal=bp.outputs['Normal'])
     shader = b.outputs[0]
     if haze:  # ضباب المسافة
         d = n.node('ShaderNodeCameraData').outputs['View Distance']
-        f = n.math('MULTIPLY', n.math('SUBTRACT', d, 70.0, clamp=False), 1 / 420, clamp=True)
+        f = n.math('MULTIPLY', n.math('SUBTRACT', d, 70.0, clamp=False), 1 / 430, clamp=True)
         em = n.node('ShaderNodeEmission', Color=lin(HAZE), Strength=1.0)
         mx = n.node('ShaderNodeMixShader', Fac=f); n.t.links.new(shader, mx.inputs[1]); n.t.links.new(em.outputs[0], mx.inputs[2]); shader = mx.outputs[0]
     n.node('ShaderNodeOutputMaterial', Surface=shader)
@@ -58,18 +61,18 @@ SUN_DIR = Vector((-.37, 1.0, .17)).normalized()
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; n = N(w.node_tree)
 v = n.node('ShaderNodeTexCoord').outputs['Generated']
 z = n.node('ShaderNodeSeparateXYZ', Vector=v).outputs['Z']
-sky = n.ramp(z, [(0.0, 'f0b483'), (.05, 'f7c98f'), (.13, 'e9b7a0'), (.24, '93a9c4'), (.55, '35628f')])
-mp = n.node('ShaderNodeMapping', Vector=v, Scale=(1.6, 1.6, 9.0))
+sky = n.ramp(z, [(0.0, 'e6b88e'), (.05, 'f0c597'), (.13, 'd2bab2'), (.26, '8aa6c2'), (.55, '41688f')])
+mp = n.node('ShaderNodeMapping', Vector=v, Scale=(1.2, 1.2, 11.0))
 cl = n.node('ShaderNodeTexNoise', Vector=mp.outputs[0], Scale=1.6, Detail=9.0, Roughness=.62)
 clf = n.math('MULTIPLY', n.math('SUBTRACT', cl.outputs['Fac'], .5), 4.0, clamp=True)
 clf = n.math('MULTIPLY', clf, n.math('MULTIPLY', z, 14.0, clamp=True))
-sky = n.mix(sky, n.ramp(z, [(0.05, 'ffd9a8'), (.3, 'f3cdbd')]), n.math('MULTIPLY', clf, .85))
+sky = n.mix(sky, n.ramp(z, [(0.05, 'ffd9a8'), (.3, 'f3cdbd')]), n.math('MULTIPLY', clf, .55))
 dot = n.t.nodes.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'; n.set(dot.inputs[0], v); dot.inputs[1].default_value = SUN_DIR
 d = dot.outputs['Value']
-glow = n.math('POWER', d, 40.0); disc = n.math('GREATER_THAN', d, math.cos(math.radians(1.35)))
+glow = n.math('POWER', d, 40.0); disc = n.math('GREATER_THAN', d, math.cos(math.radians(.95)))
 sky = n.mix(sky, lin('ffdca0'), n.math('MULTIPLY', glow, .7, clamp=True))
 sky = n.mix(sky, lin('fff6da'), disc)
-bg = n.node('ShaderNodeBackground', Color=sky, Strength=1.0)
+bg = n.node('ShaderNodeBackground', Color=sky, Strength=1.25)
 n.node('ShaderNodeOutputWorld', Surface=bg.outputs[0])
 
 # ---------- أدوات الأشكال ----------
@@ -101,18 +104,22 @@ def height(x, y):
     bank = min(max((y - 30) / 8, 0), 1)  # من المية للضفة
     dunes = noise.noise(Vector((x * .022, y * .03, 0))) * 3.0 + noise.noise(Vector((x * .09, y * .09, 3))) * .55
     far = min(max((y - 55) / 40, 0), 1)
-    return -1.2 + bank * 1.9 + bank * max(dunes, -.5) * (.35 + far)
+    drift = 0
+    for px_, py_, r in [(-20, 175, 46), (38, 150, 38), (57, 122, 17)]:
+        d = math.hypot(x - px_, y - py_)
+        drift += max(0, 1 - abs(d - r * .9) / (r * .45)) * (1.6 + noise.noise(Vector((x * .12, y * .12, 7))) * 2.0)
+    return -1.2 + bank * 1.9 + bank * (max(dunes, -.5) * (.35 + far) + drift)
 def grid(x0, x1, y0, y1, nx, ny, m):
     vs = [(x, y, height(x, y)) for j in range(ny + 1) for y in [y0 + (y1 - y0) * j / ny] for i in range(nx + 1) for x in [x0 + (x1 - x0) * i / nx]]
     fs = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
     obj('ground', vs, fs, m, smooth=True)
-sand = mat('sand', 'c48a52', 'e2b077', .09, .92, .35, bscale=3.0)
+sand = mat('sand', 'b67c46', 'd6a066', .09, .92, .35, bscale=3.0)
 grid(-320, 320, 28, 150, 320, 90, sand); grid(-600, 600, 150, 620, 120, 60, sand)
 
 # ---------- الأهرامات: حجر حجر ----------
 stones = [mat('stone%d' % i, a, b, .35, .9, .6, bscale=2.5) for i, (a, b) in enumerate([('b88a58', 'd2a46c'), ('a87c4e', 'c59761'), ('c79a66', 'dcb27c')])]
 casing = mat('casing', 'd9b98a', 'ecd3a6', .12, .75, .15)
-def pyramid(cx, cy, half, h, turn, cap=0.0, course=1.05):
+def pyramid(cx, cy, half, h, turn, cap=0.0, course=.82):
     c, s = math.cos(turn), math.sin(turn); soups = [Soup() for _ in stones]
     base = height(cx, cy) - 1.0; levels = int(h * (1 - cap) / course)
     def at(dx, dy, z): return (cx + dx * c - dy * s, cy + dx * s + dy * c, base + z)
@@ -121,8 +128,10 @@ def pyramid(cx, cy, half, h, turn, cap=0.0, course=1.05):
         for face in range(4):
             u = -hw
             while u < hw - .2:
-                bw = random.uniform(1.0, 2.4); u2 = min(u + bw, hw)
-                inset = random.uniform(-.14, .2); top = z0 + course * random.uniform(.9, 1.02); d0, d1 = hw - 1.6, hw - inset
+                bw = random.uniform(.7, 2.1); u2 = min(u + bw, hw)
+                worn = max(0, noise.noise(Vector((u * .09 + face * 11 + cx, z0 * .12, cy))))
+                inset = random.uniform(-.16, .24) + worn * 1.5; top = z0 + course * (random.uniform(.84, 1.04) - worn * .25); d0, d1 = hw - 2.4, hw - inset
+                if random.random() < .012 + worn * .08: u = u2; continue
                 pts = [(u + .04, d0), (u2 - .04, d0), (u2 - .04, d1), (u + .04, d1)]
                 pts = [[(a, -b), (b, a), (-a, b), (-b, -a)][face] for a, b in pts]
                 random.choice(soups).add([at(*p, z0) for p in pts] + [at(*p, top) for p in pts], CUBE_F)
@@ -133,7 +142,7 @@ def pyramid(cx, cy, half, h, turn, cap=0.0, course=1.05):
         obj('cap', [at(-hw, -hw, z0), at(hw, -hw, z0), at(hw, hw, z0), at(-hw, hw, z0), at(0, 0, h + .3)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)], casing)
 pyramid(-20, 175, 36, 45, math.radians(36))
 pyramid(38, 150, 29, 39, math.radians(36), cap=.2)
-pyramid(57, 122, 11, 14.5, math.radians(36), course=.75)
+pyramid(57, 122, 11, 14.5, math.radians(36), course=.62)
 
 # ---------- صخور وحشايش وزرع على الضفة ----------
 green = [mat('grass%d' % i, a, b, .8, .8, .2) for i, (a, b) in enumerate([('3f5a24', '6f8a35'), ('55702a', '93a344'), ('2f4a22', '4f6e2c')])]
@@ -144,13 +153,27 @@ def tuft(x, y, z, size, count):
         px, py = x + random.gauss(0, size * .4), y + random.gauss(0, size * .25); hh = size * random.uniform(.6, 1.4)
         lean = random.uniform(-.45, .45) * hh; wd = .05 + hh * .025
         sp.add([(px - wd, py, z), (px + wd, py, z), (px + lean, py + random.uniform(-.2, .2), z + hh)], [(0, 1, 2)])
-for _ in range(950):
-    x = random.uniform(-70, 70); y = random.uniform(32.5, 40) + noise.noise(Vector((x * .1, 0, 0))) * 2
-    tuft(x, y, height(x, y) - .1, random.uniform(.45, 1.15), 34)
+for _ in range(3600):
+    x = random.uniform(-75, 75); y = random.uniform(30.6, 41) + noise.noise(Vector((x * .09, 0, 0))) * 3
+    dense = noise.noise(Vector((x * .11, y * .18, 5)))
+    if dense < -.22: continue
+    tuft(x, y, height(x, y) - .12, random.uniform(.16, .5) + max(dense, 0) * 1.0, 26)
 for sp, m in zip(blades, green): obj('grass', sp.v, sp.f, m)
+bushm = [mat('bush%d' % i, a, b, 1.6, .75, .15) for i, (a, b) in enumerate([('2c4420', '56702f'), ('435a2a', '76853f')])]
+bushes = [Soup() for _ in bushm]
+def bush(x, y, z, r):
+    sp = random.choice(bushes)
+    for _ in range(int(420 * r)):
+        v = Vector((random.gauss(0, .45), random.gauss(0, .45), abs(random.gauss(0, .38)))) * r
+        p = Vector((x, y, z)) + v; q = .06 + .05 * random.random()
+        sp.add([tuple(p + Vector((random.uniform(-q, q), random.uniform(-q, q), random.uniform(-q, q))) * 1.8) for _ in range(3)], [(0, 1, 2)])
+for cx_ in [-46, -31, -27, -12, 6, 21, 25, 40, 52, -58, 63]:
+    for _ in range(random.randint(2, 5)):
+        x = cx_ + random.gauss(0, 2.2); y = random.uniform(34, 44); bush(x, y, height(x, y) - .2, random.uniform(.5, 1.5))
+for sp, m in zip(bushes, bushm): obj('bushes', sp.v, sp.f, m)
 rock = mat('rock', '8d6a48', 'b48a5e', .7, .95, .7)
-for _ in range(260):
-    x = random.uniform(-110, 110); y = random.uniform(42, 115); r = random.uniform(.12, .65) ** 1.3
+for _ in range(1500):
+    x = random.uniform(-110, 110); y = random.uniform(40, 150); r = random.uniform(.08, .75) ** 1.6
     p = Vector((x, y, height(x, y)))
     vs = [(p + Vector((random.uniform(-r, r), random.uniform(-r, r), random.uniform(0, r)))) for _ in range(5)]
     obj('rock', [tuple(q) for q in vs], [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (1, 4, 2), (2, 4, 3)], rock)
@@ -188,6 +211,10 @@ def palm(x, y, z, h, lean, group, size=1.0):
                 [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)], dates, group, True)
 for x, y, h, ln in [(-52, 62, 9, 1.5), (-47, 66, 7, -.8), (-58, 58, 6.5, .6), (-9, 92, 8, .8), (-5, 96, 6.5, -1), (55, 70, 8.5, -1.4), (60, 66, 6.5, .7), (24, 100, 7, 1)]:
     palm(x, y, height(x, y) - .2, h, ln, 'base', 1.0)
+for cx_, cy_, count in [(-36, 58, 4), (-64, 80, 6), (41, 62, 3), (70, 90, 5), (8, 118, 3)]:
+    for _ in range(count):
+        x = cx_ + random.gauss(0, 4); y = cy_ + random.gauss(0, 5)
+        palm(x, y, height(x, y) - .2, random.uniform(4.5, 7.5), random.uniform(-1.2, 1.2), 'base', random.uniform(.65, .85))
 
 # ---------- الكاميرا ----------
 cam = bpy.data.cameras.new('c'); cam.lens = 38; cam.sensor_width = 36; cam.shift_y = .048
@@ -242,12 +269,12 @@ wm = bpy.data.materials.new('water'); wm.use_nodes = True; n = N(wm.node_tree)
 pos = n.node('ShaderNodeNewGeometry').outputs['Position']
 mp = n.node('ShaderNodeMapping', Vector=pos, Scale=(.32, 1.0, 1.0))
 r1 = n.node('ShaderNodeTexNoise', Vector=mp.outputs[0], Scale=.55, Detail=3.0)
-bp = n.node('ShaderNodeBump', Height=r1.outputs['Fac'], Strength=.22, Distance=.55)
+bp = n.node('ShaderNodeBump', Height=r1.outputs['Fac'], Strength=.085, Distance=.5)
 b = n.node('ShaderNodeBsdfPrincipled', Base_Color=lin('12373d'), Roughness=.06, Normal=bp.outputs['Normal'], IOR=1.9)
 n.node('ShaderNodeOutputMaterial', Surface=b.outputs[0])
 obj('water', [(-300, -60, -.75), (300, -60, -.75), (300, 40, -.75), (-300, 40, -.75)], [(0, 1, 2, 3)], wm)
 
-sun = bpy.data.lights.new('s', 'SUN'); sun.energy = 4.2; sun.color = (1, .76, .5); sun.angle = math.radians(1.5)
+sun = bpy.data.lights.new('s', 'SUN'); sun.energy = 6.2; sun.color = (1, .72, .46); sun.angle = math.radians(2.5)
 so = bpy.data.objects.new('s', sun); sc.collection.objects.link(so)
 so.rotation_euler = Vector((-.8, -.25, .42)).normalized().to_track_quat('Z', 'Y').to_euler()
 
