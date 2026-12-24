@@ -32,7 +32,7 @@ const EG_GOVS = {
 for (const g in EG_GOVS) EG_GOVS[g] = EG_GOVS[g].split(',');
 
 const COUNTRIES = {
-  EG: { name: 'مصر', art: 'brand/countries/eg.webp', currency: 'EGP', tz: 'Africa/Cairo', dial: '20', phone: /^01[0125]\d{8}$/, trunk: '0', methods: ['cash', 'instapay', 'wallet', 'card'], regions: EG_GOVS }
+  EG: { name: 'مصر', art: 'eg', currency: 'EGP', tz: 'Africa/Cairo', dial: '20', phone: /^01[0125]\d{8}$/, trunk: '0', methods: ['cash', 'instapay', 'wallet', 'card'], regions: EG_GOVS }
 };
 const DEFAULT_COUNTRY = 'EG';
 const countryOf = shop => COUNTRIES[shop?.country] || COUNTRIES[DEFAULT_COUNTRY];

@@ -298,8 +298,31 @@ main.wrap{padding-top:14px}
 }
 @media(prefers-reduced-motion:reduce){.ic3d{animation:none!important}.tap-fx{display:none}}
 
-/* --- هوية الدولة المجسمة أسفل الواجهة --- */
-.hero:has(.country-art){padding-bottom:0}
-.country-art{display:block;width:calc(100% + 56px);max-width:none;margin:14px -28px 0;height:auto;-webkit-mask-image:linear-gradient(to bottom,#000 86%,transparent);mask-image:linear-gradient(to bottom,#000 86%,transparent)}
-@media(max-width:640px){.country-art{width:calc(100% + 120px);margin:10px -60px 0}}
-@media(min-width:641px){.country-art{width:min(820px,100%);margin:0 auto;-webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent)}}
+/* --- مشهد الدولة الحي أسفل الواجهة --- */
+.hero:has(.scene-slot){padding-bottom:0}
+.scene-slot{margin:10px -28px 0;direction:ltr}
+.scene{position:relative;overflow:hidden;aspect-ratio:2/1;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 17%);mask-image:linear-gradient(to bottom,transparent,#000 17%)}
+.scene .stage{position:absolute;inset:0}
+.scene .stage>*,.scene .boat img{position:absolute;margin:0;max-width:none;pointer-events:none}
+.scene .base,.scene .boat img{width:100%;height:100%;left:0;top:0}
+.scene canvas{left:0;width:100%}
+.scene .boat{animation:sail 26s ease-in-out var(--now) infinite}
+.scene .boat img{animation:bob 3.4s ease-in-out var(--now) infinite;transform-origin:50% 92%}
+.scene .palm{animation:sway 6.5s ease-in-out var(--now) infinite}
+.scene .palm+.palm{animation-duration:8s}
+.sun-glow{width:17%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff3cfaa 0,#ffd88a44 35%,transparent 68%);animation:glow 5s ease-in-out var(--now) infinite}
+.scene .bird{left:-5%;fill:none;stroke:#4a3b37;stroke-width:3.2;stroke-linecap:round;animation:fly var(--dur) linear calc(var(--now) + var(--delay)) infinite}
+.bird path{transform-origin:50% 70%;animation:flap .55s ease-in-out infinite alternate}
+@keyframes sail{0%,100%{transform:translateX(-22%)}50%{transform:translateX(150%)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-.8deg)}50%{transform:translateY(2%) rotate(1deg)}}
+@keyframes sway{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(1.3deg)}}
+@keyframes glow{0%,100%{opacity:.65;scale:1}50%{opacity:1;scale:1.14}}
+@keyframes fly{0%{translate:0 0}50%{translate:900% -60%}100%{translate:2200% 30%}}
+@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.35)}}
+@media(max-width:640px){.scene-slot{margin:6px -60px 0}.scene{aspect-ratio:7/4}.scene .stage{left:-7%;right:-7%;top:auto;height:auto;aspect-ratio:2/1}}
+@media(prefers-reduced-motion:reduce){.scene *{animation:none!important}.scene .bird{display:none}}
+/* الواجهة أقصر مع المشهد، عشان النيل يبان من أول ما الصفحة تفتح */
+.hero:has(.scene-slot){padding-top:26px}
+.hero:has(.scene-slot) h1{font-size:clamp(30px,4vw,46px);margin:0 auto 6px}
+.hero:has(.scene-slot) h1+p{margin:0 auto 14px;font-size:clamp(14px,1.5vw,17px);line-height:1.55}
+@media(min-width:641px){.scene-slot{margin-top:0}.scene{aspect-ratio:11/5;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 9%);mask-image:linear-gradient(to bottom,transparent,#000 9%)}.scene .stage{top:auto;aspect-ratio:2/1}}
