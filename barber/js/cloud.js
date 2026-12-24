@@ -114,14 +114,14 @@ if (cloudOn) (() => {
     }
   }
   save = () => {
-    mine.favs = db.favs; persist();
+    mine.favs = db.favs; mine.remind = db.remind; mine.sent = db.sent; persist();
     queue = queue.then(push).catch(async e => { fail(e); await pull(); render(true); }); // القاعدة هي المرجع لو فشل الحفظ
   };
 
   /* ---------- التحميل ---------- */
   async function pull() {
     const [shops, reviews] = await Promise.all([rest('shops?select=*,barbers(*),services(*)&order=created_at', { auth: !!session }), rest('reviews?select=*', { auth: false })]);
-    db = { v: 1, shops: shops.map(shopIn), bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: mine.list.map(b => b.id), favs: mine.favs };
+    db = { v: 1, shops: shops.map(shopIn), bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: mine.list.map(b => b.id), favs: mine.favs, remind: mine.remind, sent: mine.sent };
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: mine.list.find(b => b.id === r.booking_id)?.shopId, name: '', stars: r.stars, text: r.body }));
     for (const s of owned()) {
       const q = `shop_id=eq.${s.id}`;

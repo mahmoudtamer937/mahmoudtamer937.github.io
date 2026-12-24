@@ -10,6 +10,7 @@ function normPhone(s, country) {
   return digits(s).replace(/[\s()-]/g, '').replace(new RegExp(`^(\\+|00)${c.dial}`), c.trunk).replace(new RegExp(`^${c.dial}(?=1)`), c.trunk);
 }
 const waLink = (shop, phone) => `https://wa.me/${countryOf(shop).dial}${esc(phone.slice(countryOf(shop).trunk.length))}`;
+const shopLink = id => location.href.split(/[?#]/)[0] + (new URLSearchParams(location.search).get('cloud') === '1' ? '?cloud=1' : '') + '#/shop/' + id;
 const time12 = m => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${t(h < 12 ? 'AM' : 'PM')}`; };
 const dateFmt = (d, o) => new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
 const dayName = d => dateFmt(d, { weekday: 'long', day: 'numeric', month: 'short' });
@@ -201,7 +202,7 @@ function shopPage(id) {
 ACT.day = el => { wiz.date = el.dataset.d; wiz.start = null; render(true); };
 ACT.slot = el => { wiz.start = +el.dataset.t; render(true); };
 ACT.share = async el => {
-  const url = location.href.split(/[?#]/)[0] + '#/shop/' + el.dataset.id;
+  const url = shopLink(el.dataset.id);
   try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(t('Link copied')); } } catch (e) { /* المستخدم لغى المشاركة */ }
 };
 FORM.book = f => {
@@ -248,13 +249,15 @@ ACT.ics = el => {
   const x = v => String(v).replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
   download('miaadak.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//miaadak//EN', 'BEGIN:VEVENT', `UID:${b.id}@miaadak`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=${tz}:${stamp(b.start)}`, `DTEND;TZID=${tz}:${stamp(b.start + b.dur)}`,
-    `SUMMARY:${x(t('Appointment at {shop}', { shop: dn(s, s.name) }))}`, `LOCATION:${x(place(s.city) + ' ' + dn(s, s.address))}`, ...['-P1D', '-PT2H'].flatMap(x => ['BEGIN:VALARM', 'TRIGGER:' + x, 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM']), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
+    `SUMMARY:${x(t('Appointment at {shop}', { shop: dn(s, s.name) }))}`, `LOCATION:${x(place(s.city) + ' ' + dn(s, s.address))}`, ...remindStages().flatMap(k => ['BEGIN:VALARM', 'TRIGGER:' + STAGES[k].ics, 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM']), 'END:VEVENT',
+    'BEGIN:VEVENT', `UID:${b.id}-next@miaadak`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${addDays(b.date, cycleOf(s)).replace(/-/g, '')}`,
+    `SUMMARY:${x(t('Time to book again at {shop}', { shop: dn(s, s.name) }))}`, `DESCRIPTION:${x(shopLink(s.id))}`, 'BEGIN:VALARM', 'TRIGGER:PT10H', 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
 };
 function myBookings() {
   const list = db.mine.map(id => db.bookings.find(b => b.id === id)).filter(Boolean);
   if (!list.length) return `<div class="card">${t('You have no bookings yet.')} <a href="#/">${t('Find a shop')}</a></div>`;
   const ask = 'Notification' in window && Notification.permission === 'default' ? `<button class="btn acc sm" data-act="notify">${t('Turn on reminders on this device')}</button>` : '';
-  return `<h1>${t('My bookings')}</h1>${upcomingBanner()}<p class="mut">${t('Add a booking to your calendar to be reminded a day and two hours before, even when the site is closed.')}</p><p>${ask}</p>` + list.map(b => {
+  return `<h1>${t('My bookings')}</h1>${upcomingBanner()}${remindCard()}<p>${ask}</p>` + list.map(b => {
     const s = shopById(b.shopId);
     return `<div class="card"><div class="row between"><h3>${esc(dn(s, s.name))}</h3>${tag(b.status)}</div>
      <p>${dayName(b.date)} · ${time12(b.start)} · ${serviceNames(s, b)} · ${money(b.total, s)} · ${t('code {code}', { code: esc(b.code) })}</p><div class="row">
@@ -287,18 +290,34 @@ FORM.review = f => {
 ACT['close-modal'] = closeModal;
 
 /* ---------- التذكيرات ---------- */
+const STAGES = { week: { min: 10080, ics: '-P7D', label: 'A week before' }, day: { min: 1440, ics: '-P1D', label: 'A day before' }, two: { min: 120, ics: '-PT2H', label: 'Two hours before' }, half: { min: 30, ics: '-PT30M', label: 'Half an hour before' } };
+const remindStages = () => db.remind || Object.keys(STAGES);
 const myUpcoming = () => db.mine.map(id => db.bookings.find(b => b.id === id)).filter(b => b && b.status === 'booked').map(b => ({ b, s: shopById(b.shopId) })).filter(o => o.s);
 function upcomingBanner() {
-  return myUpcoming().filter(({ b, s }) => { const left = minutesLeft(b, s); return left > 0 && left <= 1440; })
-    .map(({ b, s }) => `<div class="card" role="status">⏰ <b>${t(minutesLeft(b, s) <= 120 ? 'Your booking is in less than two hours' : 'Your booking is within a day')}</b><br>${esc(dn(s, s.name))} · ${whenText(b)}</div>`).join('');
+  const soon = myUpcoming().filter(({ b, s }) => { const left = minutesLeft(b, s); return left > 0 && left <= 10080; })
+    .map(({ b, s }) => { const left = minutesLeft(b, s), title = left <= 120 ? t('Your booking is in less than two hours') : left <= 1440 ? t('Your booking is within a day') : t('{n} days left until your booking', { n: Math.ceil(left / 1440) });
+      return `<div class="card remind" role="status">${icon('bell')}<div><b>${title}</b><br>${esc(dn(s, s.name))} · ${whenText(b)}</div></div>`; });
+  return soon.concat(nextVisits().map(({ b, s }) => `<div class="card remind" role="status">${icon('calendar')}<div><b>${t('Time for your next visit')}</b><br><span class="mut">${esc(dn(s, s.name))} · ${t('Last time: {day}', { day: dayName(b.date) })}</span></div><button class="btn acc sm" data-act="again" data-id="${esc(b.id)}">${t('Book again')}</button></div>`)).join('');
+}
+/* آخر زيارة لكل مكان عدى عليها مدة التكرار ومفيش حجز جديد */
+function nextVisits() {
+  const mine = db.mine.map(id => db.bookings.find(b => b.id === id)).filter(b => b && !['cancelled', 'noshow'].includes(b.status));
+  const last = {};
+  mine.forEach(b => { if (!last[b.shopId] || b.date > last[b.shopId].date) last[b.shopId] = b; });
+  return Object.values(last).map(b => ({ b, s: shopById(b.shopId) })).filter(({ b, s }) => s && dayIndex(now(s).date) - dayIndex(b.date) >= cycleOf(s) - 3).slice(0, 3);
 }
 function notifyDue() {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   for (const { b, s } of myUpcoming()) {
-    const left = minutesLeft(b, s), key = left <= 120 ? 'n2' : 'n24';
-    if (left <= 0 || left > 1440 || b[key]) continue;
-    try { new Notification(BRAND, { body: `${dn(s, s.name)} · ${whenText(b)}` }); b[key] = true; save(); } catch (e) { /* المتصفح مش بيدعم الإشعار من الصفحة */ }
+    const left = minutesLeft(b, s), due = remindStages().filter(k => left > 0 && left <= STAGES[k].min);
+    const key = due.sort((a, z) => STAGES[a].min - STAGES[z].min)[0];
+    if (!key || db.sent?.[b.id + key]) continue;
+    try { new Notification(BRAND, { body: `${dn(s, s.name)} · ${whenText(b)}` }); (db.sent ||= {})[b.id + key] = true; save(); } catch (e) { /* المتصفح مش بيدعم الإشعار من الصفحة */ }
   }
+}
+function remindCard() {
+  return `<div class="card"><h3>${t('When should we remind you?')}</h3><div class="row">${Object.entries(STAGES).map(([k, v]) => `<label class="chipbox"><input type="checkbox" data-on="remind" value="${k}" ${remindStages().includes(k) ? 'checked' : ''}> ${t(v.label)}</label>`).join('')}</div>
+    <p class="mut">${t('Add a booking to your calendar and your phone reminds you at these times, even when the site is closed.')}</p></div>`;
 }
 ACT.notify = async () => { await Notification.requestPermission(); notifyDue(); render(true); };
 
@@ -309,8 +328,6 @@ function applyShell() {
   root.lang = lang; root.dir = LANGS[lang].dir;
   document.title = `${BRAND} | ${t('Book your appointment')}`;
   document.querySelectorAll('[data-ic]').forEach(el => el.innerHTML = icon(el.dataset.ic));
-  const page = location.hash.split('/')[1] || '';
-  document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href').slice(2) === (['my', 'owner'].includes(page) ? page : '') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   const sel = $('#lang');
   sel.setAttribute('aria-label', t('Language'));
@@ -319,6 +336,7 @@ function applyShell() {
 function render(keepScroll) {
   const [, page, arg] = location.hash.split('/');
   const y = scrollY, app = $('#app'), days = $('.days', app)?.scrollLeft;
+  document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href').slice(2) === (['my', 'owner'].includes(page) ? page : '') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   app.innerHTML = page === 'shop' ? shopPage(arg) : page === 'ok' ? confirmation(arg) : page === 'my' ? myBookings() : page === 'owner' ? ownerPage(arg) : home();
   if (keepScroll) { scrollTo(0, y); if ($('.days', app)) $('.days', app).scrollLeft = days || 0; }
 }
@@ -344,6 +362,7 @@ async function start() {
     else if (k === 'wdays') { wiz.days = +v; render(true); }
     else if (k === 'wseats') { wiz.seats = +v; render(true); }
     else if (k === 'wpick') { wiz.pick = v; render(true); }
+    else if (k === 'remind') { db.remind = [...document.querySelectorAll('[data-on=remind]:checked')].map(x => x.value); save(); }
     else if (k === 'lang') { setLang(v); closeModal(); applyShell(); render(true); }
     else if (k === 'svc') { wiz.services = e.target.checked ? [...wiz.services, v] : wiz.services.filter(x => x !== v); render(true); }
     else if (k === 'barber') { wiz.barberId = v; render(true); }

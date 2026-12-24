@@ -142,7 +142,7 @@ const PAGES = {
     });
     const today = bizToday(s);
     const away = Object.values(map).filter(c => c.last && dayIndex(today) - dayIndex(c.last) >= cycleOf(s) && !db.bookings.some(b => b.shopId === s.id && b.phone === c.phone && b.status === 'booked' && b.date >= today));
-    const invite = c => t('Hi {name}, we miss you at {shop}. Book your next visit: {link}', { name: c.name, shop: dn(s, s.name), link: location.href.split(/[?#]/)[0] + '#/shop/' + s.id });
+    const invite = c => t('Hi {name}, we miss you at {shop}. Book your next visit: {link}', { name: c.name, shop: dn(s, s.name), link: shopLink(s.id) });
     return `<div class="card"><h3>${t('Time to invite back ({n} days since last visit)', { n: cycleOf(s) })}</h3>${table([t('Client'), t('Last visit'), ''], away.map(c => [esc(c.name), c.last, `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(s, c.phone)}?text=${encodeURIComponent(invite(c))}">${t('Invite on WhatsApp')}</a>`]))}</div>
     <div class="card"><h3>${t('Loyalty card')}</h3><form data-form="loyalty">${field('Free visit after how many visits? (0 = off)', `name="n" inputmode="numeric" value="${s.loyalty}"`)}<button class="btn">${t('Save')}</button></form></div>
     <div class="card">${table(['Client', 'Mobile', 'Visits', 'Spent', 'Missed', 'Last visit'].map(k => t(k)), Object.values(map).sort((a, b) => b.spent - a.spent).map(c => [esc(c.name), `<span dir="ltr">${esc(c.phone)}</span>`, s.loyalty && c.visits && c.visits % (s.loyalty + 1) === s.loyalty ? `${c.visits} 🎁` : c.visits, cash(c.spent), c.missed, c.last || '-']))}</div>`;

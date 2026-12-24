@@ -164,3 +164,17 @@ dialog #toast{bottom:auto;top:10px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media print{.top,.demo,.tabs,.btn,form,.foot{display:none!important}body{background:#fff}.card{box-shadow:none}}
+.remind{display:flex;align-items:center;gap:12px;border-inline-start:5px solid var(--acc)}
+.remind>div{flex:1}
+.remind>.ic{width:26px;height:26px;color:#c2740e}
+.chipbox{display:flex;align-items:center;gap:7px;margin:0;border:1px solid var(--line);border-radius:99px;padding:7px 13px;cursor:pointer}
+.chipbox input{width:auto;margin:0}
+.segs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.segs button{font:inherit;font-size:.74rem;font-weight:600;display:flex;flex-direction:column;align-items:center;border:1.5px solid var(--line);border-radius:var(--r-s);background:#fff;color:var(--ink);padding:9px 4px;cursor:pointer}
+.segs b{font-size:1.35rem}
+.segs button.on{border-color:var(--primary);background:#eef7f4}
+.line-row{padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap}
+.quote{background:var(--soft);border-radius:var(--r-s);padding:10px 13px;font-size:.84rem;overflow-wrap:anywhere;margin:0 0 8px}
+.hbar{display:grid;grid-template-columns:96px 1fr 32px;align-items:center;gap:8px;font-size:.8rem;margin-bottom:6px}
+.hbar i{height:10px;border-radius:99px;background:var(--primary);min-width:2px}
+.qr{display:block;width:180px;height:180px;margin:6px auto 14px;border-radius:var(--r-s);image-rendering:pixelated;border:1px solid var(--line)}
