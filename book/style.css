@@ -3,7 +3,7 @@
   --ink:#0d2421;--brand:#08302b;--primary:#0f7a66;--acc:#f4a940;--acc-ink:#3b2604;--bg:#f8f5ef;--card:#fff;--soft:#f1ede4;--mut:#5a6d68;--line:#e8e2d6;--ok:#17714c;--bad:#b3392f;
   --r-s:12px;--r:18px;--r-l:28px;--shadow:0 1px 2px rgba(8,48,43,.05),0 8px 24px -12px rgba(8,48,43,.16);--shadow-up:0 2px 4px rgba(8,48,43,.06),0 18px 36px -14px rgba(8,48,43,.28);
   --font:Alexandria,system-ui,sans-serif;
-  --display:'Reem Kufi',Alexandria,system-ui,sans-serif;
+  --display:'Aref Ruqaa',Alexandria,serif;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -307,17 +307,17 @@ main.wrap{padding-top:14px}
 .scene .stage>*,.scene .boat img{position:absolute;margin:0;max-width:none;pointer-events:none}
 .scene .base,.scene .boat img{width:100%;height:100%;left:0;top:0}
 .scene canvas{left:0;width:100%}
-.scene .boat{animation:sail 26s ease-in-out var(--now) infinite}
-.scene .boat img{animation:bob 3.4s ease-in-out var(--now) infinite;transform-origin:50% 92%}
-.scene .palm{animation:sway 6.5s ease-in-out var(--now) infinite}
-.scene .palm+.palm{animation-duration:8s}
-.sun-glow{width:17%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff3cfaa 0,#ffd88a44 35%,transparent 68%);animation:glow 5s ease-in-out var(--now) infinite}
+.scene .boat{animation:sail 90s ease-in-out var(--now) infinite}
+.scene .boat img{animation:bob 5.5s ease-in-out var(--now) infinite;transform-origin:50% 92%}
+.scene .palm{animation:sway 11s ease-in-out var(--now) infinite}
+.scene .palm+.palm{animation-duration:13s}
+.sun-glow{width:17%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff3cfaa 0,#ffd88a44 35%,transparent 68%);animation:glow 9s ease-in-out var(--now) infinite}
 .scene .bird{left:-5%;fill:none;stroke:#4a3b37;stroke-width:3.2;stroke-linecap:round;animation:fly var(--dur) linear calc(var(--now) + var(--delay)) infinite}
 .bird path{transform-origin:50% 70%;animation:flap .55s ease-in-out infinite alternate}
-@keyframes sail{0%,100%{transform:translateX(-22%)}50%{transform:translateX(150%)}}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(-.8deg)}50%{transform:translateY(2%) rotate(1deg)}}
-@keyframes sway{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(1.3deg)}}
-@keyframes glow{0%,100%{opacity:.65;scale:1}50%{opacity:1;scale:1.14}}
+@keyframes sail{0%,100%{transform:translateX(-12%)}50%{transform:translateX(75%)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(1%) rotate(.5deg)}}
+@keyframes sway{0%,100%{transform:rotate(-.45deg)}50%{transform:rotate(.6deg)}}
+@keyframes glow{0%,100%{opacity:.3}50%{opacity:.5}}
 @keyframes fly{0%{translate:0 0}50%{translate:900% -60%}100%{translate:2200% 30%}}
 @keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.35)}}
 @media(max-width:640px){.scene-slot{margin:6px -60px 0}.scene{aspect-ratio:7/4}.scene .stage{left:-7%;right:-7%;top:auto;height:auto;aspect-ratio:2/1}}
@@ -327,9 +327,9 @@ main.wrap{padding-top:14px}
 .hero:has(.scene-slot) h1{font-size:clamp(30px,4vw,46px);margin:0 auto 6px}
 .hero:has(.scene-slot) h1+p{margin:0 auto 14px;font-size:clamp(14px,1.5vw,17px);line-height:1.55}
 @media(min-width:641px){.scene-slot{margin-top:0}.scene{aspect-ratio:11/5;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 9%);mask-image:linear-gradient(to bottom,transparent,#000 9%)}.scene .stage{top:auto;aspect-ratio:2/1}}
-/* خط العناوين المميز (كوفي) */
-h1,h2,h3,.logo,.hero h1,.net b,.stat b{font-family:var(--display);letter-spacing:0}
-.hero:has(.scene-slot) h1{font-size:clamp(38px,5vw,60px);font-weight:700}
+/* العناوين بخط الرقعة المرسوم، والباقي يفضل واضح */
+h1,h2,.hero h1{font-family:var(--display);font-weight:700;letter-spacing:0}
+.hero:has(.scene-slot) h1{font-size:clamp(42px,5.6vw,72px);line-height:1.5;margin-bottom:0;text-shadow:0 2px 18px #0004}
 #land,#lang{width:auto;padding:5px 8px;font-size:.82rem;border-radius:99px;background:transparent}
 @media(max-width:640px){.top .wrap{gap:8px}#land,#lang{padding:4px 6px}}
 /* الكمبيوتر: الموقع مالي الشاشة، والمشهد خلفية كاملة لأول صفحة */

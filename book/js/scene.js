@@ -16,7 +16,7 @@ function buildScene(code) {
   const bird = (top, size, dur, delay) => `<svg class="bird" viewBox="0 0 40 16" style="top:${top}%;width:${size}%;--dur:${dur}s;--delay:${delay}s"><path d="M1 12Q10 0 20 11Q30 0 39 12"/></svg>`;
   el.className = 'scene'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = `<div class="stage">${img('base', 'base')}<span class="sun-glow" style="left:${c.sun[0]}%;top:${c.sun[1]}%"></span>
-    ${bird(13, 2.3, 34, 0)}${bird(18, 1.7, 34, 1.4)}${bird(9, 1.4, 34, 2.5)}${bird(24, 1.2, 47, 19)}
+    ${bird(14, 1.5, 75, 0)}${bird(18, 1.1, 75, 2.2)}
     <canvas style="top:${c.water}%;height:${100 - c.water}%"></canvas>
     <div class="boat" style="${place(c.boat)}">${img('boat', '')}</div>
     ${c.palms.map(([n, box, origin]) => img(n, 'palm', `${place(box)};transform-origin:${origin}`)).join('')}</div>`;
@@ -29,22 +29,22 @@ function drawWater(el, c, t) {
   if (!base.complete || !base.naturalWidth || !cv.clientWidth) return;
   const W = Math.min(1600, Math.round(cv.clientWidth * (devicePixelRatio || 1))), H = Math.round(W * cv.clientHeight / cv.clientWidth);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const g = cv.getContext('2d'), sy = base.naturalHeight * c.water / 100, sh = base.naturalHeight - sy, wave = (y, k) => Math.sin(y * k - t * 2.1) + Math.sin(y * k * .47 + t * 1.3);
+  const g = cv.getContext('2d'), sy = base.naturalHeight * c.water / 100, sh = base.naturalHeight - sy, wave = (y, k) => Math.sin(y * k - t * 1.1) + Math.sin(y * k * .47 + t * .7);
   for (let y = 0; y < H; y += 2) {
-    const near = y / H, dx = wave(y, .42) * (.6 + near * 2.6) * W / 900;
+    const near = y / H, dx = wave(y, .42) * (.35 + near * 1.5) * W / 900;
     g.drawImage(base, 0, sy + sh * y / H, base.naturalWidth, sh * 2 / H, dx - 5, y, W + 10, 2);
   }
   if (bi.complete && bi.naturalWidth) {  // انعكاس الفلوكة تحتها
     const s = boat.offsetParent, k = W / cv.clientWidth, m = new DOMMatrixReadOnly(getComputedStyle(boat).transform);
     const x = (boat.offsetLeft + m.m41) * k, w = boat.offsetWidth * k, h = boat.offsetHeight * k, top = (boat.offsetTop + boat.offsetHeight * .97 + m.m42 - s.offsetHeight * c.water / 100) * k;
-    g.globalAlpha = .28;
+    g.globalAlpha = .2;
     for (let y = Math.max(0, -top); top + y < H && y < h; y += 2)
-      g.drawImage(bi, 0, bi.naturalHeight * (1 - (y + 2) / h), bi.naturalWidth, bi.naturalHeight * 2 / h, x + wave(y, .3) * 2.4 * k, top + y, w, 2);
+      g.drawImage(bi, 0, bi.naturalHeight * (1 - (y + 2) / h), bi.naturalWidth, bi.naturalHeight * 2 / h, x + wave(y, .3) * 1.5 * k, top + y, w, 2);
   }
   g.fillStyle = '#ffe2ae';
-  for (let i = 0; i < 46; i++) {  // لمعة
-    const a = Math.max(0, Math.sin(t * (1.1 + i % 5 * .23) + i * 7.3));
-    g.globalAlpha = a * a * a * .55;
+  for (let i = 0; i < 24; i++) {  // لمعة
+    const a = Math.max(0, Math.sin(t * (.6 + i % 5 * .13) + i * 7.3));
+    g.globalAlpha = a * a * a * .35;
     g.fillRect((i * 0.618 % 1) * .55 * W + Math.sin(i) * 20, (i * 0.377 % 1) * H, (3 + i % 7) * W / 900, 1.2);
   }
   g.globalAlpha = 1;
