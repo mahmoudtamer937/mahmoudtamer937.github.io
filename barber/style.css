@@ -62,3 +62,6 @@ dialog #toast{bottom:auto;top:10px}
 @media print{.top,.demo,.tabs,.btn,form{display:none!important}body{background:#fff}}
 .grid>.card>.btn{text-align:center}
 #lang{width:auto;padding:3px 8px;font-size:.85rem;border-radius:99px}
+.top nav{flex-wrap:wrap}
+.top nav a{white-space:nowrap}
+@media(max-width:480px){.top nav{width:100%;justify-content:space-between;padding-bottom:8px}.top nav a{padding:4px 8px;font-size:.82rem}#lang{font-size:.8rem}}
