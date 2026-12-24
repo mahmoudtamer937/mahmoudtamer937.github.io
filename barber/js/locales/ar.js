@@ -571,5 +571,18 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Seats": "المقاعد",
  "Units": "عدد الوحدات",
  "Time": "الوقت",
- "Add date": "ضيف ميعاد"
+ "Add date": "ضيف ميعاد",
+ "Could not reach the server, try again": "مقدرناش نوصل للخادم، جرب تاني",
+ "Wrong email or password": "الإيميل أو الباسورد غلط",
+ "This email already has an account": "الإيميل ده عليه حساب بالفعل",
+ "Confirm your email first": "أكد الإيميل الأول",
+ "Password must be at least 6 characters": "الباسورد 6 حروف على الأقل",
+ "This booking can no longer be cancelled here": "الحجز ده مابقاش ينفع يتلغي من هنا",
+ "Cancel this booking and make a new one": "الغي الحجز ده واعمل حجز جديد",
+ "Reviews open soon": "التقييمات هتتفتح قريب",
+ "Email": "الإيميل",
+ "Password": "الباسورد",
+ "New here? Create an account": "أول مرة؟ اعمل حساب",
+ "Create account": "إنشاء حساب",
+ "Your data is saved online": "بياناتك محفوظة أونلاين"
 } };

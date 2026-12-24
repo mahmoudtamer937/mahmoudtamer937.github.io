@@ -2,12 +2,12 @@
 const KEY = 'miaadak.v1';
 let db;
 
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+let uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 async function hashPin(pin, salt) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-const save = () => {
+let save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
   catch (e) { toast(t('Storage is full or blocked, your data was not saved')); }
 };
