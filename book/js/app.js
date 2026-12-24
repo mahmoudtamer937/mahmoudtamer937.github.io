@@ -86,12 +86,10 @@ function home() {
   <p>${t('No waiting. No sign-up.')}</p>
   <div class="filters">
    <input type="search" data-on="q" placeholder="${t('Shop name or area')}" value="${esc(view.q)}" aria-label="${t('Search')}">
-   ${countries.length > 1 ? `<select data-on="country" aria-label="${t('Country')}">${opt('', t('All countries'), view.country)}${countries.map(c => opt(c, place(COUNTRIES[c].name), view.country)).join('')}</select>` : ''}
    <select data-on="gov" aria-label="${t('Region')}">${options(Object.keys(viewRegions()), view.gov, t('All regions'))}</select>
    <select data-on="city" aria-label="${t('City')}">${options(viewRegions()[view.gov] || [], view.city, t('All cities'))}</select>
    <select data-on="sort" aria-label="${t('Sort')}">${opt('rating', t('Top rated'), view.sort)}${opt('price', t('Cheapest'), view.sort)}</select>
   </div>${countryArt() ? `<div class="scene-slot" data-code="${countryArt()}"></div>` : ''}</section>
-  <p class="lands"><span class="on">${place(COUNTRIES[DEFAULT_COUNTRY].name)}</span>${SOON.map(n => `<span>${t(n)}<small>${t('Soon')}</small></span>`).join('')}</p>
   <div class="row finder"><button class="btn line" data-act="near" aria-pressed="${view.sort === 'near'}">${icon('nav')} ${t('Nearest to me')}</button><button class="btn line" data-act="map" aria-pressed="${view.map}">${icon('map')} ${t(view.map ? 'Hide map' : 'Show on map')}</button></div>
   ${view.map ? '<div id="map"></div>' : ''}
   <ol class="steps"><li>${icon3d('tap')}${t('Pick a service')}</li><li>${icon3d('clock')}${t('Pick your time')}</li><li>${icon3d('bell')}${t('We remind you')}</li></ol>
@@ -345,6 +343,10 @@ function applyShell() {
   document.title = `${BRAND} | ${t('Book your appointment')}`;
   document.querySelectorAll('[data-ic]').forEach(el => el.innerHTML = icon3d(el.dataset.ic));
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  const land = $('#land');
+  land.setAttribute('aria-label', t('Country'));
+  land.innerHTML = Object.entries(COUNTRIES).map(([k, c]) => opt(k, place(c.name), view.country || DEFAULT_COUNTRY)).join('') +
+    SOON.map(n => `<option disabled>${t(n)} (${t('Soon')})</option>`).join('');
   const sel = $('#lang');
   sel.setAttribute('aria-label', t('Language'));
   sel.innerHTML = Object.entries(LANGS).map(([k, v]) => opt(k, v.label, lang)).join('');
@@ -379,6 +381,7 @@ async function start() {
     else if (k === 'wseats') { wiz.seats = +v; render(true); }
     else if (k === 'wpick') { wiz.pick = v; render(true); }
     else if (k === 'remind') { db.remind = [...document.querySelectorAll('[data-on=remind]:checked')].map(x => x.value); save(); }
+    else if (k === 'land') { view.country = v; view.gov = view.city = ''; location.hash = '#/'; render(); }
     else if (k === 'lang') { setLang(v); closeModal(); applyShell(); render(true); }
     else if (k === 'svc') { wiz.services = e.target.checked ? [...wiz.services, v] : wiz.services.filter(x => x !== v); render(true); }
     else if (k === 'barber') { wiz.barberId = v; render(true); }

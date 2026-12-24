@@ -27,7 +27,7 @@ function buildScene(code) {
 function drawWater(el, c, t) {
   const cv = el.querySelector('canvas'), base = el.querySelector('.base'), boat = el.querySelector('.boat'), bi = boat.firstElementChild;
   if (!base.complete || !base.naturalWidth || !cv.clientWidth) return;
-  const W = Math.min(900, Math.round(cv.clientWidth * (devicePixelRatio || 1))), H = Math.round(W * cv.clientHeight / cv.clientWidth);
+  const W = Math.min(1600, Math.round(cv.clientWidth * (devicePixelRatio || 1))), H = Math.round(W * cv.clientHeight / cv.clientWidth);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const g = cv.getContext('2d'), sy = base.naturalHeight * c.water / 100, sh = base.naturalHeight - sy, wave = (y, k) => Math.sin(y * k - t * 2.1) + Math.sin(y * k * .47 + t * 1.3);
   for (let y = 0; y < H; y += 2) {

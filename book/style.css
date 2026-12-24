@@ -3,6 +3,7 @@
   --ink:#0d2421;--brand:#08302b;--primary:#0f7a66;--acc:#f4a940;--acc-ink:#3b2604;--bg:#f8f5ef;--card:#fff;--soft:#f1ede4;--mut:#5a6d68;--line:#e8e2d6;--ok:#17714c;--bad:#b3392f;
   --r-s:12px;--r:18px;--r-l:28px;--shadow:0 1px 2px rgba(8,48,43,.05),0 8px 24px -12px rgba(8,48,43,.16);--shadow-up:0 2px 4px rgba(8,48,43,.06),0 18px 36px -14px rgba(8,48,43,.28);
   --font:Alexandria,system-ui,sans-serif;
+  --display:'Reem Kufi',Alexandria,system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -326,8 +327,21 @@ main.wrap{padding-top:14px}
 .hero:has(.scene-slot) h1{font-size:clamp(30px,4vw,46px);margin:0 auto 6px}
 .hero:has(.scene-slot) h1+p{margin:0 auto 14px;font-size:clamp(14px,1.5vw,17px);line-height:1.55}
 @media(min-width:641px){.scene-slot{margin-top:0}.scene{aspect-ratio:11/5;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 9%);mask-image:linear-gradient(to bottom,transparent,#000 9%)}.scene .stage{top:auto;aspect-ratio:2/1}}
-/* الدول: الحالية واللي جاية */
-.lands{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 4px}
-.lands span{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:#f5f5f7;color:#6e7a77;font-size:14px}
-.lands .on{background:#08302b;color:#fff;font-weight:700}
-.lands small{font-size:11px;background:#f4a940;color:#08302b;border-radius:99px;padding:0 7px}
+/* خط العناوين المميز (كوفي) */
+h1,h2,h3,.logo,.hero h1,.net b,.stat b{font-family:var(--display);letter-spacing:0}
+.hero:has(.scene-slot) h1{font-size:clamp(38px,5vw,60px);font-weight:700}
+#land,#lang{width:auto;padding:5px 8px;font-size:.82rem;border-radius:99px;background:transparent}
+@media(max-width:640px){.top .wrap{gap:8px}#land,#lang{padding:4px 6px}}
+/* الكمبيوتر: الموقع مالي الشاشة، والمشهد خلفية كاملة لأول صفحة */
+html,body{overflow-x:clip}
+@media(min-width:900px){
+  .wrap{max-width:1360px;padding:0 32px}
+  main.wrap:not(:has(.hero)){max-width:1080px}
+  main.wrap:has(>.hero:first-child){padding-top:0}
+  .hero:has(.scene-slot){margin-inline:calc(50% - 50vw);border-radius:0;height:clamp(600px,calc(100vh - 90px),940px);height:clamp(600px,calc(100svh - 90px),940px);padding:22px 24px}
+  .hero .scene-slot{position:absolute;inset:0;margin:0;z-index:0}
+  .hero .scene{width:100%;height:100%;aspect-ratio:auto;container-type:size;-webkit-mask-image:none;mask-image:none}
+  .hero .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,#08302b 0,#08302bd9 16%,#08302b59 30%,transparent 42%)}
+  .hero .scene .stage{width:max(100cqw,200cqh);height:auto;aspect-ratio:2/1;left:50%;right:auto;top:auto;bottom:0;transform:translateX(-50%)}
+  .hero .filters{max-width:900px}
+}
