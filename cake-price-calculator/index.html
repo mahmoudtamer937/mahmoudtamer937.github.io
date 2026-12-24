@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Cake Price Calculator for Home Bakers | Groundwork</title>
+<meta name="description" content="Work out what to charge for a cake: ingredients, your time, packaging, overheads and profit. Free, no sign-up.">
+<style>
+body{margin:0;background:#f5efe3;color:#16202c;font:16px/1.6 system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:28px 20px 60px}
+h1{line-height:1.1;font-size:2.2rem;color:#142a45}
+.card{background:#fffdf8;border:1px solid #e2d9c6;border-radius:22px;padding:22px;margin:18px 0}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
+input,select{width:120px;padding:9px;border:1px solid #c9bfa8;border-radius:10px;font:inherit}
+.out{background:#142a45;color:#fff}
+.out b{display:block;font-size:3rem;color:#e9a53a;line-height:1.2}
+.btn{display:inline-block;background:#142a45;color:#fff;text-decoration:none;border-radius:999px;padding:12px 22px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Cake Price Calculator</h1>
+<p>Stop pricing by feel. Fill in your numbers for one cake and get a price that pays for your time.</p>
+<form class="card" id="f" onsubmit="return false">
+<label>Currency <select id="cur"><option>$</option><option>£</option><option>€</option><option>EGP </option><option>AED </option></select></label>
+<label>Ingredients <input id="ing" type="number" min="0" step="any" value="12"></label>
+<label>Packaging (box, board) <input id="pack" type="number" min="0" step="any" value="3"></label>
+<label>Hours of work <input id="hrs" type="number" min="0" step="any" value="3"></label>
+<label>Your hourly rate <input id="rate" type="number" min="0" step="any" value="12"></label>
+<label>Overheads % (power, tools) <input id="over" type="number" min="0" step="any" value="10"></label>
+<label>Profit % on top of cost <input id="profit" type="number" min="0" step="any" value="20"></label>
+<label>Delivery fee <input id="del" type="number" min="0" step="any" value="0"></label>
+</form>
+<div class="card out" aria-live="polite">Suggested price<b id="price"></b><span id="split"></span></div>
+<div class="card">
+<h2>How the price is worked out</h2>
+<p>Cost = ingredients + packaging + (hours × hourly rate). Overheads are added to that cost, then profit on top. Delivery is added last.</p>
+<p>Count all your time: shopping, baking, decorating, cleaning and messaging the client.</p>
+</div>
+<div class="card">
+<h2>Keep every order in one place</h2>
+<p>Groundwork makes Notion and Excel templates for bakers and other small businesses.</p>
+<a class="btn" href="https://payhip.com/groundworkstudio">See the templates</a>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), n=id=>Math.max(0,parseFloat($(id).value)||0);
+function calc(){
+  const base=n('ing')+n('pack')+n('hrs')*n('rate');
+  const cost=base*(1+n('over')/100);
+  const profit=cost*n('profit')/100;
+  const money=v=>$('cur').value+v.toFixed(2);
+  $('price').textContent=money(cost+profit+n('del'));
+  $('split').textContent='Cost '+money(cost)+' · Profit '+money(profit)+' · Delivery '+money(n('del'));
+}
+$('f').addEventListener('input',calc); calc();
+</script>
+</body>
+</html>
