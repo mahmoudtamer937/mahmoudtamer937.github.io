@@ -45,7 +45,10 @@ let view = { pos: null, map: false, q: '', type: '', country: '', gov: '', city:
 const rating = id => { const r = db.reviews.filter(x => x.shopId === id); return r.length ? { avg: sum(r, x => x.stars) / r.length, n: r.length } : { avg: 0, n: 0 }; };
 const demoName = s => esc(dn(s, s.name));
 const minPrice = s => s.services.length ? Math.min(...s.services.map(x => x.price)) : 0;
-let group = 'beauty';
+let group = 'all';
+/* ترتيب الأقسام في عرض "الكل": مكان واحد من كل قسم */
+const FEATURED = ['health', 'travel', 'food', 'fun', 'cars', 'home', 'beauty', 'events', 'services'];
+const countryArt = () => COUNTRIES[view.country || DEFAULT_COUNTRY]?.art;
 const stars = r => r.n ? `★ ${r.avg.toFixed(1)} <span class="mut">(${r.n})</span>` : `<span class="mut">${t('New')}</span>`;
 const where = s => `${icon('pin')} ${esc(place(s.city))} · ${esc(place(s.gov))}`;
 const color = group => `style="--c:${GROUP_COLORS[group]}"`;
@@ -55,7 +58,7 @@ function shownShops() {
   const q = view.q.trim().toLowerCase();
   const text = s => [t(typeOf(s).label), ...s.services.map(x => dn(s, x.name)), s.name, dn(s, s.name), s.city, place(s.city), s.gov, place(s.gov), s.address].join(' ').toLowerCase();
   // من غير اختيار نشاط أو بحث بنعرض القسم المفتوح بس
-  const list = db.shops.filter(s => typeOf(s).live && (view.type || q || typeOf(s).group === group) && (!view.type || s.type === view.type) && (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
+  const list = db.shops.filter(s => typeOf(s).live && (view.type || q || group === 'all' || typeOf(s).group === group) && (!view.type || s.type === view.type) && (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
   return list;
 }
 function shopCards() {
@@ -63,6 +66,10 @@ function shopCards() {
   const fav = s => db.favs.includes(s.id) ? 1 : 0;
   const far = x => posOf(x) ? kmBetween(view.pos, posOf(x)) : 1e9;
   list.sort((a, b) => view.sort === 'near' && view.pos ? far(a) - far(b) : fav(b) - fav(a) || (view.sort === 'price' ? minPrice(a) - minPrice(b) : rating(b.id).avg - rating(a.id).avg));
+  if (group === 'all' && !view.type && !view.q.trim() && view.sort !== 'near' && list.length > 12) {
+    const first = FEATURED.map(g => list.find(s => typeOf(s).group === g)).filter(Boolean);
+    list.splice(0, list.length, ...list.filter(s => db.favs.includes(s.id)), ...first.filter(s => !db.favs.includes(s.id)));
+  }
   if (!list.length) return `<div class="card">${t('No shops here yet.')} <a href="#/owner">${t('Register the first shop in your area')}</a></div>`;
   return `<div class="grid">${list.map(s => `<article class="card" ${color(typeOf(s).group)}>
     <div class="cover">${icon3d(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${!!fav(s)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
@@ -76,19 +83,19 @@ function shopCards() {
 function home() {
   const countries = Object.keys(COUNTRIES), types = liveTypes();
   return `${upcomingBanner()}<section class="hero"><h1>${t('Book anything, skip the waiting')}</h1>
-  <p>${t('Haircut, clinic, car wash, pitch or a home repair. No sign-up, no password.')}</p>
+  <p>${t('A doctor, a hotel, a pitch, a car wash, a repair or a haircut: all in one place. No sign-up, no password.')}</p>
   <div class="filters">
    <input type="search" data-on="q" placeholder="${t('Shop name or area')}" value="${esc(view.q)}" aria-label="${t('Search')}">
    ${countries.length > 1 ? `<select data-on="country" aria-label="${t('Country')}">${opt('', t('All countries'), view.country)}${countries.map(c => opt(c, place(COUNTRIES[c].name), view.country)).join('')}</select>` : ''}
    <select data-on="gov" aria-label="${t('Region')}">${options(Object.keys(viewRegions()), view.gov, t('All regions'))}</select>
    <select data-on="city" aria-label="${t('City')}">${options(viewRegions()[view.gov] || [], view.city, t('All cities'))}</select>
    <select data-on="sort" aria-label="${t('Sort')}">${opt('rating', t('Top rated'), view.sort)}${opt('price', t('Cheapest'), view.sort)}</select>
-  </div></section>
+  </div>${countryArt() ? `<img class="country-art" src="${countryArt()}" alt="">` : ''}</section>
   <div class="row finder"><button class="btn line" data-act="near" aria-pressed="${view.sort === 'near'}">${icon('nav')} ${t('Nearest to me')}</button><button class="btn line" data-act="map" aria-pressed="${view.map}">${icon('map')} ${t(view.map ? 'Hide map' : 'Show on map')}</button></div>
   ${view.map ? '<div id="map"></div>' : ''}
   <ol class="steps"><li>${icon3d('tap')}${t('Pick a service')}</li><li>${icon3d('clock')}${t('Pick your time')}</li><li>${icon3d('bell')}${t('We remind you')}</li></ol>
-  <nav class="cats" aria-label="${t('Business type')}"><p class="tabs">${Object.entries(GROUPS).map(([g, name]) => `<button data-act="group" data-id="${g}" ${color(g)} class="${group === g ? 'on' : ''}" aria-pressed="${group === g}">${icon3d('g_' + g)}${t(name)}</button>`).join('')}</p>
-   <div>${types.filter(k => TYPES[k].group === group).map(k => `<button data-act="cat" data-id="${k}" ${color(TYPES[k].group)} class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span class="chip">${icon3d(k)}</span>${t(TYPES[k].label)}</button>`).join('')}</div></nav>
+  <nav class="cats" aria-label="${t('Business type')}"><p class="tabs"><button data-act="group" data-id="all" style="--c:#0f7a66" class="${group === 'all' ? 'on' : ''}" aria-pressed="${group === 'all'}">${icon3d('calendar')}${t('All')}</button>${Object.entries(GROUPS).map(([g, name]) => `<button data-act="group" data-id="${g}" ${color(g)} class="${group === g ? 'on' : ''}" aria-pressed="${group === g}">${icon3d('g_' + g)}${t(name)}</button>`).join('')}</p>
+   <div>${(group === 'all' ? FEATURED.map(g => types.find(k => TYPES[k].group === g)).filter(Boolean) : types.filter(k => TYPES[k].group === group)).map(k => `<button data-act="cat" data-id="${k}" ${color(TYPES[k].group)} class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span class="chip">${icon3d(k)}</span>${t(TYPES[k].label)}</button>`).join('')}</div></nav>
   <div id="results">${shopCards()}</div>`;
 }
 ACT.fav = el => {

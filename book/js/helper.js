@@ -30,7 +30,7 @@ function answer(text) {
     const list = db.shops.filter(x => typeOf(x).live && (!type || x.type === type) && (!area || x.city === area)).sort((a, b) => rating(b.id).avg - rating(a.id).avg);
     return list.length ? t('Here is what I found:') + shopLinks(list) : t('I found nothing for that yet, try another area or service.');
   }
-  return t('I can find you a place, show your bookings, or answer a business owner about profit, stock and free times. Try: barber in Nasr City.');
+  return t('I can find you a place, show your bookings, or answer a business owner about profit, stock and free times. Try: I need a doctor.');
 }
 {
   const box = document.createElement('div');
@@ -45,7 +45,7 @@ function answer(text) {
     if (!on) return;
     const owner = location.hash.startsWith('#/owner') && me();
     form.elements.q.placeholder = t('Ask me anything about the site');
-    chips.innerHTML = (owner ? ['My profit today', 'What needs me?', 'Free times'] : ['Barber in Nasr City', 'I need a courier', 'My bookings']).map(k => `<button type="button">${t(k)}</button>`).join('');
+    chips.innerHTML = (owner ? ['My profit today', 'What needs me?', 'Free times'] : ['I need a doctor', 'I need a courier', 'My bookings']).map(k => `<button type="button">${t(k)}</button>`).join('');
     if (!log.children.length) say(t('Hi, I am the Bookvo assistant. What do you need?'));
   };
   fab.addEventListener('click', () => open(panel.hidden));

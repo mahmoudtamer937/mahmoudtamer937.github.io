@@ -444,7 +444,6 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Sports and fun": "رياضة وترفيه",
  "Other services": "خدمات تانية",
  "Book anything, skip the waiting": "احجز أي حاجة من غير انتظار",
- "Haircut, clinic, car wash, pitch or a home repair. No sign-up, no password.": "حلاق، دكتور، مغسلة، ملعب أو صنايعي للبيت. من غير تسجيل ولا باسورد.",
  "All": "الكل",
  "Starting price, the final amount is set after inspection.": "السعر مبدئي، والنهائي بعد الكشف.",
  "Your address": "عنوانك",
@@ -713,12 +712,13 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "You pay on the spot. Some places also accept a transfer, shown on their booking page.": "الدفع في المكان، وبعض الأماكن بتقبل تحويل وبيظهر في صفحة الحجز.",
  "Here is what I found:": "دي اللي لقيتها:",
  "I found nothing for that yet, try another area or service.": "مالقيتش حاجة، جرب منطقة أو خدمة تانية.",
- "I can find you a place, show your bookings, or answer a business owner about profit, stock and free times. Try: barber in Nasr City.": "أقدر ألاقيلك مكان، أو أوريك حجوزاتك، ولصاحب النشاط أرد على المكسب والمخزون والمواعيد الفاضية. جرب: حلاق في مدينة نصر.",
  "Ask me anything about the site": "اسألني عن أي حاجة في الموقع",
  "My profit today": "مكسبي النهارده",
  "What needs me?": "محتاج أعمل إيه؟",
  "Free times": "مواعيد فاضية",
- "Barber in Nasr City": "حلاق في مدينة نصر",
  "I need a courier": "عايز مندوب",
- "Hi, I am the Bookvo assistant. What do you need?": "أهلاً، أنا مساعد Bookvo. محتاج إيه؟"
+ "Hi, I am the Bookvo assistant. What do you need?": "أهلاً، أنا مساعد Bookvo. محتاج إيه؟",
+ "A doctor, a hotel, a pitch, a car wash, a repair or a haircut: all in one place. No sign-up, no password.": "دكتور، فندق، ملعب، مغسلة، صنايعي أو حلاق: كله في مكان واحد. من غير تسجيل ولا باسورد.",
+ "I need a doctor": "عايز دكتور",
+ "I can find you a place, show your bookings, or answer a business owner about profit, stock and free times. Try: I need a doctor.": "أقدر ألاقيلك مكان، أو أوريك حجوزاتك، ولصاحب النشاط أرد على المكسب والمخزون والمواعيد الفاضية. جرب: عايز دكتور."
 } };

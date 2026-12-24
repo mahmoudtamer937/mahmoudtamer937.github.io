@@ -297,3 +297,9 @@ main.wrap{padding-top:14px}
   .helper-fab,.helper-fab .ic3d{width:56px;height:56px}
 }
 @media(prefers-reduced-motion:reduce){.ic3d{animation:none!important}.tap-fx{display:none}}
+
+/* --- هوية الدولة المجسمة أسفل الواجهة --- */
+.hero:has(.country-art){padding-bottom:0}
+.country-art{display:block;width:calc(100% + 56px);max-width:none;margin:14px -28px 0;height:auto;-webkit-mask-image:linear-gradient(to bottom,#000 86%,transparent);mask-image:linear-gradient(to bottom,#000 86%,transparent)}
+@media(max-width:640px){.country-art{width:calc(100% + 120px);margin:10px -60px 0}}
+@media(min-width:641px){.country-art{width:min(820px,100%);margin:0 auto;-webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent)}}

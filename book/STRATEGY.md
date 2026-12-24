@@ -49,7 +49,7 @@
 ```
 python3 -m http.server 8000
 ```
-وافتح `http://localhost:8000/barber/`. المحلات التجريبية رقمها السري `1234`.
+وافتح `http://localhost:8000/book/`. المحلات التجريبية رقمها السري `1234`.
 
 ## إضافة لغة جديدة (مثلًا الفرنساوي)
 1. انسخ `js/locales/ar.js` باسم `fr.js`، وغيّر السطر الأول لـ `LANGS.fr = { label: 'Français', dir: 'ltr', locale: 'fr-FR', places: {}, dict: {…} }`.

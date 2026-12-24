@@ -1,34 +1,7 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>دليل هوية Bookvo</title>
+<meta charset="utf-8">
+<title>Bookvo</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="brand/mark.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<style>.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.sw div{border-radius:14px;padding:44px 12px 10px;font-size:.78rem;font-weight:600;border:1px solid var(--line)}.sw small{display:block;direction:ltr;text-align:start;opacity:.85}.logos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.logos a{display:grid;place-items:center;padding:26px;border-radius:14px;border:1px solid var(--line);background:#fff}.logos a.dk{background:var(--brand)}.logos img{max-width:100%;height:56px}</style>
-</head>
-<body>
-<main class="wrap">
-<section class="hero"><h1>دليل هوية Bookvo</h1><p>احجز أي حاجة من غير انتظار.</p></section>
-<div class="card"><h2>الفكرة</h2><p>العلامة بتجمع <b>صفحة التقويم</b> (الحلقتين والخط اللي تحتهم) مع <b>علامة الصح</b>: ميعادك اتحجز. الاسم لسه مبدئي ومحتاج فحص علامة تجارية ودومين.</p></div>
-<div class="card"><h2>اللوجو</h2><div class="logos"><a href="brand/logo.svg" download><img src="brand/logo.svg" alt="اللوجو على خلفية فاتحة"></a><a class="dk" href="brand/logo-light.svg" download><img src="brand/logo-light.svg" alt="اللوجو على خلفية غامقة"></a><a href="brand/mark.svg" download><img src="brand/mark.svg" alt="العلامة لوحدها"></a></div>
-<p class="mut">دوس على أي شكل عشان تحمله. سيب حواليه فراغ على الأقل نص عرض العلامة، وماتمطوش ولا تغير ألوانه.</p></div>
-<div class="card"><h2>الألوان</h2><div class="sw">
-<div style="background:#08302b;color:#fff">أساسي غامق<small>#08302B</small></div><div style="background:#0f7a66;color:#fff">أخضر الأفعال<small>#0F7A66</small></div><div style="background:#f4a940;color:#3b2604">كهرماني الحجز<small>#F4A940</small></div><div style="background:#f8f5ef">رملي الخلفية<small>#F8F5EF</small></div><div style="background:#0d2421;color:#fff">لون الكتابة<small>#0D2421</small></div></div>
-<p class="mut">الكهرماني لزرار الحجز والحاجة المهمة بس، عشان يفضل لافت.</p>
-<h3>ألوان الأقسام</h3><div class="sw" id="groups"></div></div>
-<div class="card"><h2>الخط</h2><p style="font-size:1.9rem;font-weight:800;margin:0">Alexandria — احجز ميعادك</p><p>للعناوين وزن 800، وللأزرار 700، وللنص العادي 400. بيدعم العربي والإنجليزي بنفس الشكل. <span style="direction:ltr;display:inline-block">Aa 0123456789</span></p></div>
-<div class="card"><h2>الأزرار والأيقونات</h2><div class="row"><button class="btn acc">احجز</button><button class="btn">حفظ</button><button class="btn line">مشاركة</button><button class="btn bad">إلغاء</button></div><div class="cats" style="margin-top:14px"><div id="icons"></div></div></div>
-<div class="card"><h2>طريقة الكلام</h2><p>مصري بسيط ومباشر وودود. نقول <b>«احجز»</b> مش «قم بالحجز»، و<b>«ميعادك»</b> مش «الموعد الخاص بك». ونقول للمستخدم يعمل إيه لما يحصل خطأ.</p></div>
-<p><a class="btn" href="./">ارجع للموقع</a></p>
-</main>
-<script src="js/icons.js"></script>
-<script>
-const names = { beauty: 'العناية والجمال', health: 'الصحة', cars: 'العربيات', home: 'خدمات البيت', fun: 'رياضة وترفيه', services: 'خدمات تانية', travel: 'سفر وإقامة', events: 'مناسبات وكورسات', food: 'أكل وشغل' };
-document.getElementById('groups').innerHTML = Object.entries(GROUP_COLORS).map(([g, c]) => `<div style="background:${c};color:#fff">${names[g]}<small>${c.toUpperCase()}</small></div>`).join('');
-document.getElementById('icons').innerHTML = [['barber', 'beauty', 'حلاق'], ['clinic', 'health', 'عيادة'], ['carwash', 'cars', 'مغسلة'], ['pitch', 'fun', 'ملعب'], ['hotel', 'travel', 'فندق'], ['restaurant', 'food', 'مطعم']].map(([k, g, n]) => `<button style="--c:${GROUP_COLORS[g]}" tabindex="-1"><span class="chip">${icon(k)}</span>${n}</button>`).join('');
-</script>
-</body>
-</html>
+<script>location.replace('../book/brand.html' + location.search + location.hash);</script>
+<meta http-equiv="refresh" content="1; url=../book/brand.html">
+<p><a href="../book/brand.html">انتقلنا هنا / We moved here</a></p>
