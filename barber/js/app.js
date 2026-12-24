@@ -65,7 +65,7 @@ function shopCards() {
   list.sort((a, b) => view.sort === 'near' && view.pos ? far(a) - far(b) : fav(b) - fav(a) || (view.sort === 'price' ? minPrice(a) - minPrice(b) : rating(b.id).avg - rating(a.id).avg));
   if (!list.length) return `<div class="card">${t('No shops here yet.')} <a href="#/owner">${t('Register the first shop in your area')}</a></div>`;
   return `<div class="grid">${list.map(s => `<article class="card" ${color(typeOf(s).group)}>
-    <div class="cover">${icon(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${!!fav(s)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
+    <div class="cover">${icon3d(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${!!fav(s)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
     <div class="card-body"><h3>${esc(dn(s, s.name))}</h3>
     <div class="stars">${stars(rating(s.id))}</div>
     <div class="mut">${t(typeOf(s).label)}</div>
@@ -86,9 +86,9 @@ function home() {
   </div></section>
   <div class="row finder"><button class="btn line" data-act="near" aria-pressed="${view.sort === 'near'}">${icon('nav')} ${t('Nearest to me')}</button><button class="btn line" data-act="map" aria-pressed="${view.map}">${icon('map')} ${t(view.map ? 'Hide map' : 'Show on map')}</button></div>
   ${view.map ? '<div id="map"></div>' : ''}
-  <ol class="steps"><li>${icon('tap')}${t('Pick a service')}</li><li>${icon('clock')}${t('Pick your time')}</li><li>${icon('bell')}${t('We remind you')}</li></ol>
-  <nav class="cats" aria-label="${t('Business type')}"><p class="tabs">${Object.entries(GROUPS).map(([g, name]) => `<button data-act="group" data-id="${g}" ${color(g)} class="${group === g ? 'on' : ''}" aria-pressed="${group === g}">${icon('g_' + g)}${t(name)}</button>`).join('')}</p>
-   <div>${types.filter(k => TYPES[k].group === group).map(k => `<button data-act="cat" data-id="${k}" ${color(TYPES[k].group)} class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span class="chip">${icon(k)}</span>${t(TYPES[k].label)}</button>`).join('')}</div></nav>
+  <ol class="steps"><li>${icon3d('tap')}${t('Pick a service')}</li><li>${icon3d('clock')}${t('Pick your time')}</li><li>${icon3d('bell')}${t('We remind you')}</li></ol>
+  <nav class="cats" aria-label="${t('Business type')}"><p class="tabs">${Object.entries(GROUPS).map(([g, name]) => `<button data-act="group" data-id="${g}" ${color(g)} class="${group === g ? 'on' : ''}" aria-pressed="${group === g}">${icon3d('g_' + g)}${t(name)}</button>`).join('')}</p>
+   <div>${types.filter(k => TYPES[k].group === group).map(k => `<button data-act="cat" data-id="${k}" ${color(TYPES[k].group)} class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span class="chip">${icon3d(k)}</span>${t(TYPES[k].label)}</button>`).join('')}</div></nav>
   <div id="results">${shopCards()}</div>`;
 }
 ACT.fav = el => {
@@ -335,7 +335,7 @@ function applyShell() {
   const root = document.documentElement;
   root.lang = lang; root.dir = LANGS[lang].dir;
   document.title = `${BRAND} | ${t('Book your appointment')}`;
-  document.querySelectorAll('[data-ic]').forEach(el => el.innerHTML = icon(el.dataset.ic));
+  document.querySelectorAll('[data-ic]').forEach(el => el.innerHTML = icon3d(el.dataset.ic));
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   const sel = $('#lang');
   sel.setAttribute('aria-label', t('Language'));

@@ -267,3 +267,33 @@ main.wrap{padding-top:14px}
 }
 @media print{.helper,.finder,#map,.periods{display:none!important}}
 .card form+h3{margin-top:22px}
+
+/* --- أيقونات مجسمة وحركة --- */
+.ic3d{display:block;width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 7px 7px rgba(8,48,43,.22));user-select:none;-webkit-user-drag:none}
+.cats .chip{width:auto;height:auto;background:none;border-radius:0}
+.cats div button.on .chip{background:none}
+.cats div button.on{background:var(--soft);border-radius:var(--r)}
+.cats div button:hover .ic3d{transform:translateY(-4px) scale(1.08)}
+.cats .ic3d{transition:transform .2s;animation:float 3.6s ease-in-out infinite}
+.cats button:nth-child(2n) .ic3d{animation-delay:-1.2s}.cats button:nth-child(3n) .ic3d{animation-delay:-2.4s}
+.cats .tabs .ic3d{width:28px;height:28px;animation:none;filter:none}
+.steps .ic3d{width:68px;height:68px;animation:float 4s ease-in-out infinite}
+.steps li:nth-child(2) .ic3d{animation-delay:-1.3s}.steps li:nth-child(3) .ic3d{animation-delay:-2.6s}
+.cover>.ic3d{position:absolute;top:50%;left:50%;width:112px;height:112px;margin:-56px 0 0 -56px;filter:drop-shadow(0 12px 12px rgba(0,0,0,.3));animation:float 4.4s ease-in-out infinite}
+.top nav .ic3d{display:none}
+.helper-fab{background:none;box-shadow:none;width:64px;height:64px}
+.helper-fab .ic3d{width:64px;height:64px;animation:float 3.2s ease-in-out infinite}
+@keyframes float{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -5px;rotate:2deg}}
+.tap-fx{position:fixed;width:0;height:0;pointer-events:none;z-index:50}
+.tap-fx i{position:absolute;border-radius:50%}
+.tap-fx .ring{width:44px;height:44px;left:-22px;top:-22px;border:2px solid var(--acc)}
+.tap-fx .dot{width:8px;height:8px;left:-4px;top:-4px}
+@media(max-width:640px){
+  .top nav .ic3d{display:block;width:30px;height:30px;filter:grayscale(.85) opacity(.65);transition:filter .2s,transform .2s}
+  .top nav a[aria-current=page] .ic3d{filter:drop-shadow(0 3px 4px rgba(8,48,43,.3));transform:translateY(-2px) scale(1.1)}
+  .top nav a .ic3d{display:block}
+  .cats div .ic3d{width:58px;height:58px}
+  .steps .ic3d{width:56px;height:56px}
+  .helper-fab,.helper-fab .ic3d{width:56px;height:56px}
+}
+@media(prefers-reduced-motion:reduce){.ic3d{animation:none!important}.tap-fx{display:none}}

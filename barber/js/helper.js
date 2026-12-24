@@ -35,7 +35,7 @@ function answer(text) {
 {
   const box = document.createElement('div');
   box.className = 'helper';
-  box.innerHTML = `<div class="helper-panel" hidden role="dialog" aria-label="Assistant"><div class="helper-log" aria-live="polite"></div><div class="helper-chips"></div><form class="helper-form"><input name="q" maxlength="120" autocomplete="off"><button class="btn sm">›</button></form></div><button class="helper-fab" type="button" aria-label="Assistant" aria-expanded="false">${icon('chat')}</button>`;
+  box.innerHTML = `<div class="helper-panel" hidden role="dialog" aria-label="Assistant"><div class="helper-log" aria-live="polite"></div><div class="helper-chips"></div><form class="helper-form"><input name="q" maxlength="120" autocomplete="off"><button class="btn sm">›</button></form></div><button class="helper-fab" type="button" aria-label="Assistant" aria-expanded="false">${icon3d('chat')}</button>`;
   document.body.append(box);
   const panel = box.querySelector('.helper-panel'), log = box.querySelector('.helper-log'), form = box.querySelector('form'), chips = box.querySelector('.helper-chips'), fab = box.querySelector('.helper-fab');
   const say = (html, mine) => { const p = document.createElement('div'); p.className = mine ? 'mine' : 'bot'; p.innerHTML = html; log.append(p); log.scrollTop = log.scrollHeight; };
