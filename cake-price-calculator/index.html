@@ -28,13 +28,13 @@ input,select{width:120px;padding:9px;border:1px solid #c9bfa8;border-radius:10px
 <label>Hours of work <input id="hrs" type="number" min="0" step="any" value="3"></label>
 <label>Your hourly rate <input id="rate" type="number" min="0" step="any" value="12"></label>
 <label>Overheads % (power, tools) <input id="over" type="number" min="0" step="any" value="10"></label>
-<label>Profit % on top of cost <input id="profit" type="number" min="0" step="any" value="20"></label>
+<label>Profit margin % <input id="profit" type="number" min="0" step="any" value="30" max="95"></label>
 <label>Delivery fee <input id="del" type="number" min="0" step="any" value="0"></label>
 </form>
 <div class="card out" aria-live="polite">Suggested price<b id="price"></b><span id="split"></span></div>
 <div class="card">
 <h2>How the price is worked out</h2>
-<p>Cost = ingredients + packaging + (hours × hourly rate). Overheads are added to that cost, then profit on top. Delivery is added last.</p>
+<p>Cost = ingredients + packaging + (hours × hourly rate). Overheads are added to that cost. The price is then cost ÷ (1 − profit margin), so the margin is a share of the price. Delivery is added last.</p>
 <p>Count all your time: shopping, baking, decorating, cleaning and messaging the client.</p>
 </div>
 <div class="card">
@@ -48,7 +48,8 @@ const $=id=>document.getElementById(id), n=id=>Math.max(0,parseFloat($(id).value
 function calc(){
   const base=n('ing')+n('pack')+n('hrs')*n('rate');
   const cost=base*(1+n('over')/100);
-  const profit=cost*n('profit')/100;
+  const m=Math.min(n('profit'),95)/100;
+  const profit=cost/(1-m)-cost;
   const money=v=>$('cur').value+v.toFixed(2);
   $('price').textContent=money(cost+profit+n('del'));
   $('split').textContent='Cost '+money(cost)+' · Profit '+money(profit)+' · Delivery '+money(n('del'));
