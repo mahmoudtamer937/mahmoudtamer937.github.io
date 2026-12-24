@@ -346,3 +346,19 @@ html,body{overflow-x:clip}
   .hero .filters{max-width:900px}
 }
 @media(max-width:640px){#land{max-width:96px}}
+/* التقرير الشامل */
+.report .row{gap:8px;margin-bottom:12px}
+.report .stat small{display:block;font-size:.72rem}
+.hbar.wide{grid-template-columns:minmax(84px,130px) 1fr minmax(64px,auto)}
+.hbar.wide b{white-space:nowrap;text-align:end}
+.week{background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.week span{display:block;font-size:.72rem;color:var(--mut)}.week p{margin:2px 0;font-size:.86rem}.week small{color:var(--primary);font-weight:700}
+.print-head{display:none}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .helper,.helper-fab,.report .noprint,.report .filters,#toast,.tap-fx{display:none!important}
+  .print-head{display:block}.card,.week,.advice{break-inside:avoid}
+}
+.logo img.lockup{width:auto;height:32px}
+@media(max-width:640px){.logo img.lockup{height:27px}}
+@media(max-width:370px){.logo img.lockup{height:22px}}

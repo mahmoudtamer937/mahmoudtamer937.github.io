@@ -1,7 +1,7 @@
 /* لوحة صاحب المحل */
 const METHODS = { cash: 'Cash', instapay: 'InstaPay', wallet: 'Mobile wallet', card: 'Card' };
 const MOVES = { expense: 'Expense', advance: '{Staff} advance', payout: '{Staff} payout' };
-const TABS = { today: 'Today', close: 'Daily close', barbers: 'Accounts', money: 'Expenses', stock: 'Stock', clients: 'Clients', reports: 'Reports', settings: 'Settings' };
+const TABS = { today: 'Today', close: 'Daily close', barbers: 'Accounts', money: 'Expenses', stock: 'Stock', clients: 'Clients', reports: 'Full report', settings: 'Settings' };
 let ov = { date: '', from: '', to: '' };
 const me = () => shopById(sessionStorage.getItem('miaadak.owner'));
 const cash = n => money(n, me());
