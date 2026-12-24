@@ -65,3 +65,10 @@ dialog #toast{bottom:auto;top:10px}
 .top nav{flex-wrap:wrap}
 .top nav a{white-space:nowrap}
 @media(max-width:480px){.top nav{width:100%;justify-content:space-between;padding-bottom:8px}.top nav a{padding:4px 8px;font-size:.82rem}#lang{font-size:.8rem}}
+.cats h3{font-size:1rem;margin:14px 0 8px}
+.cats div{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
+.cats button{font:inherit;font-size:.82rem;font-weight:700;line-height:1.4;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;background:var(--card);border:1px solid var(--line);border-radius:16px;cursor:pointer;color:var(--ink)}
+.cats button span{font-size:1.7rem}
+.cats button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+#results{margin-top:20px;scroll-margin-top:110px}
+@media(max-width:520px){.hero{padding:20px 16px}.hero .filters{grid-template-columns:1fr 1fr}.hero .filters input{grid-column:1/-1}.hero .filters select:last-child{grid-column:auto}}

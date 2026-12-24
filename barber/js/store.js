@@ -98,11 +98,11 @@ async function makeShop(o) {
   const id = uid();
   return {
     id, type: o.type || 'barber', pay: { instapay: '', wallet: '' }, country: o.country || DEFAULT_COUNTRY, name: o.name, gov: o.gov, city: o.city, address: o.address || '', phone: o.phone || '',
-    open: o.open || '10:00', close: o.close || '00:00', step: 15, offDays: o.offDays || [], demo: !!o.demo,
+    open: o.open || '10:00', close: o.close || '00:00', step: TYPES[o.type || 'barber'].step || 15, offDays: o.offDays || [], demo: !!o.demo,
     pin: await hashPin(o.pin, id),
     services: (o.services || TYPES[o.type || 'barber'].services.map(([n, d, p]) => [t(n), d, p]))
       .map(([name, dur, price]) => ({ id: uid(), name, dur, price })),
-    barbers: (o.barbers || TYPES[o.type || 'barber'].team.map(n => t(n))).map(name => ({ id: uid(), name, commission: 40, active: true }))
+    barbers: (o.barbers || TYPES[o.type || 'barber'].team.map(n => t(n))).map(name => ({ id: uid(), name, commission: TYPES[o.type || 'barber'].resource ? 0 : 40, active: true }))
   };
 }
 async function seed() {
@@ -129,9 +129,23 @@ async function load() {
   try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
   if (!validDb(db)) await seed();
   upgrade(db);
+  await seedTypes();
 }
 /* بيانات النسخ القديمة */
 const upgrade = d => d.shops.forEach(s => { s.country ||= DEFAULT_COUNTRY; s.type ||= 'barber'; s.pay ||= { instapay: '', wallet: '' }; });
+/* مكان تجريبي لكل نشاط في القاهرة (بيتضاف مرة واحدة) */
+async function seedTypes() {
+  if (db.typed) return;
+  const ar = k => LANGS.ar.dict[k] || k, areas = ['مدينة نصر', 'مصر الجديدة', 'المعادي', 'التجمع الخامس', 'شبرا', 'الزمالك'];
+  let i = 0;
+  for (const type of liveTypes().filter(k => !db.shops.some(s => s.type === k))) {
+    const s = await makeShop({ type, name: ar(TYPES[type].label), gov: 'القاهرة', city: areas[i++ % areas.length], pin: '1234', demo: true, address: ar('Demo address') });
+    s.services.forEach(x => x.name = ar(x.name));
+    s.barbers.forEach(x => x.name = ar(x.name));
+    db.shops.push(s);
+  }
+  db.typed = true; save();
+}
 function validDb(d) {
   return !!d && d.v === 1 && ['shops', 'bookings', 'moves', 'sales', 'products', 'reviews', 'mine', 'favs'].every(k => Array.isArray(d[k])) && typeof d.closes === 'object';
 }

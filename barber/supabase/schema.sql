@@ -11,12 +11,36 @@ create table countries (
 );
 insert into countries values ('EG', 'EGP', 'Africa/Cairo', '^01[0125][0-9]{8}$');
 
+create table business_types (code text primary key, needs_address boolean not null default false);
+insert into business_types values
+  ('barber', false),
+  ('salon', false),
+  ('makeup', false),
+  ('spa', false),
+  ('clinic', false),
+  ('dentist', false),
+  ('physio', false),
+  ('vet', false),
+  ('carwash', false),
+  ('mechanic', false),
+  ('plumber', true),
+  ('electric', true),
+  ('ac', true),
+  ('cleaning', true),
+  ('pitch', false),
+  ('padel', false),
+  ('gaming', false),
+  ('gym', false),
+  ('tutor', false),
+  ('photo', false),
+  ('consult', false);
+
 create table shops (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id),
   name text not null check (char_length(name) between 1 and 50),
   country char(2) not null default 'EG' references countries,
-  type text not null default 'barber' check (type in ('barber','salon','carwash')),
+  type text not null default 'barber' references business_types,
   instapay text not null default '', wallet text not null default '',
   gov text not null, city text not null, address text not null default '', phone text not null,
   tz text not null default 'Africa/Cairo',
@@ -50,6 +74,7 @@ create table bookings (
   services jsonb not null, total numeric(10,2) not null,
   status text not null default 'booked' check (status in ('booked','arrived','done','cancelled','noshow')),
   manage_token uuid not null default gen_random_uuid(),
+  note text not null default '' check (char_length(note) <= 200), address text not null default '' check (char_length(address) <= 150),
   prepay_method text check (prepay_method in ('instapay','wallet')), prepay_ref text check (char_length(prepay_ref) <= 40),
   pay_method text, discount numeric(10,2) not null default 0, tip numeric(10,2) not null default 0,
   commission numeric, paid_on date,
@@ -97,6 +122,8 @@ create or replace function owns(s uuid) returns boolean
 language sql stable security definer set search_path = public as
 $$ select exists (select 1 from shops where id = s and owner_id = auth.uid()) $$;
 
+alter table business_types enable row level security;
+create policy type_read on business_types for select using (true);
 alter table countries enable row level security;
 create policy country_read on countries for select using (true);
 alter table shops enable row level security;
@@ -131,7 +158,7 @@ $$ select barber_id, during from bookings
 
 -- السعر والمدة بيتحسبوا هنا، مش من المتصفح
 create or replace function create_booking(p_shop uuid, p_barber uuid, p_start timestamptz, p_services uuid[], p_name text, p_phone text,
-  p_prepay_method text default null, p_prepay_ref text default null)
+  p_prepay_method text default null, p_prepay_ref text default null, p_note text default '', p_address text default '')
 returns table (booking_id uuid, token uuid)
 language plpgsql security definer set search_path = public as $$
 declare v_min int; v_total numeric; v_list jsonb; v_count int; s shops; v_local timestamp; v_open timestamp; v_close timestamp;
@@ -153,11 +180,12 @@ begin
   if s.closes <= s.opens then v_close := v_close + interval '1 day'; end if;
   if v_local < v_open or v_local + make_interval(mins => v_min) > v_close
      or extract(dow from v_open)::int = any(s.off_days) then raise exception 'shop_closed'; end if;
+  if (select needs_address from business_types where code = s.type) and char_length(trim(p_address)) = 0 then raise exception 'address_required'; end if;
   perform pg_advisory_xact_lock(hashtext(p_shop::text || p_phone));
   if (select count(*) from bookings where shop_id = p_shop and client_phone = p_phone and status = 'booked' and lower(during) > now()) >= 3
     then raise exception 'too_many_bookings'; end if;
-  return query insert into bookings (shop_id, barber_id, client_name, client_phone, during, services, total, prepay_method, prepay_ref)
-    values (p_shop, p_barber, trim(p_name), p_phone, tstzrange(p_start, p_start + make_interval(mins => v_min)), v_list, v_total, p_prepay_method, p_prepay_ref)
+  return query insert into bookings (shop_id, barber_id, client_name, client_phone, during, services, total, prepay_method, prepay_ref, note, address)
+    values (p_shop, p_barber, trim(p_name), p_phone, tstzrange(p_start, p_start + make_interval(mins => v_min)), v_list, v_total, p_prepay_method, p_prepay_ref, p_note, p_address)
     returning id, manage_token;
 end $$;
 

@@ -40,6 +40,7 @@ const ACT = {}, FORM = {};
 let view = { q: '', type: '', country: '', gov: '', city: '', sort: 'rating' }, wiz = null;
 
 const rating = id => { const r = db.reviews.filter(x => x.shopId === id); return r.length ? { avg: sum(r, x => x.stars) / r.length, n: r.length } : { avg: 0, n: 0 }; };
+const demoName = s => esc(dn(s, s.name));
 const minPrice = s => s.services.length ? Math.min(...s.services.map(x => x.price)) : 0;
 const stars = r => r.n ? `★ ${r.avg.toFixed(1)} <span class="mut">(${r.n})</span>` : `<span class="mut">${t('New')}</span>`;
 const where = s => `📍 ${esc(place(s.city))} · ${esc(place(s.gov))}`;
@@ -47,7 +48,7 @@ const viewRegions = () => countryOf({ country: view.country }).regions;
 
 function shopCards() {
   const q = view.q.trim().toLowerCase();
-  const text = s => [s.name, dn(s, s.name), s.city, place(s.city), s.gov, place(s.gov), s.address].join(' ').toLowerCase();
+  const text = s => [t(typeOf(s).label), ...s.services.map(x => dn(s, x.name)), s.name, dn(s, s.name), s.city, place(s.city), s.gov, place(s.gov), s.address].join(' ').toLowerCase();
   const list = db.shops.filter(s => typeOf(s).live && (!view.type || s.type === view.type) && (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
   const fav = s => db.favs.includes(s.id) ? 1 : 0;
   list.sort((a, b) => fav(b) - fav(a) || (view.sort === 'price' ? minPrice(a) - minPrice(b) : rating(b.id).avg - rating(a.id).avg));
@@ -55,27 +56,33 @@ function shopCards() {
   return `<div class="grid">${list.map(s => `<article class="card">
     <div class="row between"><h3>${esc(dn(s, s.name))}</h3><button class="btn line sm" data-act="fav" data-id="${esc(s.id)}" aria-label="${t('Favourite')}">${fav(s) ? '♥' : '♡'}</button></div>
     <div>${stars(rating(s.id))} ${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}</div>
-    <div class="mut">${where(s)}</div>
+    <div class="mut">${typeOf(s).icon} ${t(typeOf(s).label)} · ${where(s)}</div>
     <div class="mut">${t('From {price}', { price: money(minPrice(s), s) })}</div>
     <a class="btn acc" href="#/shop/${esc(s.id)}">${t('Book')}</a></article>`).join('')}</div>`;
 }
 function home() {
   const countries = Object.keys(COUNTRIES), types = liveTypes();
-  return `<section class="hero"><h1>${t(types.length === 1 ? TYPES[types[0]].hero : 'Book your appointment and skip the queue')}</h1>
-  <p>${t('No sign-up, no password. Pick a shop, a service and a time.')}</p>
+  return `<section class="hero"><h1>${t('Book anything, skip the waiting')}</h1>
+  <p>${t('Haircut, clinic, car wash, pitch or a home repair. No sign-up, no password.')}</p>
   <div class="filters">
    <input type="search" data-on="q" placeholder="${t('Shop name or area')}" value="${esc(view.q)}" aria-label="${t('Search')}">
-   ${types.length > 1 ? `<select data-on="type" aria-label="${t('Business type')}">${opt('', t('All businesses'), view.type)}${types.map(k => opt(k, t(TYPES[k].label), view.type)).join('')}</select>` : ''}
    ${countries.length > 1 ? `<select data-on="country" aria-label="${t('Country')}">${opt('', t('All countries'), view.country)}${countries.map(c => opt(c, place(COUNTRIES[c].name), view.country)).join('')}</select>` : ''}
    <select data-on="gov" aria-label="${t('Region')}">${options(Object.keys(viewRegions()), view.gov, t('All regions'))}</select>
    <select data-on="city" aria-label="${t('City')}">${options(viewRegions()[view.gov] || [], view.city, t('All cities'))}</select>
    <select data-on="sort" aria-label="${t('Sort')}">${opt('rating', t('Top rated'), view.sort)}${opt('price', t('Cheapest'), view.sort)}</select>
-  </div></section><div id="results">${shopCards()}</div>`;
+  </div></section>
+  <nav class="cats" aria-label="${t('Business type')}">${Object.entries(GROUPS).map(([g, name]) => `<h3>${t(name)}</h3><div>${types.filter(k => TYPES[k].group === g).map(k => `<button data-act="cat" data-id="${k}" class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span>${TYPES[k].icon}</span>${t(TYPES[k].label)}</button>`).join('')}</div>`).join('')}</nav>
+  <div id="results">${shopCards()}</div>`;
 }
 ACT.fav = el => {
   const id = el.dataset.id;
   db.favs = db.favs.includes(id) ? db.favs.filter(x => x !== id) : [...db.favs, id];
   save(); render();
+};
+
+ACT.cat = el => {
+  view.type = view.type === el.dataset.id ? '' : el.dataset.id; render(true);
+  if (view.type) $('#results').scrollIntoView({ behavior: 'smooth' });
 };
 
 /* ---------- صفحة المحل والحجز ---------- */
@@ -118,7 +125,10 @@ function shopPage(id) {
     `<div class="slots">${free.map(x => `<button data-act="slot" data-t="${x.start}" class="${x.start === wiz.start ? 'on' : ''}">${time12(x.start)}${x.start >= 1440 ? ' 🌙' : ''}</button>`).join('')}</div>`}</div>
   <div class="card"><h2>${t('4. Confirm')}</h2><p><b>${t('Services: {n} · {min} min · {total}', { n: tot.sv.length, min: tot.dur, total: money(tot.total, s) })}</b> </p>
    <form data-form="book"><label>${t('Your name')}<input name="name" data-on="wname" required maxlength="40" value="${esc(wiz.name ?? last?.name)}" autocomplete="name"></label>
+   ${typeOf(s).visit ? `<label>${t('Your address')}<input name="address" data-on="waddress" required maxlength="150" value="${esc(wiz.address)}" autocomplete="street-address"></label>` : ''}
+   <label>${t(typeOf(s).note || 'Notes (optional)')}<input name="note" data-on="wnote" maxlength="200" value="${esc(wiz.note)}"></label>
    <label>${t('Mobile number')}<input name="phone" data-on="wphone" required inputmode="tel" dir="ltr" value="${esc(wiz.phone ?? last?.phone)}" autocomplete="tel"></label>
+   ${typeOf(s).estimate ? `<p class="mut">${t('Starting price, the final amount is set after inspection.')}</p>` : ''}
    ${payChoice(s, tot.total)}
    <button class="btn acc" ${wiz.start === null ? 'disabled' : ''}>${t('Confirm booking')}</button></form></div>
   ${reviews.length ? `<div class="card"><h2>${t('Reviews')}</h2>${reviews.map(r => `<p><b>${esc(dn(s, r.name))}</b> ${'★'.repeat(r.stars)}<br>${esc(dn(s, r.text))}</p>`).join('')}</div>` : ''}`;
@@ -135,6 +145,8 @@ FORM.book = f => {
   if (!name) return toast(t('Enter your name'));
   if (!countryOf(s).phone.test(phone)) return toast(t('That mobile number is not valid'));
   if (!tot.dur || wiz.start === null) return toast(t('Pick a service and a time'));
+  const address = (wiz.address || '').trim(), note = (wiz.note || '').trim();
+  if (typeOf(s).visit && !address) return toast(t('Enter your address'));
   const slot = slots(s, wiz.barberId, wiz.date, tot.dur, wiz.moveId).find(x => x.start === wiz.start);
   if (!slot) { render(true); return toast(t('That time was just taken, pick another')); }
   const today = now(s).date;
@@ -144,9 +156,9 @@ FORM.book = f => {
   const way = f.elements.pay.value, ref = (wiz.ref || '').trim();
   if (way && !ref) return toast(t('Enter the transfer reference'));
   const prepay = way && payWays(s).includes(way) ? { method: way, ref, amount: tot.total } : null;
-  if (b) Object.assign(b, { date: wiz.date, start: wiz.start, barberId: slot.barberId, name, phone, prepay: prepay || b.prepay });
+  if (b) Object.assign(b, { date: wiz.date, start: wiz.start, barberId: slot.barberId, name, phone, prepay: prepay || b.prepay, address: address || b.address, note: note || b.note });
   else {
-    b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked', source: 'online', prepay };
+    b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked', source: 'online', prepay, address, note };
     db.bookings.push(b); db.mine.unshift(b.id);
   }
   save(); wiz = null; location.hash = '#/ok/' + b.id;
@@ -237,6 +249,8 @@ async function start() {
     const v = e.target.value;
     if (k === 'q') { if (e.type === 'input') { view.q = v; $('#results').innerHTML = shopCards(); } return; } // change عند الخروج من الخانة كان بيضيّع أول ضغطة
     if (k === 'wref') { wiz.ref = v; return; }
+    if (k === 'waddress') { wiz.address = v; return; }
+    if (k === 'wnote') { wiz.note = v; return; }
     if (k === 'wname') { wiz.name = v; return; }
     if (k === 'wphone') { wiz.phone = v; return; }
     if (e.type !== 'change') return;
@@ -244,7 +258,6 @@ async function start() {
     else if (k === 'svc') { wiz.services = e.target.checked ? [...wiz.services, v] : wiz.services.filter(x => x !== v); render(true); }
     else if (k === 'barber') { wiz.barberId = v; render(true); }
     else if (k === 'wpay') { wiz.pay = v; render(true); }
-    else if (k === 'type') { view.type = v; render(true); }
     else if (k === 'country') { view.country = v; view.gov = view.city = ''; render(true); }
     else if (k === 'gov') { view.gov = v; view.city = ''; render(true); }
     else if (k === 'city' || k === 'sort') { view[k] = v; render(true); }

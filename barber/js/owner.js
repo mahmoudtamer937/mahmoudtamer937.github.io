@@ -21,7 +21,7 @@ function authPage() {
   <div class="card"><h2>${t('Register your shop for free')}</h2><form data-form="register">
    ${field('Shop name', 'name="name" required maxlength="50"')}
    ${countries.length > 1 ? `<label>${t('Country')}<select name="country" data-on="regCountry">${countries.map(c => opt(c, place(COUNTRIES[c].name), DEFAULT_COUNTRY)).join('')}</select></label>` : ''}
-   ${liveTypes().length > 1 ? `<label>${t('Business type')}<select name="type">${liveTypes().map(k => opt(k, t(TYPES[k].label))).join('')}</select></label>` : ''}
+   ${liveTypes().length > 1 ? `<label>${t('Business type')}<select name="type">${liveTypes().map(k => opt(k, `${TYPES[k].icon} ${t(TYPES[k].label)}`)).join('')}</select></label>` : ''}
    <label>${t('Region')}<select name="gov" data-on="regGov">${options(Object.keys(regions), gov)}</select></label>
    <label>${t('City / district')}<select name="city">${options(regions[gov])}</select></label>
    ${field('Address', 'name="address" maxlength="100"')}
@@ -71,6 +71,7 @@ const PAGES = {
       const missed = db.bookings.filter(x => x.shopId === s.id && x.phone && x.phone === b.phone && x.status === 'noshow').length;
       const reminder = t('Hi {name}, a reminder of your booking on {day} at {time} at {shop}', { name: b.name, day: dayName(b.date), time: time12(b.start), shop: dn(s, s.name) });
       return `<div class="card"><div class="row between"><b>${time12(b.start)} · ${esc(b.name)}</b>${tag(b.status)}</div>
+      ${b.address || b.note ? `<p class="mut">${b.address ? '📍 ' + esc(b.address) : ''} ${b.note ? '📝 ' + esc(b.note) : ''}</p>` : ''}
       ${b.prepay ? `<p class="bad-t">${t('Client says they sent {amount} by {method}, reference {ref}. Check your app before confirming.', { amount: cash(b.prepay.amount), method: t(METHODS[b.prepay.method]), ref: esc(b.prepay.ref) })}</p>` : ''}
       <div class="mut">${esc(barberName(s, b.barberId))} · ${serviceNames(s, b)} · ${cash(b.pay ? net(b) : b.total)}${b.pay ? ' · ' + t(METHODS[b.pay.method] || '') : ''}${missed ? ` · <span class="bad-t">${t('Missed {n} times before', { n: missed })}</span>` : ''}</div>
       ${open ? `<div class="row">${b.status === 'booked' ? `<button class="btn line sm" data-act="status" data-v="arrived" data-id="${esc(b.id)}">${t('Arrived')}</button>` : ''}
@@ -101,6 +102,8 @@ const PAGES = {
   },
   barbers(s) {
     const rows = barberStatement(s, ov.from, ov.to);
+    if (typeOf(s).resource) return `${range()}<div class="card">${table([t(typeOf(s).staffTitle), t('Bookings served'), t('Revenue')], rows.map(r => [esc(dn(s, r.barber.name)), r.clients, cash(r.revenue)]))}
+      <p class="mut">${ts(s, 'Accounts per {staff}: bookings and revenue for the selected period.')}</p><button class="btn sm" data-act="print">${t('Print')}</button></div>`;
     return `${range()}<div class="card">${table([typeOf(s).staffTitle, 'Clients served', 'Revenue', 'Rate %', 'Commission', 'Tips', 'Advances', 'Paid out', 'Still owed'].map(k => t(k)),
       rows.map(r => [esc(dn(s, r.barber.name)), r.clients, cash(r.revenue), r.barber.commission + '%', cash(r.commission), cash(r.tips), cash(r.advances), cash(r.payouts), `<b><bdi class="${r.due < 0 ? 'bad-t' : ''}">${cash(r.due)}</bdi></b>`]))}
       <p class="mut">${ts(s, 'Still owed = commission + tips − advances − payouts, for the selected period. A negative number means the {staff} has taken more than earned.')}</p>
@@ -109,8 +112,8 @@ const PAGES = {
   money(s, today) {
     const l = ledger(s.id, ov.from, ov.to);
     return `<div class="card"><h3>${t('Record a drawer movement ({day})', { day: today })}</h3><form data-form="move">
-      <label>${t('Type')}<select name="type">${Object.entries(MOVES).map(([k, v]) => opt(k, ts(s, v))).join('')}</select></label>
-      <label>${ts(s, '{Staff} (for advances and payouts)')}<select name="barber">${barberOptions(s)}</select></label>
+      <label>${t('Type')}<select name="type">${Object.entries(MOVES).filter(([k]) => k === 'expense' || !typeOf(s).resource).map(([k, v]) => opt(k, ts(s, v))).join('')}</select></label>
+      ${typeOf(s).resource ? '' : `<label>${ts(s, '{Staff} (for advances and payouts)')}<select name="barber">${barberOptions(s)}</select></label>`}
       ${field('Amount', 'name="amount" inputmode="decimal" required')}${field('Details', `name="note" maxlength="80" placeholder="${t('Electricity, blades...')}"`)}
       <button class="btn">${t('Record')}</button></form></div>${range()}
       <div class="card">${table(['Day', 'Type', 'Details', 'Amount'].map(k => t(k)), l.moves.slice().reverse().map(m => [m.date, ts(s, MOVES[m.type]), esc([m.type === 'expense' ? '' : barberName(s, m.barberId), m.note].filter(Boolean).join(' · ')), cash(m.amount)]))}</div>`;
@@ -174,14 +177,15 @@ ACT.status = el => {
 ACT.pay = el => {
   const b = mineBooking(el.dataset.id);
   modal(`<h3>${t('Bill for {name}: {total}', { name: esc(b.name), total: cash(b.total) })}</h3><form data-form="pay" data-id="${esc(b.id)}"><label>${t('Payment method')}<select name="method">${methodOptions(b.prepay?.method)}</select></label>
-   ${field('Discount', 'name="discount" inputmode="decimal" value="0"')}${field('Tip', 'name="tip" inputmode="decimal" value="0"')}<button class="btn acc">${t('Paid')}</button></form>`);
+   ${field('Final amount', `name="final" inputmode="decimal" value="${b.total}"`)}${field('Discount', 'name="discount" inputmode="decimal" value="0"')}${field('Tip', 'name="tip" inputmode="decimal" value="0"')}<button class="btn acc">${t('Paid')}</button></form>`);
 };
 FORM.pay = f => {
   const s = me(), b = mineBooking(f.dataset.id), today = bizToday(s);
   const discount = num(f.elements.discount.value), tip = num(f.elements.tip.value);
-  if (!(discount <= b.total) || Number.isNaN(tip)) return toast(t('Check the numbers'));
+  const final = num(f.elements.final.value);
+  if (!(discount <= final) || Number.isNaN(tip)) return toast(t('Check the numbers'));
   if (!['booked', 'arrived'].includes(b.status) || locked(s, today)) return;
-  b.status = 'done';
+  b.status = 'done'; b.total = final;
   b.pay = { method: f.elements.method.value, discount, tip, date: today, commission: s.barbers.find(x => x.id === b.barberId)?.commission || 0 };
   done('Payment recorded');
 };
@@ -214,7 +218,7 @@ ACT.reopen = () => {
   const c = db.closes[closeKey(me().id, ov.date)]; c.locked = false; c.reopened = (c.reopened || 0) + 1; done();
 };
 FORM.move = f => {
-  const s = me(), date = bizToday(s), amount = num(f.elements.amount.value), type = f.elements.type.value, barber = f.elements.barber.value;
+  const s = me(), date = bizToday(s), amount = num(f.elements.amount.value), type = f.elements.type.value, barber = f.elements.barber?.value || '';
   if (!(amount > 0)) return toast(t('Enter the amount'));
   if (type !== 'expense' && !barber) return toast(ts(s, 'Pick the {staff}'));
   if (locked(s, date)) return;
