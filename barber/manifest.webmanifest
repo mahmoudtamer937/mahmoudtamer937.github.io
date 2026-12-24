@@ -1,0 +1,2 @@
+{"name":"Bookvo","short_name":"Bookvo","description":"احجز أي حاجة من غير انتظار","lang":"ar","dir":"rtl","start_url":"./","scope":"./","display":"standalone","background_color":"#F8F5EF","theme_color":"#08302B",
+ "icons":[{"src":"brand/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"brand/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"brand/icon-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

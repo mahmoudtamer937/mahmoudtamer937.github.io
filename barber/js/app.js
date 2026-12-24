@@ -46,22 +46,26 @@ const demoName = s => esc(dn(s, s.name));
 const minPrice = s => s.services.length ? Math.min(...s.services.map(x => x.price)) : 0;
 let group = 'beauty';
 const stars = r => r.n ? `★ ${r.avg.toFixed(1)} <span class="mut">(${r.n})</span>` : `<span class="mut">${t('New')}</span>`;
-const where = s => `📍 ${esc(place(s.city))} · ${esc(place(s.gov))}`;
+const where = s => `${icon('pin')} ${esc(place(s.city))} · ${esc(place(s.gov))}`;
+const color = group => `style="--c:${GROUP_COLORS[group]}"`;
 const viewRegions = () => countryOf({ country: view.country }).regions;
 
 function shopCards() {
   const q = view.q.trim().toLowerCase();
   const text = s => [t(typeOf(s).label), ...s.services.map(x => dn(s, x.name)), s.name, dn(s, s.name), s.city, place(s.city), s.gov, place(s.gov), s.address].join(' ').toLowerCase();
-  const list = db.shops.filter(s => typeOf(s).live && (!view.type || s.type === view.type) && (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
+  // من غير اختيار نشاط أو بحث بنعرض القسم المفتوح بس
+  const list = db.shops.filter(s => typeOf(s).live && (view.type || q || typeOf(s).group === group) && (!view.type || s.type === view.type) && (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
   const fav = s => db.favs.includes(s.id) ? 1 : 0;
   list.sort((a, b) => fav(b) - fav(a) || (view.sort === 'price' ? minPrice(a) - minPrice(b) : rating(b.id).avg - rating(a.id).avg));
   if (!list.length) return `<div class="card">${t('No shops here yet.')} <a href="#/owner">${t('Register the first shop in your area')}</a></div>`;
-  return `<div class="grid">${list.map(s => `<article class="card">
-    <div class="row between"><h3>${esc(dn(s, s.name))}</h3><button class="btn line sm" data-act="fav" data-id="${esc(s.id)}" aria-label="${t('Favourite')}">${fav(s) ? '♥' : '♡'}</button></div>
-    <div>${stars(rating(s.id))} ${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}</div>
-    <div class="mut">${typeOf(s).icon} ${t(typeOf(s).label)} · ${where(s)}</div>
-    <div class="mut">${minPrice(s) ? t('From {price}', { price: money(minPrice(s), s) }) : t('Free booking')}</div>
-    <a class="btn acc" href="#/shop/${esc(s.id)}">${t('Book')}</a></article>`).join('')}</div>`;
+  return `<div class="grid">${list.map(s => `<article class="card" ${color(typeOf(s).group)}>
+    <div class="cover">${icon(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${!!fav(s)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
+    <div class="card-body"><h3>${esc(dn(s, s.name))}</h3>
+    <div class="stars">${stars(rating(s.id))}</div>
+    <div class="mut">${t(typeOf(s).label)}</div>
+    <div class="mut meta">${where(s)}</div>
+    <div class="price">${minPrice(s) ? t('From {price}', { price: money(minPrice(s), s) }) : t('Free booking')}</div>
+    <a class="btn acc" href="#/shop/${esc(s.id)}">${t('Book')}</a></div></article>`).join('')}</div>`;
 }
 function home() {
   const countries = Object.keys(COUNTRIES), types = liveTypes();
@@ -74,8 +78,9 @@ function home() {
    <select data-on="city" aria-label="${t('City')}">${options(viewRegions()[view.gov] || [], view.city, t('All cities'))}</select>
    <select data-on="sort" aria-label="${t('Sort')}">${opt('rating', t('Top rated'), view.sort)}${opt('price', t('Cheapest'), view.sort)}</select>
   </div></section>
-  <nav class="cats" aria-label="${t('Business type')}"><p class="tabs">${Object.entries(GROUPS).map(([g, name]) => `<button data-act="group" data-id="${g}" class="${group === g ? 'on' : ''}" aria-pressed="${group === g}">${t(name)}</button>`).join('')}</p>
-   <div>${types.filter(k => TYPES[k].group === group).map(k => `<button data-act="cat" data-id="${k}" class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span>${TYPES[k].icon}</span>${t(TYPES[k].label)}</button>`).join('')}</div></nav>
+  <ol class="steps"><li>${icon('tap')}${t('Pick a service')}</li><li>${icon('clock')}${t('Pick your time')}</li><li>${icon('bell')}${t('We remind you')}</li></ol>
+  <nav class="cats" aria-label="${t('Business type')}"><p class="tabs">${Object.entries(GROUPS).map(([g, name]) => `<button data-act="group" data-id="${g}" ${color(g)} class="${group === g ? 'on' : ''}" aria-pressed="${group === g}">${icon('g_' + g)}${t(name)}</button>`).join('')}</p>
+   <div>${types.filter(k => TYPES[k].group === group).map(k => `<button data-act="cat" data-id="${k}" ${color(TYPES[k].group)} class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span class="chip">${icon(k)}</span>${t(TYPES[k].label)}</button>`).join('')}</div></nav>
   <div id="results">${shopCards()}</div>`;
 }
 ACT.fav = el => {
@@ -91,7 +96,7 @@ ACT.cat = el => {
 };
 
 /* ---------- صفحة المحل والحجز ---------- */
-const shopHead = s => `<div class="card"><h1>${esc(dn(s, s.name))}</h1>
+const shopHead = s => `<div class="card shop-head" ${color(typeOf(s).group)}><h1>${esc(dn(s, s.name))}</h1>
    <div>${stars(rating(s.id))} · ${where(s)}${s.address ? ' · ' + esc(dn(s, s.address)) : ''}</div>
    <div class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.name, s.address, s.city, s.gov, countryOf(s).name].join(' '))}">${t('Map')}</a>
    ${s.phone ? `<a class="btn line sm" href="tel:${esc(s.phone)}">${t('Call')}</a><a class="btn line sm" target="_blank" rel="noopener" href="${waLink(s, s.phone)}">${t('WhatsApp')}</a>` : ''}
@@ -303,7 +308,9 @@ function applyShell() {
   const root = document.documentElement;
   root.lang = lang; root.dir = LANGS[lang].dir;
   document.title = `${BRAND} | ${t('Book your appointment')}`;
-  document.querySelectorAll('[data-brand]').forEach(el => el.textContent = BRAND);
+  document.querySelectorAll('[data-ic]').forEach(el => el.innerHTML = icon(el.dataset.ic));
+  const page = location.hash.split('/')[1] || '';
+  document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href').slice(2) === (['my', 'owner'].includes(page) ? page : '') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   const sel = $('#lang');
   sel.setAttribute('aria-label', t('Language'));

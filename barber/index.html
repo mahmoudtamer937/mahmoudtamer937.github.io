@@ -3,29 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Miaadak | احجز ميعادك</title>
-<meta name="description" content="احجز ميعاد الحلاقة أونلاين في محافظات مصر، ولصاحب المحل: المواعيد والخزنة وجرد الحلاقين وتقفيل اليوم في مكان واحد.">
-<meta name="theme-color" content="#10231f">
+<title>Bookvo | احجز ميعادك</title>
+<meta name="description" content="احجز ميعادك أونلاين: حلاق، عيادة، مغسلة، ملعب وغيرهم. ولصاحب النشاط: المواعيد والخزنة والمخزون وتقفيل اليوم في مكان واحد.">
+<meta name="theme-color" content="#08302b">
+<meta property="og:title" content="Bookvo | احجز ميعادك">
+<meta property="og:description" content="احجز أي حاجة من غير انتظار.">
+<meta property="og:image" content="https://mahmoudtamer937.github.io/barber/brand/share.png">
+<link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="logo" href="#/">✓ <span data-brand>Miaadak</span></a>
+<a class="logo" href="#/"><img src="brand/mark.svg" alt=""><span>Book<i>vo</i></span></a>
 <nav>
-<a href="#/" data-t="Shops">المحلات</a>
-<a href="#/my" data-t="My bookings">حجوزاتي</a>
-<a href="#/owner" class="pill" data-t="For shop owners">لصاحب المحل</a>
-<select id="lang" data-on="lang"></select>
+<a href="#/"><span data-ic="home"></span><span data-t="Shops">المحلات</span></a>
+<a href="#/my"><span data-ic="calendar"></span><span data-t="My bookings">حجوزاتي</span></a>
+<a href="#/owner" class="pill"><span data-ic="store"></span><span data-t="For shop owners">لصاحب المحل</span></a>
 </nav>
+<select id="lang" data-on="lang"></select>
 </div></header>
 <div class="demo" data-t="Demo version: data is saved on this device only, and the shops shown are made-up examples."></div>
 <main id="app" class="wrap"></main>
+<footer class="foot"><div class="wrap">
+<a class="logo" href="#/"><img src="brand/mark.svg" alt=""><span>Book<i>vo</i></span></a>
+<p data-t="Book anything, skip the waiting"></p>
+<p><a href="#/owner" data-t="Register your shop for free"></a></p>
+</div></footer>
 <dialog id="modal"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:20px">الموقع محتاج JavaScript. / This site needs JavaScript.</p></noscript>
+<script src="js/icons.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/locales/ar.js"></script>
 <script src="js/places-en.js"></script>

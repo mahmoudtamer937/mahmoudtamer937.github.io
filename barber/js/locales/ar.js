@@ -584,5 +584,8 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Password": "الباسورد",
  "New here? Create an account": "أول مرة؟ اعمل حساب",
  "Create account": "إنشاء حساب",
- "Your data is saved online": "بياناتك محفوظة أونلاين"
+ "Your data is saved online": "بياناتك محفوظة أونلاين",
+ "Pick a service": "اختار الخدمة",
+ "Pick your time": "حدد ميعادك",
+ "We remind you": "وإحنا نفكرك"
 } };
