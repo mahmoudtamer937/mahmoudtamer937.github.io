@@ -4,7 +4,6 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "My bookings": "حجوزاتي",
  "For shop owners": "لصاحب النشاط",
  "Language": "اللغة",
- "Demo version: data is saved on this device only, and the shops shown are made-up examples.": "نسخة تجريبية: البيانات بتتحفظ على الجهاز ده بس، والأماكن المعروضة أمثلة مش حقيقية.",
  "Book your barber and skip the queue": "احجز حلاقك ومتستناش دورك",
  "No sign-up, no password. Pick a shop, a service and a time.": "من غير تسجيل ولا باسورد. اختار المكان والخدمة والميعاد وخلاص.",
  "Shop name or area": "اسم المكان أو المنطقة",
@@ -443,7 +442,6 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Home services": "خدمات البيت",
  "Sports and fun": "رياضة وترفيه",
  "Other services": "خدمات تانية",
- "Book anything, skip the waiting": "احجز أي حاجة من غير انتظار",
  "All": "الكل",
  "Starting price, the final amount is set after inspection.": "السعر مبدئي، والنهائي بعد الكشف.",
  "Your address": "عنوانك",
@@ -718,7 +716,14 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Free times": "مواعيد فاضية",
  "I need a courier": "عايز مندوب",
  "Hi, I am the Bookvo assistant. What do you need?": "أهلاً، أنا مساعد Bookvo. محتاج إيه؟",
- "A doctor, a hotel, a pitch, a car wash, a repair or a haircut: all in one place. No sign-up, no password.": "دكتور، فندق، ملعب، مغسلة، صنايعي أو حلاق: كله في مكان واحد. من غير تسجيل ولا باسورد.",
  "I need a doctor": "عايز دكتور",
- "I can find you a place, show your bookings, or answer a business owner about profit, stock and free times. Try: I need a doctor.": "أقدر ألاقيلك مكان، أو أوريك حجوزاتك، ولصاحب النشاط أرد على المكسب والمخزون والمواعيد الفاضية. جرب: عايز دكتور."
+ "I can find you a place, show your bookings, or answer a business owner about profit, stock and free times. Try: I need a doctor.": "أقدر ألاقيلك مكان، أو أوريك حجوزاتك، ولصاحب النشاط أرد على المكسب والمخزون والمواعيد الفاضية. جرب: عايز دكتور.",
+ "Demo version: the places are examples.": "نسخة تجريبية: الأماكن أمثلة.",
+ "Book anything": "احجز أي حاجة",
+ "No waiting. No sign-up.": "من غير انتظار ولا تسجيل.",
+ "Soon": "قريباً",
+ "Saudi Arabia": "السعودية",
+ "UAE": "الإمارات",
+ "Morocco": "المغرب",
+ "Jordan": "الأردن"
 } };

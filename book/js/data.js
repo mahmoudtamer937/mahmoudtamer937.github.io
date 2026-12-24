@@ -35,4 +35,6 @@ const COUNTRIES = {
   EG: { name: 'مصر', art: 'eg', currency: 'EGP', tz: 'Africa/Cairo', dial: '20', phone: /^01[0125]\d{8}$/, trunk: '0', methods: ['cash', 'instapay', 'wallet', 'card'], regions: EG_GOVS }
 };
 const DEFAULT_COUNTRY = 'EG';
+/* دول التحديثات الجاية: بتظهر "قريباً". لما دولة تتفتح تتنقل لـ COUNTRIES */
+const SOON = ['Saudi Arabia', 'UAE', 'Morocco', 'Jordan'];
 const countryOf = shop => COUNTRIES[shop?.country] || COUNTRIES[DEFAULT_COUNTRY];

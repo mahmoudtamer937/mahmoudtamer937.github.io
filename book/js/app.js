@@ -82,8 +82,8 @@ function shopCards() {
 }
 function home() {
   const countries = Object.keys(COUNTRIES), types = liveTypes();
-  return `${upcomingBanner()}<section class="hero"><h1>${t('Book anything, skip the waiting')}</h1>
-  <p>${t('A doctor, a hotel, a pitch, a car wash, a repair or a haircut: all in one place. No sign-up, no password.')}</p>
+  return `${upcomingBanner()}<section class="hero"><h1>${t('Book anything')}</h1>
+  <p>${t('No waiting. No sign-up.')}</p>
   <div class="filters">
    <input type="search" data-on="q" placeholder="${t('Shop name or area')}" value="${esc(view.q)}" aria-label="${t('Search')}">
    ${countries.length > 1 ? `<select data-on="country" aria-label="${t('Country')}">${opt('', t('All countries'), view.country)}${countries.map(c => opt(c, place(COUNTRIES[c].name), view.country)).join('')}</select>` : ''}
@@ -91,6 +91,7 @@ function home() {
    <select data-on="city" aria-label="${t('City')}">${options(viewRegions()[view.gov] || [], view.city, t('All cities'))}</select>
    <select data-on="sort" aria-label="${t('Sort')}">${opt('rating', t('Top rated'), view.sort)}${opt('price', t('Cheapest'), view.sort)}</select>
   </div>${countryArt() ? `<div class="scene-slot" data-code="${countryArt()}"></div>` : ''}</section>
+  <p class="lands"><span class="on">${place(COUNTRIES[DEFAULT_COUNTRY].name)}</span>${SOON.map(n => `<span>${t(n)}<small>${t('Soon')}</small></span>`).join('')}</p>
   <div class="row finder"><button class="btn line" data-act="near" aria-pressed="${view.sort === 'near'}">${icon('nav')} ${t('Nearest to me')}</button><button class="btn line" data-act="map" aria-pressed="${view.map}">${icon('map')} ${t(view.map ? 'Hide map' : 'Show on map')}</button></div>
   ${view.map ? '<div id="map"></div>' : ''}
   <ol class="steps"><li>${icon3d('tap')}${t('Pick a service')}</li><li>${icon3d('clock')}${t('Pick your time')}</li><li>${icon3d('bell')}${t('We remind you')}</li></ol>
