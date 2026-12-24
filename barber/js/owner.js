@@ -1,74 +1,81 @@
 /* لوحة صاحب المحل */
-const METHODS = { cash: 'كاش', instapay: 'إنستاباي', wallet: 'محفظة', card: 'فيزا' };
-const MOVES = { expense: 'مصروف', advance: 'سلفة حلاق', payout: 'صرف مستحقات' };
-const TABS = { today: 'اليوم', close: 'التقفيل', barbers: 'جرد الحلاقين', money: 'المصروفات', stock: 'المخزون', clients: 'العملاء', reports: 'التقارير', settings: 'الإعدادات' };
+const METHODS = { cash: 'Cash', instapay: 'InstaPay', wallet: 'Mobile wallet', card: 'Card' };
+const MOVES = { expense: 'Expense', advance: 'Barber advance', payout: 'Barber payout' };
+const TABS = { today: 'Today', close: 'Daily close', barbers: 'Barber accounts', money: 'Expenses', stock: 'Stock', clients: 'Clients', reports: 'Reports', settings: 'Settings' };
 let ov = { date: '', from: '', to: '' };
 const me = () => shopById(sessionStorage.getItem('miaadak.owner'));
+const cash = n => money(n, me());
 const stat = (label, value, cls = '') => `<div class="stat"><b class="${cls}">${value}</b><span>${label}</span></div>`;
-const table = (head, rows) => rows.length ? `<div class="scroll"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>` : '<p class="mut">مفيش بيانات لسه.</p>';
-const methodOptions = () => Object.entries(METHODS).map(([k, v]) => opt(k, v)).join('');
-const barberOptions = (s, sel) => s.barbers.filter(b => b.active).map(b => opt(b.id, b.name, sel)).join('');
+const table = (head, rows) => rows.length ? `<div class="scroll"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>` : `<p class="mut">${t('No data yet.')}</p>`;
+const methodOptions = () => countryOf(me()).methods.map(k => opt(k, t(METHODS[k] || k))).join('');
+const barberOptions = (s, sel) => s.barbers.filter(b => b.active).map(b => opt(b.id, dn(s, b.name), sel)).join('');
 const num = v => { const n = Number(digits(v)); return Number.isFinite(n) && n >= 0 ? n : NaN; };
+const field = (label, attrs) => `<label>${t(label)}<input ${attrs}></label>`;
 
 function authPage() {
-  return `<div class="card"><h2>دخول صاحب المحل</h2><form data-form="login">
-   <label>المحل<select name="shop">${db.shops.map(s => opt(s.id, `${s.name} - ${s.city}`)).join('')}</select></label>
-   <label>الرقم السري<input name="pin" type="password" inputmode="numeric" required></label>
-   <button class="btn">دخول</button> <span class="mut">المحلات التجريبية: 1234</span></form></div>
-  <div class="card"><h2>سجّل محلك مجاناً</h2><form data-form="register">
-   <label>اسم المحل<input name="name" required maxlength="50"></label>
-   <label>المحافظة<select name="gov" data-on="regGov">${options(Object.keys(GOVS))}</select></label>
-   <label>المدينة / المركز<select name="city">${options(GOVS['القاهرة'])}</select></label>
-   <label>العنوان<input name="address" maxlength="100"></label>
-   <label>موبايل المحل<input name="phone" inputmode="tel" dir="ltr" required></label>
-   <label>رقم سري للوحة التحكم (4 أرقام أو أكتر)<input name="pin" type="password" inputmode="numeric" minlength="4" required></label>
-   <button class="btn acc">إنشاء المحل</button></form></div>`;
+  const countries = Object.keys(COUNTRIES), regions = COUNTRIES[DEFAULT_COUNTRY].regions, gov = Object.keys(regions)[0];
+  return `<div class="card"><h2>${t('Owner sign in')}</h2><form data-form="login">
+   <label>${t('Shop')}<select name="shop">${db.shops.map(s => opt(s.id, `${dn(s, s.name)} - ${place(s.city)}`)).join('')}</select></label>
+   ${field('PIN', 'name="pin" type="password" inputmode="numeric" required')}
+   <button class="btn">${t('Sign in')}</button> <span class="mut">${t('Demo shops: 1234')}</span></form></div>
+  <div class="card"><h2>${t('Register your shop for free')}</h2><form data-form="register">
+   ${field('Shop name', 'name="name" required maxlength="50"')}
+   ${countries.length > 1 ? `<label>${t('Country')}<select name="country" data-on="regCountry">${countries.map(c => opt(c, place(COUNTRIES[c].name), DEFAULT_COUNTRY)).join('')}</select></label>` : ''}
+   <label>${t('Region')}<select name="gov" data-on="regGov">${options(Object.keys(regions), gov)}</select></label>
+   <label>${t('City / district')}<select name="city">${options(regions[gov])}</select></label>
+   ${field('Address', 'name="address" maxlength="100"')}
+   ${field('Shop mobile', 'name="phone" inputmode="tel" dir="ltr" required')}
+   ${field('Dashboard PIN (4 digits or more)', 'name="pin" type="password" inputmode="numeric" minlength="4" required')}
+   <button class="btn acc">${t('Create shop')}</button></form></div>`;
 }
 FORM.login = async f => {
-  const s = shopById(f.shop.value);
-  if (!s || await hashPin(digits(f.pin.value), s.id) !== s.pin) return toast('الرقم السري غلط');
+  const s = shopById(f.elements.shop.value);
+  if (!s || await hashPin(digits(f.elements.pin.value), s.id) !== s.pin) return toast(t('Wrong PIN'));
   sessionStorage.setItem('miaadak.owner', s.id); ov = { date: '', from: '', to: '' }; render();
 };
 FORM.register = async f => {
-  const name = f.elements.name.value.trim(), phone = normPhone(f.phone.value), pin = digits(f.pin.value);
-  if (!name || !COUNTRY.phone.test(phone)) return toast('اكتب اسم المحل ورقم موبايل صحيح');
-  if (!/^\d{4,}$/.test(pin)) return toast('الرقم السري 4 أرقام على الأقل');
-  const s = await makeShop({ name, phone, pin, gov: f.gov.value, city: f.city.value, address: f.address.value.trim(), barbers: ['أنا'] });
+  const el = f.elements, country = el.country?.value || DEFAULT_COUNTRY;
+  const name = el.name.value.trim(), phone = normPhone(el.phone.value, country), pin = digits(el.pin.value);
+  if (!name || !COUNTRIES[country].phone.test(phone)) return toast(t('Enter a shop name and a valid mobile number'));
+  if (!/^\d{4,}$/.test(pin)) return toast(t('PIN must be at least 4 digits'));
+  const s = await makeShop({ name, phone, pin, country, gov: el.gov.value, city: el.city.value, address: el.address.value.trim(), barbers: [t('Me')] });
   db.shops.push(s); save();
   sessionStorage.setItem('miaadak.owner', s.id); ov = { date: '', from: '', to: '' };
-  history.replaceState(null, '', '#/owner/settings'); render(); scrollTo(0, 0); toast('المحل اتسجل. راجع الأسعار والحلاقين');
+  history.replaceState(null, '', '#/owner/settings'); render(); scrollTo(0, 0); toast(t('Shop created. Check your prices and barbers'));
 };
 ACT.logout = () => { sessionStorage.removeItem('miaadak.owner'); render(); };
 function ownerChange(k, v) { if (k in ov) { ov[k] = v; render(true); } }
 
 function ownerPage(tab) {
   const s = me(); if (!s) return authPage();
-  if (!TABS[tab]) tab = 'today';
+  if (!Object.hasOwn(TABS, tab)) tab = 'today';
   const today = bizToday(s);
   ov.date ||= today; ov.to ||= today; ov.from ||= today.slice(0, 8) + '01';
-  return `<div class="row between"><h1>${esc(s.name)}</h1><button class="btn line sm" data-act="logout">خروج</button></div>
-   <nav class="tabs">${Object.entries(TABS).map(([k, v]) => `<a href="#/owner/${k}" class="${k === tab ? 'on' : ''}">${v}</a>`).join('')}</nav>` + PAGES[tab](s, today);
+  return `<div class="row between"><h1>${esc(dn(s, s.name))}</h1><button class="btn line sm" data-act="logout">${t('Sign out')}</button></div>
+   <nav class="tabs">${Object.entries(TABS).map(([k, v]) => `<a href="#/owner/${k}" class="${k === tab ? 'on' : ''}">${t(v)}</a>`).join('')}</nav>` + PAGES[tab](s, today);
 }
-const datePick = (k, label) => `<label>${label}<input type="date" data-on="${k}" value="${ov[k]}"></label>`;
-const range = () => `<div class="filters">${datePick('from', 'من')}${datePick('to', 'إلى')}</div>`;
+const datePick = (k, label) => field(label, `type="date" data-on="${k}" value="${ov[k]}"`);
+const range = () => `<div class="filters">${datePick('from', 'From')}${datePick('to', 'To')}</div>`;
+const signed = v => `<bdi class="${v < 0 ? 'bad-t' : 'good'}">${cash(v)}</bdi>`;
 
 const PAGES = {
   today(s) {
     const list = db.bookings.filter(b => b.shopId === s.id && b.date === ov.date).sort((a, b) => a.start - b.start);
     const l = ledger(s.id, ov.date, ov.date);
-    return `<div class="row between">${datePick('date', 'اليوم')}<button class="btn acc" data-act="walkin">+ زبون من الشارع</button></div>
-    <div class="stats">${stat('الحجوزات', list.filter(b => ACTIVE.includes(b.status)).length)}${stat('خلصوا', l.paid.length)}${stat('دخل اليوم', money(l.services + l.products + l.tips))}${stat('مجاش', list.filter(b => b.status === 'noshow').length)}</div>
+    return `<div class="row between">${datePick('date', 'Day')}<button class="btn acc" data-act="walkin">${t('+ Walk-in')}</button></div>
+    <div class="stats">${stat(t('Bookings'), list.filter(b => ACTIVE.includes(b.status)).length)}${stat(t('Finished'), l.paid.length)}${stat(t(ov.date === bizToday(s) ? "Today's income" : "Day's income"), cash(l.services + l.products + l.tips))}${stat(t('No-show'), list.filter(b => b.status === 'noshow').length)}</div>
     ${list.length ? list.map(b => {
       const open = ['booked', 'arrived'].includes(b.status);
       const missed = db.bookings.filter(x => x.shopId === s.id && x.phone && x.phone === b.phone && x.status === 'noshow').length;
+      const reminder = t('Hi {name}, a reminder of your booking on {day} at {time} at {shop}', { name: b.name, day: dayName(b.date), time: time12(b.start), shop: dn(s, s.name) });
       return `<div class="card"><div class="row between"><b>${time12(b.start)} · ${esc(b.name)}</b>${tag(b.status)}</div>
-      <div class="mut">${esc(barberName(s, b.barberId))} · ${b.services.map(x => esc(x.name)).join(' + ')} · ${money(b.pay ? net(b) : b.total)}${b.pay ? ' · ' + METHODS[b.pay.method] : ''}${missed ? ` · <span class="bad-t">غاب ${missed} مرة قبل كده</span>` : ''}</div>
-      ${open ? `<div class="row">${b.status === 'booked' ? `<button class="btn line sm" data-act="status" data-v="arrived" data-id="${esc(b.id)}">وصل</button>` : ''}
-       <button class="btn sm" data-act="pay" data-id="${esc(b.id)}">خلّص وحاسب</button>
-       <button class="btn line sm" data-act="status" data-v="noshow" data-id="${esc(b.id)}">مجاش</button>
-       <button class="btn line sm" data-act="status" data-v="cancelled" data-id="${esc(b.id)}">إلغاء</button>
-       ${b.phone ? `<a class="btn line sm" target="_blank" rel="noopener" href="https://wa.me/${COUNTRY.dial}${esc(b.phone.slice(1))}?text=${encodeURIComponent(`أهلاً ${b.name}، بنفكرك بميعادك ${dayName(b.date)} الساعة ${time12(b.start)} في ${s.name}`)}">تذكير واتساب</a>` : ''}</div>` : ''}</div>`;
-    }).join('') : '<div class="card">مفيش حجوزات في اليوم ده.</div>'}`;
+      <div class="mut">${esc(barberName(s, b.barberId))} · ${serviceNames(s, b)} · ${cash(b.pay ? net(b) : b.total)}${b.pay ? ' · ' + t(METHODS[b.pay.method] || '') : ''}${missed ? ` · <span class="bad-t">${t('Missed {n} times before', { n: missed })}</span>` : ''}</div>
+      ${open ? `<div class="row">${b.status === 'booked' ? `<button class="btn line sm" data-act="status" data-v="arrived" data-id="${esc(b.id)}">${t('Arrived')}</button>` : ''}
+       <button class="btn sm" data-act="pay" data-id="${esc(b.id)}">${t('Check out')}</button>
+       <button class="btn line sm" data-act="status" data-v="noshow" data-id="${esc(b.id)}">${t('No-show')}</button>
+       <button class="btn line sm" data-act="status" data-v="cancelled" data-id="${esc(b.id)}">${t('Cancel')}</button>
+       ${b.phone ? `<a class="btn line sm" target="_blank" rel="noopener" href="${waLink(s, b.phone)}?text=${encodeURIComponent(reminder)}">${t('WhatsApp reminder')}</a>` : ''}</div>` : ''}</div>`;
+    }).join('') : `<div class="card">${t('No bookings on this day.')}</div>`}`;
   },
   close(s) {
     const d = ov.date, l = ledger(s.id, d, d), c = db.closes[closeKey(s.id, d)], locked = c?.locked;
@@ -77,41 +84,41 @@ const PAGES = {
     const expected = opening + l.cashIn - l.cashOut;
     const pending = db.bookings.filter(b => b.shopId === s.id && b.date === d && ['booked', 'arrived'].includes(b.status)).length;
     const history = Object.entries(db.closes).filter(([k]) => k.startsWith(s.id + '|')).sort().reverse().slice(0, 30);
-    return `${datePick('date', 'يوم التقفيل')}
-    <div class="stats">${stat('خدمات', money(l.services))}${stat('منتجات', money(l.products))}${stat('بقشيش', money(l.tips))}${stat('خصومات', money(l.discounts))}</div>
-    <div class="card"><h3>التحصيل حسب طريقة الدفع</h3>${table(['الطريقة', 'المبلغ'], Object.entries(l.methods).map(([k, v]) => [METHODS[k], money(v)]))}</div>
-    <div class="card"><h3>درج الكاش</h3>${table(['البند', 'المبلغ'], [['رصيد أول اليوم', money(opening)], ['+ كاش داخل', money(l.cashIn)], ['− مصروفات', money(l.expenses)], ['− سلف', money(l.advances)], ['− مستحقات مصروفة', money(l.payouts)], ['<b>المفروض في الدرج</b>', `<b>${money(expected)}</b>`]])}
-    ${locked ? `<p>✓ اليوم مقفول. المعدود: <b>${money(c.counted)}</b> · الفرق: <b class="${c.diff < 0 ? 'bad-t' : 'good'}">${money(c.diff)}</b> ${esc(c.note)}</p>
-      <button class="btn line sm" data-act="reopen">فتح اليوم تاني</button> <button class="btn sm" data-act="print">طباعة</button>` :
-      `${pending ? `<p class="bad-t">لسه ${pending} حجز من غير حساب أو حالة.</p>` : ''}${c?.reopened ? `<p class="mut">اليوم اتفتح تاني ${c.reopened} مرة.</p>` : ''}
-      <form data-form="close"><label>رصيد أول اليوم (فكة)<input name="opening" inputmode="decimal" value="${opening}" required></label>
-      <label>الكاش اللي عدّيته فعلاً<input name="counted" inputmode="decimal" required></label>
-      <label>ملاحظة<input name="note" maxlength="100"></label><button class="btn">قفّل اليوم</button></form>`}</div>
-    <div class="card"><h3>سجل التقفيلات</h3>${table(['اليوم', 'المعدود', 'العجز / الزيادة'], history.filter(([, v]) => v.locked).map(([k, v]) => [k.split('|')[1], money(v.counted), `<span class="${v.diff < 0 ? 'bad-t' : 'good'}">${money(v.diff)}</span>`]))}</div>`;
+    return `${datePick('date', 'Day to close')}
+    <div class="stats">${stat(t('Services'), cash(l.services))}${stat(t('Products'), cash(l.products))}${stat(t('Tips'), cash(l.tips))}${stat(t('Discounts'), cash(l.discounts))}</div>
+    <div class="card"><h3>${t('Takings by payment method')}</h3>${table([t('Method'), t('Amount')], Object.entries(l.methods).map(([k, v]) => [t(METHODS[k] || k), cash(v)]))}</div>
+    <div class="card"><h3>${t('Cash drawer')}</h3>${table([t('Item'), t('Amount')], [[t('Opening float'), cash(opening)], [t('+ Cash in'), cash(l.cashIn)], [t('− Expenses'), cash(l.expenses)], [t('− Advances'), cash(l.advances)], [t('− Payouts'), cash(l.payouts)], [`<b>${t('Expected in drawer')}</b>`, `<b>${cash(expected)}</b>`]])}
+    ${locked ? `<p>${t('✓ Day closed. Counted:')} <b>${cash(c.counted)}</b> · ${t('Difference:')} <b>${signed(c.diff)}</b> ${esc(c.note)}</p>
+      <button class="btn line sm" data-act="reopen">${t('Reopen day')}</button> <button class="btn sm" data-act="print">${t('Print')}</button>` :
+      `${pending ? `<p class="bad-t">${t('Bookings still without payment or status: {n}', { n: pending })}</p>` : ''}${c?.reopened ? `<p class="mut">${t('Times this day was reopened: {n}', { n: c.reopened })}</p>` : ''}
+      <form data-form="close">${field('Opening float (change)', `name="opening" inputmode="decimal" value="${opening}" required`)}
+      ${field('Cash you actually counted', 'name="counted" inputmode="decimal" required')}
+      ${field('Note', 'name="note" maxlength="100"')}<button class="btn">${t('Close the day')}</button></form>`}</div>
+    <div class="card"><h3>${t('Closing history')}</h3>${table([t('Day'), t('Counted'), t('Short / over')], history.filter(([, v]) => v.locked).map(([k, v]) => [k.split('|')[1], cash(v.counted), signed(v.diff)]))}</div>`;
   },
   barbers(s) {
     const rows = barberStatement(s, ov.from, ov.to);
-    return `${range()}<div class="card">${table(['الحلاق', 'زباين', 'إيراد', 'نسبة', 'العمولة', 'بقشيش', 'سلف', 'اتصرف', 'الباقي له'],
-      rows.map(r => [esc(r.barber.name), r.clients, money(r.revenue), r.barber.commission + '%', money(r.commission), money(r.tips), money(r.advances), money(r.payouts), `<b class="${r.due < 0 ? 'bad-t' : ''}">${money(r.due)}</b>`]))}
-      <p class="mut">الباقي = العمولة + البقشيش − السلف − اللي اتصرف، في الفترة المختارة. لو الرقم بالسالب يبقى الحلاق واخد أكتر من مستحقه.</p>
-      <div class="row"><button class="btn sm" data-act="print">طباعة</button><button class="btn line sm" data-act="csv">تصدير Excel (CSV)</button></div></div>`;
+    return `${range()}<div class="card">${table(['Barber', 'Clients served', 'Revenue', 'Rate %', 'Commission', 'Tips', 'Advances', 'Paid out', 'Still owed'].map(k => t(k)),
+      rows.map(r => [esc(dn(s, r.barber.name)), r.clients, cash(r.revenue), r.barber.commission + '%', cash(r.commission), cash(r.tips), cash(r.advances), cash(r.payouts), `<b><bdi class="${r.due < 0 ? 'bad-t' : ''}">${cash(r.due)}</bdi></b>`]))}
+      <p class="mut">${t('Still owed = commission + tips − advances − payouts, for the selected period. A negative number means the barber has taken more than earned.')}</p>
+      <div class="row"><button class="btn sm" data-act="print">${t('Print')}</button><button class="btn line sm" data-act="csv">${t('Export to Excel (CSV)')}</button></div></div>`;
   },
   money(s, today) {
     const l = ledger(s.id, ov.from, ov.to);
-    return `<div class="card"><h3>تسجيل حركة من الدرج (${today})</h3><form data-form="move">
-      <label>النوع<select name="type">${Object.entries(MOVES).map(([k, v]) => opt(k, v)).join('')}</select></label>
-      <label>الحلاق (للسلف والمستحقات)<select name="barber">${barberOptions(s)}</select></label>
-      <label>المبلغ<input name="amount" inputmode="decimal" required></label><label>البيان<input name="note" maxlength="80" placeholder="كهربا، أمواس..."></label>
-      <button class="btn">سجّل</button></form></div>${range()}
-      <div class="card">${table(['اليوم', 'النوع', 'البيان', 'المبلغ'], l.moves.slice().reverse().map(m => [m.date, MOVES[m.type], esc([m.type === 'expense' ? '' : barberName(s, m.barberId), m.note].filter(Boolean).join(' · ')), money(m.amount)]))}</div>`;
+    return `<div class="card"><h3>${t('Record a drawer movement ({day})', { day: today })}</h3><form data-form="move">
+      <label>${t('Type')}<select name="type">${Object.entries(MOVES).map(([k, v]) => opt(k, t(v))).join('')}</select></label>
+      <label>${t('Barber (for advances and payouts)')}<select name="barber">${barberOptions(s)}</select></label>
+      ${field('Amount', 'name="amount" inputmode="decimal" required')}${field('Details', `name="note" maxlength="80" placeholder="${t('Electricity, blades...')}"`)}
+      <button class="btn">${t('Record')}</button></form></div>${range()}
+      <div class="card">${table(['Day', 'Type', 'Details', 'Amount'].map(k => t(k)), l.moves.slice().reverse().map(m => [m.date, t(MOVES[m.type]), esc([m.type === 'expense' ? '' : barberName(s, m.barberId), m.note].filter(Boolean).join(' · ')), cash(m.amount)]))}</div>`;
   },
   stock(s) {
     const list = db.products.filter(p => p.shopId === s.id);
-    return `<div class="card">${table(['المنتج', 'السعر', 'التكلفة', 'الرصيد', ''], list.map(p => [esc(p.name), money(p.price), money(p.cost), p.qty < 3 ? `<b class="bad-t">${p.qty} ⚠</b>` : p.qty,
-      `<button class="btn sm" data-act="sell" data-id="${esc(p.id)}">بيع</button> <button class="btn line sm" data-act="count" data-id="${esc(p.id)}">جرد</button>`]))}</div>
-    <div class="card"><h3>منتج جديد / توريد</h3><form data-form="product"><label>الاسم (لو موجود هيزود الرصيد)<input name="name" required maxlength="40"></label>
-      <label>سعر البيع<input name="price" inputmode="decimal" required></label><label>سعر الشرا<input name="cost" inputmode="decimal" required></label><label>الكمية<input name="qty" inputmode="numeric" required></label><button class="btn">حفظ</button></form></div>
-    <div class="card"><h3>نتايج الجرد</h3>${table(['اليوم', 'المنتج', 'على السيستم', 'الفعلي', 'الفرق'], (s.counts || []).slice(-20).reverse().map(c => [c.date, esc(c.name), c.system, c.counted, `<span class="${c.counted < c.system ? 'bad-t' : 'good'}">${c.counted - c.system}</span>`]))}</div>`;
+    return `<div class="card">${table([t('Product'), t('Price'), t('Cost'), t('In stock'), ''], list.map(p => [esc(dn(s, p.name)), cash(p.price), cash(p.cost), p.qty < 3 ? `<b class="bad-t">${p.qty} ⚠</b>` : p.qty,
+      `<button class="btn sm" data-act="sell" data-id="${esc(p.id)}">${t('Sell')}</button> <button class="btn line sm" data-act="count" data-id="${esc(p.id)}">${t('Count')}</button>`]))}</div>
+    <div class="card"><h3>${t('New product / restock')}</h3><form data-form="product">${field('Name (an existing one adds to stock)', 'name="name" required maxlength="40"')}
+      ${field('Selling price', 'name="price" inputmode="decimal" required')}${field('Purchase price', 'name="cost" inputmode="decimal" required')}${field('Quantity', 'name="qty" inputmode="numeric" required')}<button class="btn">${t('Save')}</button></form></div>
+    <div class="card"><h3>${t('Stock count results')}</h3>${table(['Day', 'Product', 'In system', 'Actual', 'Difference'].map(k => t(k)), (s.counts || []).slice(-20).reverse().map(c => [c.date, esc(dn(s, c.name)), c.system, c.counted, `<bdi class="${c.counted < c.system ? 'bad-t' : 'good'}">${c.counted - c.system}</bdi>`]))}</div>`;
   },
   clients(s) {
     const map = {};
@@ -121,7 +128,7 @@ const PAGES = {
       if (b.status === 'done') { c.visits++; c.spent += net(b); if (b.date > c.last) c.last = b.date; }
       if (b.status === 'noshow') c.missed++;
     });
-    return `<div class="card">${table(['العميل', 'الموبايل', 'زيارات', 'صرف', 'غياب', 'آخر زيارة'], Object.values(map).sort((a, b) => b.spent - a.spent).map(c => [esc(c.name), `<span dir="ltr">${esc(c.phone)}</span>`, c.visits, money(c.spent), c.missed, c.last || '-']))}</div>`;
+    return `<div class="card">${table(['Client', 'Mobile', 'Visits', 'Spent', 'Missed', 'Last visit'].map(k => t(k)), Object.values(map).sort((a, b) => b.spent - a.spent).map(c => [esc(c.name), `<span dir="ltr">${esc(c.phone)}</span>`, c.visits, cash(c.spent), c.missed, c.last || '-']))}</div>`;
   },
   reports(s) {
     const l = ledger(s.id, ov.from, ov.to);
@@ -131,145 +138,146 @@ const PAGES = {
     l.paid.forEach(b => { days[b.pay.date] = (days[b.pay.date] || 0) + net(b); b.services.forEach(x => svc[x.name] = (svc[x.name] || 0) + 1); });
     l.sales.forEach(x => days[x.date] = (days[x.date] || 0) + x.amount);
     const max = Math.max(1, ...Object.values(days));
-    return `${range()}<div class="stats">${stat('الإيراد', money(l.services + l.products))}${stat('عمولات', money(commission))}${stat('مصروفات', money(l.expenses))}${stat('صافي ربح المحل', money(profit), profit < 0 ? 'bad-t' : 'good')}${stat('متوسط الفاتورة', money(l.paid.length ? l.services / l.paid.length : 0))}</div>
-    <div class="card"><h3>الإيراد اليومي</h3>${table(['اليوم', 'المبلغ', ''], Object.keys(days).sort().map(d => [d, money(days[d]), `<div class="bar" style="width:${Math.round(days[d] / max * 180)}px"></div>`]))}</div>
-    <div class="card"><h3>أكتر الخدمات طلباً</h3>${table(['الخدمة', 'المرات'], Object.entries(svc).sort((a, b) => b[1] - a[1]).map(([k, v]) => [esc(k), v]))}</div>`;
+    return `${range()}<div class="stats">${stat(t('Revenue'), cash(l.services + l.products))}${stat(t('Commissions'), cash(commission))}${stat(t('Expenses'), cash(l.expenses))}${stat(t('Shop net profit'), `<bdi>${cash(profit)}</bdi>`, profit < 0 ? 'bad-t' : 'good')}${stat(t('Average bill'), cash(l.paid.length ? l.services / l.paid.length : 0))}</div>
+    <div class="card"><h3>${t('Daily revenue')}</h3>${table([t('Day'), t('Amount'), ''], Object.keys(days).sort().map(d => [d, cash(days[d]), `<div class="bar" style="width:${Math.round(days[d] / max * 180)}px"></div>`]))}</div>
+    <div class="card"><h3>${t('Most requested services')}</h3>${table([t('Service'), t('Times')], Object.entries(svc).sort((a, b) => b[1] - a[1]).map(([k, v]) => [esc(dn(s, k)), v]))}</div>`;
   },
   settings(s) {
-    const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-    return `<div class="card"><h3>لينك الحجز بتاع محلك</h3><p class="mut">حطه في بايو إنستجرام وفيسبوك وحالة الواتساب.</p><button class="btn" data-act="share" data-id="${esc(s.id)}">انسخ / شارك اللينك</button></div>
-    <div class="card"><h3>المواعيد</h3><form data-form="hours"><div class="filters"><label>بيفتح<input type="time" name="open" value="${esc(s.open)}" required></label><label>بيقفل<input type="time" name="close" value="${esc(s.close)}" required></label></div>
-      <p>أيام الإجازة</p><div class="row">${days.map((d, i) => `<label><input type="checkbox" name="off" value="${i}" style="width:auto" ${s.offDays.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div><button class="btn">حفظ</button></form></div>
-    <div class="card"><h3>الخدمات والأسعار</h3>${table(['الخدمة', 'دقايق', 'السعر', ''], s.services.map(x => [esc(x.name), x.dur, money(x.price), `<button class="btn line sm" data-act="del-svc" data-id="${esc(x.id)}">حذف</button>`]))}
-      <form data-form="service"><div class="filters"><input name="name" placeholder="اسم الخدمة (لو موجودة هتتعدل)" required maxlength="40"><input name="dur" inputmode="numeric" placeholder="المدة بالدقايق" required><input name="price" inputmode="decimal" placeholder="السعر" required></div><p><button class="btn">حفظ الخدمة</button></p></form></div>
-    <div class="card"><h3>الحلاقين</h3>${table(['الاسم', 'النسبة', 'الحالة', ''], s.barbers.map(b => [esc(b.name), b.commission + '%', b.active ? 'شغال' : 'موقوف', `<button class="btn line sm" data-act="toggle-barber" data-id="${esc(b.id)}">${b.active ? 'إيقاف' : 'تشغيل'}</button>`]))}
-      <form data-form="barber"><div class="filters"><input name="name" placeholder="اسم الحلاق (لو موجود تتعدل نسبته)" required maxlength="30"><input name="commission" inputmode="numeric" placeholder="النسبة %" required></div><p><button class="btn">حفظ الحلاق</button></p></form></div>
-    <div class="card"><h3>نسخة احتياطية</h3><p class="mut">بتشمل كل بيانات الموقع على الجهاز ده. خليها في مكان أمين عشان فيها أرقام العملاء.</p><div class="row"><button class="btn sm" data-act="backup">تنزيل نسخة</button><label>استرجاع<input type="file" accept=".json" data-on="restore"></label></div></div>`;
+    const days = Array.from({ length: 7 }, (_, i) => dateFmt(addDays('2026-01-04', i), { weekday: 'long' })); // 2026-01-04 يوم أحد
+    return `<div class="card"><h3>${t('Your booking link')}</h3><p class="mut">${t('Put it in your Instagram and Facebook bio and your WhatsApp status.')}</p><button class="btn" data-act="share" data-id="${esc(s.id)}">${t('Copy / share link')}</button></div>
+    <div class="card"><h3>${t('Opening hours')}</h3><form data-form="hours"><div class="filters">${field('Opens', `type="time" name="open" value="${esc(s.open)}" required`)}${field('Closes', `type="time" name="close" value="${esc(s.close)}" required`)}</div>
+      <p>${t('Days off')}</p><div class="row">${days.map((d, i) => `<label><input type="checkbox" name="off" value="${i}" style="width:auto" ${s.offDays.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div><button class="btn">${t('Save')}</button></form></div>
+    <div class="card"><h3>${t('Services and prices')}</h3>${table([t('Service'), t('Minutes'), t('Price'), ''], s.services.map(x => [esc(dn(s, x.name)), x.dur, cash(x.price), `<button class="btn line sm" data-act="del-svc" data-id="${esc(x.id)}">${t('Delete')}</button>`]))}
+      <form data-form="service"><div class="filters"><input name="name" placeholder="${t('Service name (an existing one is updated)')}" required maxlength="40"><input name="dur" inputmode="numeric" placeholder="${t('Duration in minutes')}" required><input name="price" inputmode="decimal" placeholder="${t('Price')}" required></div><p><button class="btn">${t('Save service')}</button></p></form></div>
+    <div class="card"><h3>${t('Barbers')}</h3>${table([t('Name'), t('Rate %'), t('Status'), ''], s.barbers.map(b => [esc(dn(s, b.name)), b.commission + '%', t(b.active ? 'Active' : 'Paused'), `<button class="btn line sm" data-act="toggle-barber" data-id="${esc(b.id)}">${t(b.active ? 'Pause' : 'Activate')}</button>`]))}
+      <form data-form="barber"><div class="filters"><input name="name" placeholder="${t('Barber name (an existing one gets the new rate)')}" required maxlength="30"><input name="commission" inputmode="numeric" placeholder="${t('Commission %')}" required></div><p><button class="btn">${t('Save barber')}</button></p></form></div>
+    <div class="card"><h3>${t('Backup')}</h3><p class="mut">${t("Includes all site data on this device. Keep it somewhere safe, it contains clients' numbers.")}</p><div class="row"><button class="btn sm" data-act="backup">${t('Download backup')}</button><label>${t('Restore')}<input type="file" accept=".json" data-on="restore"></label></div></div>`;
   }
 };
 
 /* ---------- أفعال اللوحة ---------- */
 const mineBooking = id => db.bookings.find(b => b.id === id && b.shopId === me()?.id);
-const locked = (s, d) => { if (isClosed(s.id, d)) { toast('اليوم ده مقفول، افتحه من التقفيل الأول'); return true; } return false; };
-const done = msg => { save(); closeModal(); render(true); if (msg) toast(msg); };
+const locked = (s, d) => { if (isClosed(s.id, d)) { toast(t('This day is closed, reopen it from Daily close first')); return true; } return false; };
+const done = msg => { save(); closeModal(); render(true); if (msg) toast(t(msg)); };
 
 ACT.status = el => {
   const b = mineBooking(el.dataset.id);
-  if (!b || (el.dataset.v === 'cancelled' && !confirm('تلغي الحجز؟'))) return;
+  if (!b || (el.dataset.v === 'cancelled' && !confirm(t('Cancel this booking?')))) return;
   b.status = el.dataset.v; done();
 };
 ACT.pay = el => {
   const b = mineBooking(el.dataset.id);
-  modal(`<h3>حساب ${esc(b.name)}: ${money(b.total)}</h3><form data-form="pay" data-id="${esc(b.id)}"><label>طريقة الدفع<select name="method">${methodOptions()}</select></label>
-   <label>خصم<input name="discount" inputmode="decimal" value="0"></label><label>بقشيش<input name="tip" inputmode="decimal" value="0"></label><button class="btn acc">تم الدفع</button></form>`);
+  modal(`<h3>${t('Bill for {name}: {total}', { name: esc(b.name), total: cash(b.total) })}</h3><form data-form="pay" data-id="${esc(b.id)}"><label>${t('Payment method')}<select name="method">${methodOptions()}</select></label>
+   ${field('Discount', 'name="discount" inputmode="decimal" value="0"')}${field('Tip', 'name="tip" inputmode="decimal" value="0"')}<button class="btn acc">${t('Paid')}</button></form>`);
 };
 FORM.pay = f => {
   const s = me(), b = mineBooking(f.dataset.id), today = bizToday(s);
-  const discount = num(f.discount.value), tip = num(f.tip.value);
-  if (!(discount <= b.total) || Number.isNaN(tip)) return toast('راجع الأرقام');
+  const discount = num(f.elements.discount.value), tip = num(f.elements.tip.value);
+  if (!(discount <= b.total) || Number.isNaN(tip)) return toast(t('Check the numbers'));
   if (!['booked', 'arrived'].includes(b.status) || locked(s, today)) return;
   b.status = 'done';
-  b.pay = { method: f.method.value, discount, tip, date: today, commission: s.barbers.find(x => x.id === b.barberId)?.commission || 0 };
-  done('اتسجل الحساب');
+  b.pay = { method: f.elements.method.value, discount, tip, date: today, commission: s.barbers.find(x => x.id === b.barberId)?.commission || 0 };
+  done('Payment recorded');
 };
 ACT.walkin = () => {
   const s = me();
-  modal(`<h3>زبون من الشارع</h3><form data-form="walkin"><label>الاسم<input name="name" placeholder="اختياري" maxlength="40"></label><label>الموبايل<input name="phone" inputmode="tel" placeholder="اختياري" dir="ltr"></label>
-   <label>الحلاق<select name="barber">${barberOptions(s)}</select></label>${s.services.map(x => `<label class="check"><span><input type="checkbox" name="svc" value="${esc(x.id)}">${esc(x.name)}</span><b>${money(x.price)}</b></label>`).join('')}<button class="btn acc">ضيفه دلوقتي</button></form>`);
+  modal(`<h3>${t('Walk-in client')}</h3><form data-form="walkin">${field('Name', `name="name" placeholder="${t('Optional')}" maxlength="40"`)}${field('Mobile', `name="phone" inputmode="tel" placeholder="${t('Optional')}" dir="ltr"`)}
+   <label>${t('Barber')}<select name="barber">${barberOptions(s)}</select></label>${s.services.map(x => `<label class="check"><span><input type="checkbox" name="svc" value="${esc(x.id)}">${esc(dn(s, x.name))}</span><b>${cash(x.price)}</b></label>`).join('')}<button class="btn acc">${t('Add now')}</button></form>`);
 };
 FORM.walkin = f => {
   const s = me(), ids = [...f.querySelectorAll('[name=svc]:checked')].map(x => x.value), sv = s.services.filter(x => ids.includes(x.id));
-  if (!sv.length || !f.barber.value) return toast('اختار خدمة وحلاق');
-  const phone = normPhone(f.phone.value);
-  if (phone && !COUNTRY.phone.test(phone)) return toast('رقم الموبايل مش صحيح');
-  const date = bizToday(s), n = now(), start = n.min + (n.date > date ? 1440 : 0), dur = sum(sv, x => x.dur);
-  if (!barberFree(s.id, f.barber.value, date, start, dur) && !confirm('الحلاق عنده ميعاد في الوقت ده. تضيف برضه؟')) return;
-  db.bookings.push({ id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: f.barber.value, date, start, dur, services: sv.map(x => ({ ...x })), total: sum(sv, x => x.price), name: f.elements.name.value.trim() || 'زبون', phone, status: 'arrived', source: 'walkin' });
-  ov.date = date; done('اتضاف');
+  const barber = f.elements.barber.value;
+  if (!sv.length || !barber) return toast(t('Pick a service and a barber'));
+  const phone = normPhone(f.elements.phone.value, s.country);
+  if (phone && !countryOf(s).phone.test(phone)) return toast(t('That mobile number is not valid'));
+  const date = bizToday(s), n = now(s), start = n.min + (n.date > date ? 1440 : 0), dur = sum(sv, x => x.dur);
+  if (!barberFree(s.id, barber, date, start, dur) && !confirm(t('This barber has a booking at this time. Add anyway?'))) return;
+  db.bookings.push({ id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: barber, date, start, dur, services: sv.map(x => ({ ...x })), total: sum(sv, x => x.price), name: f.elements.name.value.trim() || t('Guest'), phone, status: 'arrived', source: 'walkin' });
+  ov.date = date; done('Added');
 };
 FORM.close = f => {
-  const s = me(), d = ov.date, l = ledger(s.id, d, d), opening = num(f.opening.value), counted = num(f.counted.value);
-  if (Number.isNaN(opening) || Number.isNaN(counted)) return toast('راجع الأرقام');
-  if (d > bizToday(s)) return toast('مينفعش تقفل يوم لسه مجاش');
+  const s = me(), d = ov.date, l = ledger(s.id, d, d), opening = num(f.elements.opening.value), counted = num(f.elements.counted.value);
+  if (Number.isNaN(opening) || Number.isNaN(counted)) return toast(t('Check the numbers'));
+  if (d > bizToday(s)) return toast(t('You cannot close a day that has not come yet'));
   const diff = Math.round((counted - (opening + l.cashIn - l.cashOut)) * 100) / 100;
-  db.closes[closeKey(s.id, d)] = { ...db.closes[closeKey(s.id, d)], opening, counted, diff, note: f.note.value.trim(), locked: true };
-  done('اليوم اتقفل');
+  db.closes[closeKey(s.id, d)] = { ...db.closes[closeKey(s.id, d)], opening, counted, diff, note: f.elements.note.value.trim(), locked: true };
+  done('Day closed');
 };
 ACT.reopen = () => {
-  if (!confirm('تفتح اليوم تاني؟ هيتسجل إنه اتفتح.')) return;
+  if (!confirm(t('Reopen the day? This will be recorded.'))) return;
   const c = db.closes[closeKey(me().id, ov.date)]; c.locked = false; c.reopened = (c.reopened || 0) + 1; done();
 };
 FORM.move = f => {
-  const s = me(), date = bizToday(s), amount = num(f.amount.value), type = f.type.value;
-  if (!(amount > 0)) return toast('اكتب المبلغ');
-  if (type !== 'expense' && !f.barber.value) return toast('اختار الحلاق');
+  const s = me(), date = bizToday(s), amount = num(f.elements.amount.value), type = f.elements.type.value, barber = f.elements.barber.value;
+  if (!(amount > 0)) return toast(t('Enter the amount'));
+  if (type !== 'expense' && !barber) return toast(t('Pick the barber'));
   if (locked(s, date)) return;
-  db.moves.push({ id: uid(), shopId: s.id, date, type, amount, barberId: type === 'expense' ? '' : f.barber.value, note: f.note.value.trim() });
-  done('اتسجل');
+  db.moves.push({ id: uid(), shopId: s.id, date, type, amount, barberId: type === 'expense' ? '' : barber, note: f.elements.note.value.trim() });
+  done('Recorded');
 };
 const mineProduct = id => db.products.find(p => p.id === id && p.shopId === me()?.id);
 ACT.sell = el => {
   const p = mineProduct(el.dataset.id);
-  modal(`<h3>بيع ${esc(p.name)}</h3><form data-form="sell" data-id="${esc(p.id)}"><label>الكمية<input name="qty" inputmode="numeric" value="1"></label><label>طريقة الدفع<select name="method">${methodOptions()}</select></label><button class="btn acc">تم</button></form>`);
+  modal(`<h3>${t('Sell {name}', { name: esc(dn(me(), p.name)) })}</h3><form data-form="sell" data-id="${esc(p.id)}">${field('Quantity', 'name="qty" inputmode="numeric" value="1"')}<label>${t('Payment method')}<select name="method">${methodOptions()}</select></label><button class="btn acc">${t('OK')}</button></form>`);
 };
 FORM.sell = f => {
-  const s = me(), p = mineProduct(f.dataset.id), qty = num(f.qty.value), date = bizToday(s);
-  if (!Number.isInteger(qty) || qty < 1 || qty > p.qty) return toast('الكمية مش متاحة');
+  const s = me(), p = mineProduct(f.dataset.id), qty = num(f.elements.qty.value), date = bizToday(s);
+  if (!Number.isInteger(qty) || qty < 1 || qty > p.qty) return toast(t('Not enough stock'));
   if (locked(s, date)) return;
-  p.qty -= qty; db.sales.push({ id: uid(), shopId: s.id, productId: p.id, qty, amount: qty * p.price, cost: qty * p.cost, method: f.method.value, date });
-  done('اتباع');
+  p.qty -= qty; db.sales.push({ id: uid(), shopId: s.id, productId: p.id, qty, amount: qty * p.price, cost: qty * p.cost, method: f.elements.method.value, date });
+  done('Sold');
 };
 ACT.count = el => {
   const p = mineProduct(el.dataset.id);
-  modal(`<h3>جرد ${esc(p.name)}</h3><p>على السيستم: ${p.qty}</p><form data-form="count" data-id="${esc(p.id)}"><label>العدد الفعلي على الرف<input name="qty" inputmode="numeric" required></label><button class="btn acc">سجّل الجرد</button></form>`);
+  modal(`<h3>${t('Count {name}', { name: esc(dn(me(), p.name)) })}</h3><p>${t('In system: {n}', { n: p.qty })}</p><form data-form="count" data-id="${esc(p.id)}">${field('Actual number on the shelf', 'name="qty" inputmode="numeric" required')}<button class="btn acc">${t('Save count')}</button></form>`);
 };
 FORM.count = f => {
-  const s = me(), p = mineProduct(f.dataset.id), counted = num(f.qty.value);
-  if (!Number.isInteger(counted)) return toast('اكتب عدد صحيح');
-  (s.counts ||= []).push({ date: bizToday(s), name: p.name, system: p.qty, counted }); p.qty = counted; done('اتسجل الجرد');
+  const s = me(), p = mineProduct(f.dataset.id), counted = num(f.elements.qty.value);
+  if (!Number.isInteger(counted)) return toast(t('Enter a whole number'));
+  (s.counts ||= []).push({ date: bizToday(s), name: p.name, system: p.qty, counted }); p.qty = counted; done('Count saved');
 };
 FORM.product = f => {
-  const s = me(), name = f.elements.name.value.trim(), price = num(f.price.value), cost = num(f.cost.value), qty = num(f.qty.value);
-  if (!name || [price, cost].some(Number.isNaN) || !Number.isInteger(qty)) return toast('راجع البيانات');
-  const p = db.products.find(x => x.shopId === s.id && x.name === name);
+  const s = me(), el = f.elements, name = el.name.value.trim(), price = num(el.price.value), cost = num(el.cost.value), qty = num(el.qty.value);
+  if (!name || [price, cost].some(Number.isNaN) || !Number.isInteger(qty)) return toast(t('Check the details'));
+  const p = db.products.find(x => x.shopId === s.id && (x.name === name || dn(s, x.name) === name));
   if (p) Object.assign(p, { price, cost, qty: p.qty + qty }); else db.products.push({ id: uid(), shopId: s.id, name, price, cost, qty });
-  done('اتحفظ');
+  done('Saved');
 };
 FORM.hours = f => {
   const offDays = [...f.querySelectorAll('[name=off]:checked')].map(x => +x.value);
-  if (offDays.length === 7) return toast('لازم يوم شغل واحد على الأقل');
-  Object.assign(me(), { open: f.elements.open.value, close: f.elements.close.value, offDays }); done('اتحفظ');
+  if (offDays.length === 7) return toast(t('You need at least one working day'));
+  Object.assign(me(), { open: f.elements.open.value, close: f.elements.close.value, offDays }); done('Saved');
 };
 FORM.service = f => {
-  const s = me(), name = f.elements.name.value.trim(), dur = num(f.dur.value), price = num(f.price.value);
-  if (!name || !Number.isInteger(dur) || dur < 5 || dur > 480 || Number.isNaN(price)) return toast('راجع المدة والسعر');
-  const x = s.services.find(v => v.name === name);
+  const s = me(), name = f.elements.name.value.trim(), dur = num(f.elements.dur.value), price = num(f.elements.price.value);
+  if (!name || !Number.isInteger(dur) || dur < 5 || dur > 480 || Number.isNaN(price)) return toast(t('Check the duration and price'));
+  const x = s.services.find(v => v.name === name || dn(s, v.name) === name);
   if (x) Object.assign(x, { dur, price }); else s.services.push({ id: uid(), name, dur, price });
-  done('اتحفظت');
+  done('Saved');
 };
-ACT['del-svc'] = el => { if (!confirm('تحذف الخدمة؟')) return; const s = me(); s.services = s.services.filter(x => x.id !== el.dataset.id); done(); };
+ACT['del-svc'] = el => { if (!confirm(t('Delete this service?'))) return; const s = me(); s.services = s.services.filter(x => x.id !== el.dataset.id); done(); };
 FORM.barber = f => {
-  const s = me(), name = f.elements.name.value.trim(), commission = num(f.commission.value);
-  if (!name || !(commission <= 100)) return toast('النسبة من 0 لـ 100');
-  const b = s.barbers.find(v => v.name === name);
+  const s = me(), name = f.elements.name.value.trim(), commission = num(f.elements.commission.value);
+  if (!name || !(commission <= 100)) return toast(t('Commission is from 0 to 100'));
+  const b = s.barbers.find(v => v.name === name || dn(s, v.name) === name);
   if (b) b.commission = commission; else s.barbers.push({ id: uid(), name, commission, active: true });
-  done('اتحفظ');
+  done('Saved');
 };
 ACT['toggle-barber'] = el => { const b = me().barbers.find(x => x.id === el.dataset.id); b.active = !b.active; done(); };
 ACT.print = () => print();
 ACT.csv = () => {
-  const cell = v => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
-  const rows = [['الحلاق', 'زباين', 'إيراد', 'عمولة', 'بقشيش', 'سلف', 'اتصرف', 'الباقي'],
-    ...barberStatement(me(), ov.from, ov.to).map(r => [r.barber.name, r.clients, r.revenue, r.commission, r.tips, r.advances, r.payouts, r.due])];
+  const s = me(), cell = v => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
+  const rows = [['Barber', 'Clients served', 'Revenue', 'Commission', 'Tips', 'Advances', 'Paid out', 'Still owed'].map(k => t(k)),
+    ...barberStatement(s, ov.from, ov.to).map(r => [dn(s, r.barber.name), r.clients, r.revenue, r.commission, r.tips, r.advances, r.payouts, r.due])];
   download(`barbers-${ov.from}-${ov.to}.csv`, '\ufeff' + rows.map(r => r.map(v => typeof v === 'number' ? v : cell(v)).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
 };
-ACT.backup = () => download(`miaadak-backup-${now().date}.json`, JSON.stringify(db), 'application/json');
+ACT.backup = () => download(`miaadak-backup-${now(me()).date}.json`, JSON.stringify(db), 'application/json');
 document.addEventListener('change', async e => {
   if (e.target.dataset.on !== 'restore' || !e.target.files[0]) return;
   try {
     const d = JSON.parse(await e.target.files[0].text());
     if (!validDb(d)) throw new Error('bad');
-    if (!confirm('هيتم استبدال كل البيانات الحالية. متأكد؟')) return;
-    db = d; save(); sessionStorage.removeItem('miaadak.owner'); render(); toast('تم الاسترجاع');
-  } catch (err) { toast('الملف مش صالح'); }
+    if (!confirm(t('All current data will be replaced. Are you sure?'))) return;
+    db = d; db.shops.forEach(s => s.country ||= DEFAULT_COUNTRY); save(); sessionStorage.removeItem('miaadak.owner'); render(); toast(t('Restored'));
+  } catch (err) { toast(t('That file is not valid')); }
 });

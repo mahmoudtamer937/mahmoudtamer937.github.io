@@ -2,11 +2,20 @@
 -- المبالغ بالقرش/الجنيه numeric، والأوقات timestamptz. كل محل له دولة عشان التوسع.
 create extension if not exists btree_gist;
 
+-- إضافة دولة جديدة = صف هنا + عنصر في COUNTRIES في js/data.js
+create table countries (
+  code char(2) primary key,
+  currency char(3) not null,
+  tz text not null,
+  phone_regex text not null
+);
+insert into countries values ('EG', 'EGP', 'Africa/Cairo', '^01[0125][0-9]{8}$');
+
 create table shops (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id),
   name text not null check (char_length(name) between 1 and 50),
-  country char(2) not null default 'EG',
+  country char(2) not null default 'EG' references countries,
   gov text not null, city text not null, address text not null default '', phone text not null,
   tz text not null default 'Africa/Cairo',
   opens time not null default '10:00', closes time not null default '00:00',
@@ -85,6 +94,8 @@ create or replace function owns(s uuid) returns boolean
 language sql stable security definer set search_path = public as
 $$ select exists (select 1 from shops where id = s and owner_id = auth.uid()) $$;
 
+alter table countries enable row level security;
+create policy country_read on countries for select using (true);
 alter table shops enable row level security;
 alter table barbers enable row level security;
 alter table services enable row level security;
@@ -128,7 +139,7 @@ begin
     into v_min, v_total, v_list, v_count from services where shop_id = p_shop and active and id = any(p_services);
   if v_count = 0 or v_count <> cardinality(p_services) then raise exception 'bad_services'; end if;
   if char_length(trim(p_name)) not between 1 and 40 then raise exception 'bad_name'; end if;
-  if s.country = 'EG' and p_phone !~ '^01[0125][0-9]{8}$' then raise exception 'bad_phone'; end if;
+  if p_phone !~ (select phone_regex from countries where code = s.country) then raise exception 'bad_phone'; end if;
   if p_start < now() or p_start > now() + interval '30 days' then raise exception 'bad_time'; end if;
   -- داخل مواعيد الشغل (مع مراعاة السهر بعد نص الليل)
   v_local := p_start at time zone s.tz;

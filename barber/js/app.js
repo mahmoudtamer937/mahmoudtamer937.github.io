@@ -1,55 +1,74 @@
 /* واجهة العميل + أدوات مشتركة */
 const $ = (s, el = document) => el.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = n => `${Math.round(n * 100) / 100} ${COUNTRY.currency}`;
+const locale = () => LANGS[lang].locale;
+const money = (n, shop) => new Intl.NumberFormat(locale(), { style: 'currency', currency: countryOf(shop).currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
 const digits = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-const normPhone = s => digits(s).replace(/[\s()-]/g, '').replace(/^(\+|00)?20(?=1)/, '0');
-const time12 = m => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`; };
-const dayName = d => new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
-const STATUS = { booked: 'محجوز', arrived: 'وصل', done: 'خلص', cancelled: 'ملغي', noshow: 'مجاش' };
-const tag = s => `<span class="tag ${s}">${STATUS[s]}</span>`;
+/* يحول الرقم الدولي للشكل المحلي للدولة */
+function normPhone(s, country) {
+  const c = countryOf({ country });
+  return digits(s).replace(/[\s()-]/g, '').replace(new RegExp(`^(\\+|00)${c.dial}`), c.trunk).replace(new RegExp(`^${c.dial}(?=1)`), c.trunk);
+}
+const waLink = (shop, phone) => `https://wa.me/${countryOf(shop).dial}${esc(phone.slice(countryOf(shop).trunk.length))}`;
+const time12 = m => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${t(h < 12 ? 'AM' : 'PM')}`; };
+const dateFmt = (d, o) => new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
+const dayName = d => dateFmt(d, { weekday: 'long', day: 'numeric', month: 'short' });
+/* بيانات المحلات التجريبية بس هي اللي بتترجم. اللي صاحب المحل بيكتبه بيظهر زي ما هو */
+const dn = (shop, text) => {
+  if (!shop?.demo) return text;
+  const key = Object.keys(LANGS.ar.dict).find(k => LANGS.ar.dict[k] === text);
+  return key ? t(key) : text;
+};
+const STATUS = { booked: 'Booked', arrived: 'Arrived', done: 'Done', cancelled: 'Cancelled', noshow: 'No-show' };
+const tag = s => `<span class="tag ${s}">${t(STATUS[s])}</span>`;
 const shopById = id => db.shops.find(s => s.id === id);
 const opt = (v, label, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(label)}</option>`;
-const options = (list, sel, all) => (all ? opt('', all, sel) : '') + list.map(x => opt(x, x, sel)).join('');
+const options = (list, sel, all) => (all ? opt('', all, sel) : '') + list.map(x => opt(x, place(x), sel)).join('');
+const serviceNames = (shop, b) => b.services.map(x => esc(dn(shop, x.name))).join(' + ');
 
 function toast(msg) {
-  const t = $('#toast'), m = $('#modal');
-  (m.open ? m : document.body).appendChild(t);
-  t.textContent = msg; t.classList.add('on');
-  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2800);
+  const el = $('#toast'), m = $('#modal');
+  (m.open ? m : document.body).appendChild(el);
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2800);
 }
-function modal(html) { const m = $('#modal'); m.innerHTML = html + '<button class="btn line sm" data-act="close-modal">إغلاق</button>'; m.showModal(); }
+function modal(html) { const m = $('#modal'); m.innerHTML = html + `<button class="btn line sm" data-act="close-modal">${t('Close')}</button>`; m.showModal(); }
 const closeModal = () => { const m = $('#modal'); document.body.appendChild($('#toast')); if (m.open) m.close(); };
 
 /* كل زر data-act وكل فورم data-form */
 const ACT = {}, FORM = {};
-let view = { q: '', gov: '', city: '', sort: 'rating' }, wiz = null;
+let view = { q: '', country: '', gov: '', city: '', sort: 'rating' }, wiz = null;
 
 const rating = id => { const r = db.reviews.filter(x => x.shopId === id); return r.length ? { avg: sum(r, x => x.stars) / r.length, n: r.length } : { avg: 0, n: 0 }; };
 const minPrice = s => s.services.length ? Math.min(...s.services.map(x => x.price)) : 0;
-const stars = r => r.n ? `★ ${r.avg.toFixed(1)} <span class="mut">(${r.n})</span>` : '<span class="mut">جديد</span>';
+const stars = r => r.n ? `★ ${r.avg.toFixed(1)} <span class="mut">(${r.n})</span>` : `<span class="mut">${t('New')}</span>`;
+const where = s => `📍 ${esc(place(s.city))} · ${esc(place(s.gov))}`;
+const viewRegions = () => countryOf({ country: view.country }).regions;
 
 function shopCards() {
-  const q = view.q.trim();
-  const list = db.shops.filter(s => (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || (s.name + ' ' + s.city + ' ' + s.address).includes(q)));
+  const q = view.q.trim().toLowerCase();
+  const text = s => [s.name, dn(s, s.name), s.city, place(s.city), s.gov, place(s.gov), s.address].join(' ').toLowerCase();
+  const list = db.shops.filter(s => (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
   const fav = s => db.favs.includes(s.id) ? 1 : 0;
   list.sort((a, b) => fav(b) - fav(a) || (view.sort === 'price' ? minPrice(a) - minPrice(b) : rating(b.id).avg - rating(a.id).avg));
-  if (!list.length) return '<div class="card">مفيش محلات هنا لسه. <a href="#/owner">سجّل أول محل في منطقتك</a>.</div>';
+  if (!list.length) return `<div class="card">${t('No shops here yet.')} <a href="#/owner">${t('Register the first shop in your area')}</a></div>`;
   return `<div class="grid">${list.map(s => `<article class="card">
-    <div class="row between"><h3>${esc(s.name)}</h3><button class="btn line sm" data-act="fav" data-id="${esc(s.id)}" aria-label="مفضلة">${fav(s) ? '♥' : '♡'}</button></div>
-    <div>${stars(rating(s.id))} ${s.demo ? '<span class="tag">تجريبي</span>' : ''}</div>
-    <div class="mut">📍 ${esc(s.city)}، ${esc(s.gov)}</div>
-    <div class="mut">تبدأ من ${money(minPrice(s))}</div>
-    <a class="btn acc" href="#/shop/${esc(s.id)}">احجز</a></article>`).join('')}</div>`;
+    <div class="row between"><h3>${esc(dn(s, s.name))}</h3><button class="btn line sm" data-act="fav" data-id="${esc(s.id)}" aria-label="${t('Favourite')}">${fav(s) ? '♥' : '♡'}</button></div>
+    <div>${stars(rating(s.id))} ${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}</div>
+    <div class="mut">${where(s)}</div>
+    <div class="mut">${t('From {price}', { price: money(minPrice(s), s) })}</div>
+    <a class="btn acc" href="#/shop/${esc(s.id)}">${t('Book')}</a></article>`).join('')}</div>`;
 }
 function home() {
-  return `<section class="hero"><h1>احجز حلاقك ومتستناش دورك</h1>
-  <p>من غير تسجيل ولا باسورد. اختار المحل والخدمة والميعاد وخلاص.</p>
+  const countries = Object.keys(COUNTRIES);
+  return `<section class="hero"><h1>${t('Book your barber and skip the queue')}</h1>
+  <p>${t('No sign-up, no password. Pick a shop, a service and a time.')}</p>
   <div class="filters">
-   <input type="search" data-on="q" placeholder="اسم المحل أو المنطقة" value="${esc(view.q)}" aria-label="بحث">
-   <select data-on="gov" aria-label="المحافظة">${options(Object.keys(GOVS), view.gov, 'كل المحافظات')}</select>
-   <select data-on="city" aria-label="المدينة">${options(GOVS[view.gov] || [], view.city, 'كل المدن')}</select>
-   <select data-on="sort" aria-label="الترتيب">${opt('rating', 'الأعلى تقييماً', view.sort)}${opt('price', 'الأرخص', view.sort)}</select>
+   <input type="search" data-on="q" placeholder="${t('Shop name or area')}" value="${esc(view.q)}" aria-label="${t('Search')}">
+   ${countries.length > 1 ? `<select data-on="country" aria-label="${t('Country')}">${opt('', t('All countries'), view.country)}${countries.map(c => opt(c, place(COUNTRIES[c].name), view.country)).join('')}</select>` : ''}
+   <select data-on="gov" aria-label="${t('Region')}">${options(Object.keys(viewRegions()), view.gov, t('All regions'))}</select>
+   <select data-on="city" aria-label="${t('City')}">${options(viewRegions()[view.gov] || [], view.city, t('All cities'))}</select>
+   <select data-on="sort" aria-label="${t('Sort')}">${opt('rating', t('Top rated'), view.sort)}${opt('price', t('Cheapest'), view.sort)}</select>
   </div></section><div id="results">${shopCards()}</div>`;
 }
 ACT.fav = el => {
@@ -65,66 +84,67 @@ function wizTotals(shop) {
 }
 function shopPage(id) {
   const s = shopById(id);
-  if (!s) return '<div class="card">المحل مش موجود. <a href="#/">رجوع</a></div>';
-  if (!wiz || wiz.shopId !== id) wiz = { shopId: id, services: [], barberId: '', date: '', start: null };
+  if (!s) return `<div class="card">${t('Shop not found.')} <a href="#/">${t('Back')}</a></div>`;
+  if (!wiz || wiz.shopId !== id) wiz = { shopId: id, services: [], barberId: '', date: '', start: null, name: null, phone: null };
   const reviews = db.reviews.filter(r => r.shopId === id).slice(-6).reverse();
   const days = Array.from({ length: 14 }, (_, i) => addDays(bizToday(s), i));
   if (!wiz.date) wiz.date = days.find(d => !s.offDays.includes(weekday(d))) || days[0];
-  const t = wizTotals(s);
-  const free = t.dur ? slots(s, wiz.barberId, wiz.date, t.dur, wiz.moveId) : [];
+  const tot = wizTotals(s);
+  const free = tot.dur ? slots(s, wiz.barberId, wiz.date, tot.dur, wiz.moveId) : [];
   if (!free.some(x => x.start === wiz.start)) wiz.start = null;
   const last = db.bookings.find(b => db.mine.includes(b.id));
-  return `<div class="card"><h1>${esc(s.name)}</h1>
-   <div>${stars(rating(id))} · 📍 ${esc(s.city)}، ${esc(s.gov)}${s.address ? ' · ' + esc(s.address) : ''}</div>
-   <div class="mut">من ${time12(toMin(s.open))} لـ ${time12(toMin(s.close))}</div>
-   <div class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.name, s.address, s.city, s.gov, COUNTRY.name].join(' '))}">الخريطة</a>
-   ${s.phone ? `<a class="btn line sm" href="tel:${esc(s.phone)}">اتصال</a><a class="btn line sm" target="_blank" rel="noopener" href="https://wa.me/${COUNTRY.dial}${esc(s.phone.replace(/^0/, ''))}">واتساب</a>` : ''}
-   <button class="btn line sm" data-act="share" data-id="${esc(id)}">مشاركة</button></div></div>
-  ${wiz.moveId ? '<div class="card">بتغيّر ميعاد حجزك: اختار اليوم والوقت الجديد ودوس تأكيد.</div>' : ''}
-  <div class="card"><h2>١. الخدمات</h2>${s.services.map(x => `<label class="check"><span><input type="checkbox" data-on="svc" value="${esc(x.id)}" ${wiz.services.includes(x.id) ? 'checked' : ''} ${wiz.moveId ? 'disabled' : ''}>${esc(x.name)} <span class="mut">${x.dur} دقيقة</span></span><b>${money(x.price)}</b></label>`).join('')}</div>
-  <div class="card"><h2>٢. الحلاق</h2><select data-on="barber" aria-label="الحلاق">${opt('', 'أي حلاق فاضي', wiz.barberId)}${s.barbers.filter(b => b.active).map(b => opt(b.id, b.name, wiz.barberId)).join('')}</select></div>
-  <div class="card"><h2>٣. الميعاد</h2><div class="days">${days.map(d => `<button data-act="day" data-d="${d}" class="${d === wiz.date ? 'on' : ''}" ${s.offDays.includes(weekday(d)) ? 'disabled' : ''}>${dayName(d)}</button>`).join('')}</div>
-   ${!t.dur ? '<p class="mut">اختار خدمة الأول.</p>' : !free.length ? '<p class="mut">مفيش مواعيد فاضية في اليوم ده، جرّب يوم تاني.</p>' :
+  const c = countryOf(s);
+  return `<div class="card"><h1>${esc(dn(s, s.name))}</h1>
+   <div>${stars(rating(id))} · ${where(s)}${s.address ? ' · ' + esc(dn(s, s.address)) : ''}</div>
+   <div class="mut">${t('Open {from} to {to}', { from: time12(toMin(s.open)), to: time12(toMin(s.close)) })}</div>
+   <div class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.name, s.address, s.city, s.gov, c.name].join(' '))}">${t('Map')}</a>
+   ${s.phone ? `<a class="btn line sm" href="tel:${esc(s.phone)}">${t('Call')}</a><a class="btn line sm" target="_blank" rel="noopener" href="${waLink(s, s.phone)}">${t('WhatsApp')}</a>` : ''}
+   <button class="btn line sm" data-act="share" data-id="${esc(id)}">${t('Share')}</button></div></div>
+  ${wiz.moveId ? `<div class="card">${t('You are moving your booking: pick a new day and time, then confirm.')}</div>` : ''}
+  <div class="card"><h2>${t('1. Services')}</h2>${s.services.map(x => `<label class="check"><span><input type="checkbox" data-on="svc" value="${esc(x.id)}" ${wiz.services.includes(x.id) ? 'checked' : ''} ${wiz.moveId ? 'disabled' : ''}>${esc(dn(s, x.name))} <span class="mut">${t('{n} min', { n: x.dur })}</span></span><b>${money(x.price, s)}</b></label>`).join('')}</div>
+  <div class="card"><h2>${t('2. Barber')}</h2><select data-on="barber" aria-label="${t('Barber')}">${opt('', t('Any free barber'), wiz.barberId)}${s.barbers.filter(b => b.active).map(b => opt(b.id, dn(s, b.name), wiz.barberId)).join('')}</select></div>
+  <div class="card"><h2>${t('3. Time')}</h2><div class="days">${days.map(d => `<button data-act="day" data-d="${d}" class="${d === wiz.date ? 'on' : ''}" ${s.offDays.includes(weekday(d)) ? 'disabled' : ''}>${dayName(d)}</button>`).join('')}</div>
+   ${!tot.dur ? `<p class="mut">${t('Pick a service first.')}</p>` : !free.length ? `<p class="mut">${t('No free times on this day, try another one.')}</p>` :
     `<div class="slots">${free.map(x => `<button data-act="slot" data-t="${x.start}" class="${x.start === wiz.start ? 'on' : ''}">${time12(x.start)}${x.start >= 1440 ? ' 🌙' : ''}</button>`).join('')}</div>`}</div>
-  <div class="card"><h2>٤. التأكيد</h2><p><b>${t.sv.length} خدمة · ${t.dur} دقيقة · ${money(t.total)}</b> <span class="mut">الدفع في المحل</span></p>
-   <form data-form="book"><label>اسمك<input name="name" required maxlength="40" value="${esc(last?.name)}" autocomplete="name"></label>
-   <label>رقم الموبايل<input name="phone" required inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(last?.phone)}" autocomplete="tel"></label>
-   <button class="btn acc" ${wiz.start === null ? 'disabled' : ''}>تأكيد الحجز</button></form></div>
-  ${reviews.length ? `<div class="card"><h2>التقييمات</h2>${reviews.map(r => `<p><b>${esc(r.name)}</b> ${'★'.repeat(r.stars)}<br>${esc(r.text)}</p>`).join('')}</div>` : ''}`;
+  <div class="card"><h2>${t('4. Confirm')}</h2><p><b>${t('Services: {n} · {min} min · {total}', { n: tot.sv.length, min: tot.dur, total: money(tot.total, s) })}</b> <span class="mut">${t('Pay at the shop')}</span></p>
+   <form data-form="book"><label>${t('Your name')}<input name="name" data-on="wname" required maxlength="40" value="${esc(wiz.name ?? last?.name)}" autocomplete="name"></label>
+   <label>${t('Mobile number')}<input name="phone" data-on="wphone" required inputmode="tel" dir="ltr" value="${esc(wiz.phone ?? last?.phone)}" autocomplete="tel"></label>
+   <button class="btn acc" ${wiz.start === null ? 'disabled' : ''}>${t('Confirm booking')}</button></form></div>
+  ${reviews.length ? `<div class="card"><h2>${t('Reviews')}</h2>${reviews.map(r => `<p><b>${esc(dn(s, r.name))}</b> ${'★'.repeat(r.stars)}<br>${esc(dn(s, r.text))}</p>`).join('')}</div>` : ''}`;
 }
 ACT.day = el => { wiz.date = el.dataset.d; wiz.start = null; render(true); };
 ACT.slot = el => { wiz.start = +el.dataset.t; render(true); };
 ACT.share = async el => {
-  const url = location.href.split('#')[0] + '#/shop/' + el.dataset.id;
-  try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast('اللينك اتنسخ'); } } catch (e) { /* المستخدم لغى المشاركة */ }
+  const url = location.href.split(/[?#]/)[0] + '#/shop/' + el.dataset.id;
+  try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(t('Link copied')); } } catch (e) { /* المستخدم لغى المشاركة */ }
 };
 FORM.book = f => {
-  const s = shopById(wiz.shopId), t = wizTotals(s);
-  const name = f.name.value.trim(), phone = normPhone(f.phone.value);
-  if (!name) return toast('اكتب اسمك');
-  if (!COUNTRY.phone.test(phone)) return toast('رقم الموبايل مش صحيح');
-  if (!t.dur || wiz.start === null) return toast('اختار الخدمة والميعاد');
-  const slot = slots(s, wiz.barberId, wiz.date, t.dur, wiz.moveId).find(x => x.start === wiz.start);
-  if (!slot) { render(true); return toast('الميعاد اتحجز حالاً، اختار غيره'); }
-  const today = now().date;
+  const s = shopById(wiz.shopId), tot = wizTotals(s);
+  const name = f.elements.name.value.trim(), phone = normPhone(f.elements.phone.value, s.country);
+  if (!name) return toast(t('Enter your name'));
+  if (!countryOf(s).phone.test(phone)) return toast(t('That mobile number is not valid'));
+  if (!tot.dur || wiz.start === null) return toast(t('Pick a service and a time'));
+  const slot = slots(s, wiz.barberId, wiz.date, tot.dur, wiz.moveId).find(x => x.start === wiz.start);
+  if (!slot) { render(true); return toast(t('That time was just taken, pick another')); }
+  const today = now(s).date;
   if (!wiz.moveId && db.bookings.filter(b => b.shopId === s.id && b.phone === phone && b.status === 'booked' && b.date >= today).length >= 3)
-    return toast('عندك 3 حجوزات مفتوحة بالرقم ده');
+    return toast(t('You already have 3 open bookings with this number'));
   let b = db.bookings.find(x => x.id === wiz.moveId);
   if (b) Object.assign(b, { date: wiz.date, start: wiz.start, barberId: slot.barberId, name, phone });
   else {
-    b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: t.dur, services: t.sv.map(x => ({ ...x })), total: t.total, name, phone, status: 'booked', source: 'online' };
+    b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked', source: 'online' };
     db.bookings.push(b); db.mine.unshift(b.id);
   }
   save(); wiz = null; location.hash = '#/ok/' + b.id;
 };
 
-const barberName = (s, id) => s.barbers.find(b => b.id === id)?.name || '';
+const barberName = (s, id) => dn(s, s.barbers.find(b => b.id === id)?.name || '');
 function confirmation(id) {
   const b = db.bookings.find(x => x.id === id), s = b && shopById(b.shopId);
-  if (!s) return '<div class="card">الحجز مش موجود.</div>';
-  return `<div class="card"><h1>تم الحجز ✓</h1><div class="code">${esc(b.code)}</div>
-   <p>${esc(s.name)} مع ${esc(barberName(s, b.barberId))}<br>${dayName(b.date)} · ${time12(b.start)}${b.start >= 1440 ? ' (بعد نص الليل)' : ''}<br>${b.services.map(x => esc(x.name)).join(' + ')} · ${money(b.total)}</p>
-   <div class="row"><button class="btn" data-act="ics" data-id="${esc(b.id)}">ضيفه للتقويم</button><a class="btn line" href="#/my">حجوزاتي</a></div></div>`;
+  if (!s) return `<div class="card">${t('Booking not found.')}</div>`;
+  return `<div class="card"><h1>${t('Booked ✓')}</h1><div class="code">${esc(b.code)}</div>
+   <p>${t('{shop} with {barber}', { shop: esc(dn(s, s.name)), barber: esc(barberName(s, b.barberId)) })}<br>${dayName(b.date)} · ${time12(b.start)} ${b.start >= 1440 ? t('(after midnight)') : ''}<br>${serviceNames(s, b)} · ${money(b.total, s)}</p>
+   <div class="row"><button class="btn" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button><a class="btn line" href="#/my">${t('My bookings')}</a></div></div>`;
 }
 function download(name, text, type) {
   const a = document.createElement('a');
@@ -132,46 +152,56 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 ACT.ics = el => {
-  const b = db.bookings.find(x => x.id === el.dataset.id), s = shopById(b.shopId);
+  const b = db.bookings.find(x => x.id === el.dataset.id), s = shopById(b.shopId), tz = countryOf(s).tz;
   const stamp = m => addDays(b.date, Math.floor(m / 1440)).replace(/-/g, '') + 'T' + hhmm(m).replace(':', '') + '00';
-  const t = x => String(x).replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
-  download('miaadak.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//miaadak//AR', 'BEGIN:VEVENT', `UID:${b.id}@miaadak`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=${COUNTRY.tz}:${stamp(b.start)}`, `DTEND;TZID=${COUNTRY.tz}:${stamp(b.start + b.dur)}`,
-    `SUMMARY:${t('حلاقة في ' + s.name)}`, `LOCATION:${t(s.city + ' ' + s.address)}`, 'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
+  const x = v => String(v).replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
+  download('miaadak.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//miaadak//EN', 'BEGIN:VEVENT', `UID:${b.id}@miaadak`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=${tz}:${stamp(b.start)}`, `DTEND;TZID=${tz}:${stamp(b.start + b.dur)}`,
+    `SUMMARY:${x(t('Haircut at {shop}', { shop: dn(s, s.name) }))}`, `LOCATION:${x(place(s.city) + ' ' + dn(s, s.address))}`, 'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
 };
 function myBookings() {
   const list = db.mine.map(id => db.bookings.find(b => b.id === id)).filter(Boolean);
-  if (!list.length) return '<div class="card">لسه معندكش حجوزات. <a href="#/">دوّر على محل</a></div>';
-  return '<h1>حجوزاتي</h1>' + list.map(b => {
+  if (!list.length) return `<div class="card">${t('You have no bookings yet.')} <a href="#/">${t('Find a shop')}</a></div>`;
+  return `<h1>${t('My bookings')}</h1>` + list.map(b => {
     const s = shopById(b.shopId);
-    return `<div class="card"><div class="row between"><h3>${esc(s.name)}</h3>${tag(b.status)}</div>
-     <p>${dayName(b.date)} · ${time12(b.start)} · ${b.services.map(x => esc(x.name)).join(' + ')} · ${money(b.total)} · كود ${esc(b.code)}</p><div class="row">
-     ${b.status === 'booked' ? `<button class="btn sm" data-act="move" data-id="${esc(b.id)}">غيّر الميعاد</button><button class="btn bad sm" data-act="cancel" data-id="${esc(b.id)}">إلغاء</button>` : ''}
-     ${b.status === 'done' && !db.reviews.some(r => r.bookingId === b.id) ? `<button class="btn acc sm" data-act="review" data-id="${esc(b.id)}">قيّم</button>` : ''}
-     <button class="btn line sm" data-act="again" data-id="${esc(b.id)}">احجز تاني</button></div></div>`;
+    return `<div class="card"><div class="row between"><h3>${esc(dn(s, s.name))}</h3>${tag(b.status)}</div>
+     <p>${dayName(b.date)} · ${time12(b.start)} · ${serviceNames(s, b)} · ${money(b.total, s)} · ${t('code {code}', { code: esc(b.code) })}</p><div class="row">
+     ${b.status === 'booked' ? `<button class="btn sm" data-act="move" data-id="${esc(b.id)}">${t('Change time')}</button><button class="btn bad sm" data-act="cancel" data-id="${esc(b.id)}">${t('Cancel')}</button>` : ''}
+     ${b.status === 'done' && !db.reviews.some(r => r.bookingId === b.id) ? `<button class="btn acc sm" data-act="review" data-id="${esc(b.id)}">${t('Rate')}</button>` : ''}
+     <button class="btn line sm" data-act="again" data-id="${esc(b.id)}">${t('Book again')}</button></div></div>`;
   }).join('');
 }
 function rebook(b, move) {
   const s = shopById(b.shopId);
-  wiz = { shopId: b.shopId, services: b.services.map(x => x.id).filter(id => move || s.services.some(v => v.id === id)), barberId: b.barberId, date: '', start: null, moveId: move ? b.id : null };
+  wiz = { shopId: b.shopId, services: b.services.map(x => x.id).filter(id => move || s.services.some(v => v.id === id)), barberId: b.barberId, date: '', start: null, name: null, phone: null, moveId: move ? b.id : null };
   location.hash = '#/shop/' + b.shopId;
 }
 ACT.move = el => rebook(db.bookings.find(b => b.id === el.dataset.id), true);
 ACT.again = el => rebook(db.bookings.find(b => b.id === el.dataset.id), false);
 ACT.cancel = el => {
-  if (!confirm('تلغي الحجز؟')) return;
+  if (!confirm(t('Cancel this booking?'))) return;
   db.bookings.find(b => b.id === el.dataset.id).status = 'cancelled'; save(); render();
 };
-ACT.review = el => modal(`<h3>قيّم زيارتك</h3><form data-form="review" data-id="${esc(el.dataset.id)}"><label>التقييم<select name="stars">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select></label><label>رأيك<textarea name="text" maxlength="200"></textarea></label><button class="btn acc">إرسال</button></form>`);
+ACT.review = el => modal(`<h3>${t('Rate your visit')}</h3><form data-form="review" data-id="${esc(el.dataset.id)}"><label>${t('Rating')}<select name="stars">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select></label><label>${t('Your review')}<textarea name="text" maxlength="200"></textarea></label><button class="btn acc">${t('Send')}</button></form>`);
 FORM.review = f => {
   const b = db.bookings.find(x => x.id === f.dataset.id);
   if (!b || b.status !== 'done' || db.reviews.some(r => r.bookingId === b.id)) return;
-  db.reviews.push({ id: uid(), bookingId: b.id, shopId: b.shopId, name: b.name, stars: +f.stars.value, text: f.elements.text.value.trim(), date: now().date });
-  save(); closeModal(); render(); toast('شكراً على رأيك');
+  db.reviews.push({ id: uid(), bookingId: b.id, shopId: b.shopId, name: b.name, stars: +f.elements.stars.value, text: f.elements.text.value.trim(), date: now(shopById(b.shopId)).date });
+  save(); closeModal(); render(); toast(t('Thanks for your review'));
 };
 ACT['close-modal'] = closeModal;
 
 /* ---------- التنقل والأحداث ---------- */
+/* النصوص الثابتة في index.html واتجاه الصفحة */
+function applyShell() {
+  const root = document.documentElement;
+  root.lang = lang; root.dir = LANGS[lang].dir;
+  document.title = t('Miaadak | Book your barber');
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  const sel = $('#lang');
+  sel.setAttribute('aria-label', t('Language'));
+  sel.innerHTML = Object.entries(LANGS).map(([k, v]) => opt(k, v.label, lang)).join('');
+}
 function render(keepScroll) {
   const [, page, arg] = location.hash.split('/');
   const y = scrollY, app = $('#app'), days = $('.days', app)?.scrollLeft;
@@ -179,7 +209,9 @@ function render(keepScroll) {
   if (keepScroll) { scrollTo(0, y); if ($('.days', app)) $('.days', app).scrollLeft = days || 0; }
 }
 async function start() {
+  initLang();
   await load();
+  applyShell();
   addEventListener('hashchange', () => { closeModal(); render(); scrollTo(0, 0); });
   addEventListener('storage', e => { if (e.key === KEY) load().then(() => render(true)); });
   document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) ACT[el.dataset.act]?.(el); });
@@ -187,13 +219,21 @@ async function start() {
   const changed = e => {
     const k = e.target.dataset.on; if (!k) return;
     const v = e.target.value;
-    if (k === 'q') { view.q = v; $('#results').innerHTML = shopCards(); return; }
+    if (k === 'q') { if (e.type === 'input') { view.q = v; $('#results').innerHTML = shopCards(); } return; } // change عند الخروج من الخانة كان بيضيّع أول ضغطة
+    if (k === 'wname') { wiz.name = v; return; }
+    if (k === 'wphone') { wiz.phone = v; return; }
     if (e.type !== 'change') return;
-    if (k === 'svc') { wiz.services = e.target.checked ? [...wiz.services, v] : wiz.services.filter(x => x !== v); render(true); }
+    if (k === 'lang') { setLang(v); closeModal(); applyShell(); render(true); }
+    else if (k === 'svc') { wiz.services = e.target.checked ? [...wiz.services, v] : wiz.services.filter(x => x !== v); render(true); }
     else if (k === 'barber') { wiz.barberId = v; render(true); }
+    else if (k === 'country') { view.country = v; view.gov = view.city = ''; render(true); }
     else if (k === 'gov') { view.gov = v; view.city = ''; render(true); }
     else if (k === 'city' || k === 'sort') { view[k] = v; render(true); }
-    else if (k === 'regGov') $('[name=city]', e.target.form).innerHTML = options(GOVS[v] || []);
+    else if (k === 'regCountry' || k === 'regGov') {
+      const f = e.target.form, regions = countryOf({ country: f.elements.country?.value }).regions;
+      if (k === 'regCountry') f.elements.gov.innerHTML = options(Object.keys(regions));
+      f.elements.city.innerHTML = options(regions[f.elements.gov.value] || []);
+    }
     else if (k !== 'restore') ownerChange(k, v);
   };
   document.addEventListener('input', changed);

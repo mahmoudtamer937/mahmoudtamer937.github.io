@@ -13,18 +13,22 @@
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="logo" href="#/">✂ ميعادك</a>
+<a class="logo" href="#/">✂ <span data-t="Miaadak">ميعادك</span></a>
 <nav>
-<a href="#/">المحلات</a>
-<a href="#/my">حجوزاتي</a>
-<a href="#/owner" class="pill">لصاحب المحل</a>
+<a href="#/" data-t="Shops">المحلات</a>
+<a href="#/my" data-t="My bookings">حجوزاتي</a>
+<a href="#/owner" class="pill" data-t="For shop owners">لصاحب المحل</a>
+<select id="lang" data-on="lang"></select>
 </nav>
 </div></header>
-<div class="demo">نسخة تجريبية: البيانات بتتحفظ على الجهاز ده بس، والمحلات المعروضة أمثلة مش حقيقية.</div>
+<div class="demo" data-t="Demo version: data is saved on this device only, and the shops shown are made-up examples."></div>
 <main id="app" class="wrap"></main>
 <dialog id="modal"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<noscript><p style="padding:20px">الموقع محتاج JavaScript.</p></noscript>
+<noscript><p style="padding:20px">الموقع محتاج JavaScript. / This site needs JavaScript.</p></noscript>
+<script src="js/i18n.js"></script>
+<script src="js/locales/ar.js"></script>
+<script src="js/places-en.js"></script>
 <script src="js/data.js"></script>
 <script src="js/store.js"></script>
 <script src="js/app.js"></script>

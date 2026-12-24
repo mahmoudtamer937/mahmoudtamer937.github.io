@@ -9,13 +9,13 @@ async function hashPin(pin, salt) {
 }
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch (e) { toast('مساحة التخزين مليانة أو مقفولة، البيانات متحفظتش'); }
+  catch (e) { toast(t('Storage is full or blocked, your data was not saved')); }
 };
 
 /* ---------- الوقت (بتوقيت الدولة) ---------- */
-function now() {
+function now(shop) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
-    timeZone: COUNTRY.tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    timeZone: countryOf(shop).tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
   }).formatToParts(new Date()).map(x => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute };
 }
@@ -31,7 +31,7 @@ function hours(shop) {
 }
 /* يوم الشغل: الساعة 1 بالليل لسه تبع يوم امبارح لو المحل سهران */
 function bizToday(shop) {
-  const n = now(), { close } = hours(shop);
+  const n = now(shop), { close } = hours(shop);
   return close > 1440 && n.min < close - 1440 ? addDays(n.date, -1) : n.date;
 }
 
@@ -45,7 +45,7 @@ function barberFree(shopId, barberId, date, start, dur, ignoreId) {
 }
 function slots(shop, barberId, date, dur, ignoreId) {
   if (shop.offDays.includes(weekday(date))) return [];
-  const { open, close } = hours(shop), n = now();
+  const { open, close } = hours(shop), n = now(shop);
   const nowAbs = dayIndex(n.date) * 1440 + n.min;
   const barbers = shop.barbers.filter(b => b.active && (!barberId || b.id === barberId));
   const out = [];
@@ -97,23 +97,26 @@ const isClosed = (shopId, date) => !!db.closes[closeKey(shopId, date)]?.locked;
 async function makeShop(o) {
   const id = uid();
   return {
-    id, name: o.name, gov: o.gov, city: o.city, address: o.address || '', phone: o.phone || '',
+    id, country: o.country || DEFAULT_COUNTRY, name: o.name, gov: o.gov, city: o.city, address: o.address || '', phone: o.phone || '',
     open: o.open || '10:00', close: o.close || '00:00', step: 15, offDays: o.offDays || [], demo: !!o.demo,
     pin: await hashPin(o.pin, id),
-    services: (o.services || [['قص شعر', 30, 80], ['حلاقة دقن', 20, 50], ['قص + دقن', 45, 120], ['تنظيف بشرة', 30, 100], ['حمام كريم', 30, 90]])
+    services: (o.services || [['Haircut', 30, 80], ['Beard trim', 20, 50], ['Haircut + beard', 45, 120], ['Facial', 30, 100], ['Hair mask', 30, 90]].map(([n, d, p]) => [t(n), d, p]))
       .map(([name, dur, price]) => ({ id: uid(), name, dur, price })),
-    barbers: (o.barbers || ['كريم', 'محمود', 'يوسف']).map(name => ({ id: uid(), name, commission: 40, active: true }))
+    barbers: (o.barbers || ['Karim', 'Mahmoud', 'Youssef'].map(n => t(n))).map(name => ({ id: uid(), name, commission: 40, active: true }))
   };
 }
 async function seed() {
   db = { v: 1, shops: [], bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: [], favs: [] };
+  const ar = k => LANGS.ar.dict[k];
   const demo = [
     ['صالون الأسطى', 'القاهرة', 'مدينة نصر', 1], ['باربر لاونج', 'الجيزة', 'المهندسين', 1.5],
     ['صالون البحر', 'الإسكندرية', 'سموحة', 1.1], ['قصّة وذوق', 'الدقهلية', 'المنصورة', .8],
     ['صالون الواحة', 'مطروح', 'مرسى مطروح', .9], ['ملوك المقص', 'أسيوط', 'أسيوط', .7]
   ];
   for (const [name, gov, city, k] of demo) {
-    const s = await makeShop({ name, gov, city, pin: '1234', demo: true, address: 'عنوان تجريبي' });
+    const s = await makeShop({ name, gov, city, pin: '1234', demo: true, address: ar('Demo address') });
+    s.services.forEach(x => x.name = ar(x.name) || x.name);
+    s.barbers.forEach(x => x.name = ar(x.name) || x.name);
     s.services.forEach(x => x.price = Math.round(x.price * k / 5) * 5);
     db.shops.push(s);
     db.products.push({ id: uid(), shopId: s.id, name: 'واكس شعر', price: 120, cost: 70, qty: 12 },
@@ -125,6 +128,7 @@ async function seed() {
 async function load() {
   try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
   if (!validDb(db)) await seed();
+  db.shops.forEach(s => s.country ||= DEFAULT_COUNTRY); // بيانات النسخة القديمة
 }
 function validDb(d) {
   return !!d && d.v === 1 && ['shops', 'bookings', 'moves', 'sales', 'products', 'reviews', 'mine', 'favs'].every(k => Array.isArray(d[k])) && typeof d.closes === 'object';
