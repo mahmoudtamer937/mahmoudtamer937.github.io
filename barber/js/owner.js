@@ -1,13 +1,13 @@
 /* لوحة صاحب المحل */
 const METHODS = { cash: 'Cash', instapay: 'InstaPay', wallet: 'Mobile wallet', card: 'Card' };
-const MOVES = { expense: 'Expense', advance: 'Barber advance', payout: 'Barber payout' };
-const TABS = { today: 'Today', close: 'Daily close', barbers: 'Barber accounts', money: 'Expenses', stock: 'Stock', clients: 'Clients', reports: 'Reports', settings: 'Settings' };
+const MOVES = { expense: 'Expense', advance: '{Staff} advance', payout: '{Staff} payout' };
+const TABS = { today: 'Today', close: 'Daily close', barbers: 'Accounts', money: 'Expenses', stock: 'Stock', clients: 'Clients', reports: 'Reports', settings: 'Settings' };
 let ov = { date: '', from: '', to: '' };
 const me = () => shopById(sessionStorage.getItem('miaadak.owner'));
 const cash = n => money(n, me());
 const stat = (label, value, cls = '') => `<div class="stat"><b class="${cls}">${value}</b><span>${label}</span></div>`;
 const table = (head, rows) => rows.length ? `<div class="scroll"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>` : `<p class="mut">${t('No data yet.')}</p>`;
-const methodOptions = () => countryOf(me()).methods.map(k => opt(k, t(METHODS[k] || k))).join('');
+const methodOptions = sel => countryOf(me()).methods.map(k => opt(k, t(METHODS[k] || k), sel)).join('');
 const barberOptions = (s, sel) => s.barbers.filter(b => b.active).map(b => opt(b.id, dn(s, b.name), sel)).join('');
 const num = v => { const n = Number(digits(v)); return Number.isFinite(n) && n >= 0 ? n : NaN; };
 const field = (label, attrs) => `<label>${t(label)}<input ${attrs}></label>`;
@@ -21,6 +21,7 @@ function authPage() {
   <div class="card"><h2>${t('Register your shop for free')}</h2><form data-form="register">
    ${field('Shop name', 'name="name" required maxlength="50"')}
    ${countries.length > 1 ? `<label>${t('Country')}<select name="country" data-on="regCountry">${countries.map(c => opt(c, place(COUNTRIES[c].name), DEFAULT_COUNTRY)).join('')}</select></label>` : ''}
+   ${liveTypes().length > 1 ? `<label>${t('Business type')}<select name="type">${liveTypes().map(k => opt(k, t(TYPES[k].label))).join('')}</select></label>` : ''}
    <label>${t('Region')}<select name="gov" data-on="regGov">${options(Object.keys(regions), gov)}</select></label>
    <label>${t('City / district')}<select name="city">${options(regions[gov])}</select></label>
    ${field('Address', 'name="address" maxlength="100"')}
@@ -38,10 +39,11 @@ FORM.register = async f => {
   const name = el.name.value.trim(), phone = normPhone(el.phone.value, country), pin = digits(el.pin.value);
   if (!name || !COUNTRIES[country].phone.test(phone)) return toast(t('Enter a shop name and a valid mobile number'));
   if (!/^\d{4,}$/.test(pin)) return toast(t('PIN must be at least 4 digits'));
-  const s = await makeShop({ name, phone, pin, country, gov: el.gov.value, city: el.city.value, address: el.address.value.trim(), barbers: [t('Me')] });
+  const type = el.type?.value || liveTypes()[0];
+  const s = await makeShop({ name, phone, pin, country, type, gov: el.gov.value, city: el.city.value, address: el.address.value.trim(), barbers: [t('Me')] });
   db.shops.push(s); save();
   sessionStorage.setItem('miaadak.owner', s.id); ov = { date: '', from: '', to: '' };
-  history.replaceState(null, '', '#/owner/settings'); render(); scrollTo(0, 0); toast(t('Shop created. Check your prices and barbers'));
+  history.replaceState(null, '', '#/owner/settings'); render(); scrollTo(0, 0); toast(t('Shop created. Check your prices and team'));
 };
 ACT.logout = () => { sessionStorage.removeItem('miaadak.owner'); render(); };
 function ownerChange(k, v) { if (k in ov) { ov[k] = v; render(true); } }
@@ -52,7 +54,7 @@ function ownerPage(tab) {
   const today = bizToday(s);
   ov.date ||= today; ov.to ||= today; ov.from ||= today.slice(0, 8) + '01';
   return `<div class="row between"><h1>${esc(dn(s, s.name))}</h1><button class="btn line sm" data-act="logout">${t('Sign out')}</button></div>
-   <nav class="tabs">${Object.entries(TABS).map(([k, v]) => `<a href="#/owner/${k}" class="${k === tab ? 'on' : ''}">${t(v)}</a>`).join('')}</nav>` + PAGES[tab](s, today);
+   <nav class="tabs">${Object.entries(TABS).map(([k, v]) => `<a href="#/owner/${k}" class="${k === tab ? 'on' : ''}">${k === 'barbers' ? t(typeOf(s).accounts) : t(v)}</a>`).join('')}</nav>` + PAGES[tab](s, today);
 }
 const datePick = (k, label) => field(label, `type="date" data-on="${k}" value="${ov[k]}"`);
 const range = () => `<div class="filters">${datePick('from', 'From')}${datePick('to', 'To')}</div>`;
@@ -69,6 +71,7 @@ const PAGES = {
       const missed = db.bookings.filter(x => x.shopId === s.id && x.phone && x.phone === b.phone && x.status === 'noshow').length;
       const reminder = t('Hi {name}, a reminder of your booking on {day} at {time} at {shop}', { name: b.name, day: dayName(b.date), time: time12(b.start), shop: dn(s, s.name) });
       return `<div class="card"><div class="row between"><b>${time12(b.start)} · ${esc(b.name)}</b>${tag(b.status)}</div>
+      ${b.prepay ? `<p class="bad-t">${t('Client says they sent {amount} by {method}, reference {ref}. Check your app before confirming.', { amount: cash(b.prepay.amount), method: t(METHODS[b.prepay.method]), ref: esc(b.prepay.ref) })}</p>` : ''}
       <div class="mut">${esc(barberName(s, b.barberId))} · ${serviceNames(s, b)} · ${cash(b.pay ? net(b) : b.total)}${b.pay ? ' · ' + t(METHODS[b.pay.method] || '') : ''}${missed ? ` · <span class="bad-t">${t('Missed {n} times before', { n: missed })}</span>` : ''}</div>
       ${open ? `<div class="row">${b.status === 'booked' ? `<button class="btn line sm" data-act="status" data-v="arrived" data-id="${esc(b.id)}">${t('Arrived')}</button>` : ''}
        <button class="btn sm" data-act="pay" data-id="${esc(b.id)}">${t('Check out')}</button>
@@ -98,19 +101,19 @@ const PAGES = {
   },
   barbers(s) {
     const rows = barberStatement(s, ov.from, ov.to);
-    return `${range()}<div class="card">${table(['Barber', 'Clients served', 'Revenue', 'Rate %', 'Commission', 'Tips', 'Advances', 'Paid out', 'Still owed'].map(k => t(k)),
+    return `${range()}<div class="card">${table([typeOf(s).staffTitle, 'Clients served', 'Revenue', 'Rate %', 'Commission', 'Tips', 'Advances', 'Paid out', 'Still owed'].map(k => t(k)),
       rows.map(r => [esc(dn(s, r.barber.name)), r.clients, cash(r.revenue), r.barber.commission + '%', cash(r.commission), cash(r.tips), cash(r.advances), cash(r.payouts), `<b><bdi class="${r.due < 0 ? 'bad-t' : ''}">${cash(r.due)}</bdi></b>`]))}
-      <p class="mut">${t('Still owed = commission + tips − advances − payouts, for the selected period. A negative number means the barber has taken more than earned.')}</p>
+      <p class="mut">${ts(s, 'Still owed = commission + tips − advances − payouts, for the selected period. A negative number means the {staff} has taken more than earned.')}</p>
       <div class="row"><button class="btn sm" data-act="print">${t('Print')}</button><button class="btn line sm" data-act="csv">${t('Export to Excel (CSV)')}</button></div></div>`;
   },
   money(s, today) {
     const l = ledger(s.id, ov.from, ov.to);
     return `<div class="card"><h3>${t('Record a drawer movement ({day})', { day: today })}</h3><form data-form="move">
-      <label>${t('Type')}<select name="type">${Object.entries(MOVES).map(([k, v]) => opt(k, t(v))).join('')}</select></label>
-      <label>${t('Barber (for advances and payouts)')}<select name="barber">${barberOptions(s)}</select></label>
+      <label>${t('Type')}<select name="type">${Object.entries(MOVES).map(([k, v]) => opt(k, ts(s, v))).join('')}</select></label>
+      <label>${ts(s, '{Staff} (for advances and payouts)')}<select name="barber">${barberOptions(s)}</select></label>
       ${field('Amount', 'name="amount" inputmode="decimal" required')}${field('Details', `name="note" maxlength="80" placeholder="${t('Electricity, blades...')}"`)}
       <button class="btn">${t('Record')}</button></form></div>${range()}
-      <div class="card">${table(['Day', 'Type', 'Details', 'Amount'].map(k => t(k)), l.moves.slice().reverse().map(m => [m.date, t(MOVES[m.type]), esc([m.type === 'expense' ? '' : barberName(s, m.barberId), m.note].filter(Boolean).join(' · ')), cash(m.amount)]))}</div>`;
+      <div class="card">${table(['Day', 'Type', 'Details', 'Amount'].map(k => t(k)), l.moves.slice().reverse().map(m => [m.date, ts(s, MOVES[m.type]), esc([m.type === 'expense' ? '' : barberName(s, m.barberId), m.note].filter(Boolean).join(' · ')), cash(m.amount)]))}</div>`;
   },
   stock(s) {
     const list = db.products.filter(p => p.shopId === s.id);
@@ -143,14 +146,17 @@ const PAGES = {
     <div class="card"><h3>${t('Most requested services')}</h3>${table([t('Service'), t('Times')], Object.entries(svc).sort((a, b) => b[1] - a[1]).map(([k, v]) => [esc(dn(s, k)), v]))}</div>`;
   },
   settings(s) {
+    const transfers = countryOf(s).methods.filter(m => m === 'instapay' || m === 'wallet');
+    const payCard = transfers.length ? `<div class="card"><h3>${t('Receive transfers when clients book')}</h3><p class="mut">${t('Leave empty to take payment at the shop only. Transfers are not checked automatically.')}</p><form data-form="payto">${transfers.map(m => field(METHODS[m], `name="${m}" dir="ltr" maxlength="60" value="${esc(s.pay[m])}"`)).join('')}<button class="btn">${t('Save')}</button></form></div>` : '';
     const days = Array.from({ length: 7 }, (_, i) => dateFmt(addDays('2026-01-04', i), { weekday: 'long' })); // 2026-01-04 يوم أحد
     return `<div class="card"><h3>${t('Your booking link')}</h3><p class="mut">${t('Put it in your Instagram and Facebook bio and your WhatsApp status.')}</p><button class="btn" data-act="share" data-id="${esc(s.id)}">${t('Copy / share link')}</button></div>
+    ${payCard}
     <div class="card"><h3>${t('Opening hours')}</h3><form data-form="hours"><div class="filters">${field('Opens', `type="time" name="open" value="${esc(s.open)}" required`)}${field('Closes', `type="time" name="close" value="${esc(s.close)}" required`)}</div>
       <p>${t('Days off')}</p><div class="row">${days.map((d, i) => `<label><input type="checkbox" name="off" value="${i}" style="width:auto" ${s.offDays.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div><button class="btn">${t('Save')}</button></form></div>
     <div class="card"><h3>${t('Services and prices')}</h3>${table([t('Service'), t('Minutes'), t('Price'), ''], s.services.map(x => [esc(dn(s, x.name)), x.dur, cash(x.price), `<button class="btn line sm" data-act="del-svc" data-id="${esc(x.id)}">${t('Delete')}</button>`]))}
       <form data-form="service"><div class="filters"><input name="name" placeholder="${t('Service name (an existing one is updated)')}" required maxlength="40"><input name="dur" inputmode="numeric" placeholder="${t('Duration in minutes')}" required><input name="price" inputmode="decimal" placeholder="${t('Price')}" required></div><p><button class="btn">${t('Save service')}</button></p></form></div>
-    <div class="card"><h3>${t('Barbers')}</h3>${table([t('Name'), t('Rate %'), t('Status'), ''], s.barbers.map(b => [esc(dn(s, b.name)), b.commission + '%', t(b.active ? 'Active' : 'Paused'), `<button class="btn line sm" data-act="toggle-barber" data-id="${esc(b.id)}">${t(b.active ? 'Pause' : 'Activate')}</button>`]))}
-      <form data-form="barber"><div class="filters"><input name="name" placeholder="${t('Barber name (an existing one gets the new rate)')}" required maxlength="30"><input name="commission" inputmode="numeric" placeholder="${t('Commission %')}" required></div><p><button class="btn">${t('Save barber')}</button></p></form></div>
+    <div class="card"><h3>${t(typeOf(s).staffMany)}</h3>${table([t('Name'), t('Rate %'), t('Status'), ''], s.barbers.map(b => [esc(dn(s, b.name)), b.commission + '%', t(b.active ? 'Active' : 'Paused'), `<button class="btn line sm" data-act="toggle-barber" data-id="${esc(b.id)}">${t(b.active ? 'Pause' : 'Activate')}</button>`]))}
+      <form data-form="barber"><div class="filters"><input name="name" placeholder="${ts(s, '{Staff} name (an existing one gets the new rate)')}" required maxlength="30"><input name="commission" inputmode="numeric" placeholder="${t('Commission %')}" required></div><p><button class="btn">${t('Save')}</button></p></form></div>
     <div class="card"><h3>${t('Backup')}</h3><p class="mut">${t("Includes all site data on this device. Keep it somewhere safe, it contains clients' numbers.")}</p><div class="row"><button class="btn sm" data-act="backup">${t('Download backup')}</button><label>${t('Restore')}<input type="file" accept=".json" data-on="restore"></label></div></div>`;
   }
 };
@@ -167,7 +173,7 @@ ACT.status = el => {
 };
 ACT.pay = el => {
   const b = mineBooking(el.dataset.id);
-  modal(`<h3>${t('Bill for {name}: {total}', { name: esc(b.name), total: cash(b.total) })}</h3><form data-form="pay" data-id="${esc(b.id)}"><label>${t('Payment method')}<select name="method">${methodOptions()}</select></label>
+  modal(`<h3>${t('Bill for {name}: {total}', { name: esc(b.name), total: cash(b.total) })}</h3><form data-form="pay" data-id="${esc(b.id)}"><label>${t('Payment method')}<select name="method">${methodOptions(b.prepay?.method)}</select></label>
    ${field('Discount', 'name="discount" inputmode="decimal" value="0"')}${field('Tip', 'name="tip" inputmode="decimal" value="0"')}<button class="btn acc">${t('Paid')}</button></form>`);
 };
 FORM.pay = f => {
@@ -182,16 +188,16 @@ FORM.pay = f => {
 ACT.walkin = () => {
   const s = me();
   modal(`<h3>${t('Walk-in client')}</h3><form data-form="walkin">${field('Name', `name="name" placeholder="${t('Optional')}" maxlength="40"`)}${field('Mobile', `name="phone" inputmode="tel" placeholder="${t('Optional')}" dir="ltr"`)}
-   <label>${t('Barber')}<select name="barber">${barberOptions(s)}</select></label>${s.services.map(x => `<label class="check"><span><input type="checkbox" name="svc" value="${esc(x.id)}">${esc(dn(s, x.name))}</span><b>${cash(x.price)}</b></label>`).join('')}<button class="btn acc">${t('Add now')}</button></form>`);
+   <label>${ts(s, '{Staff}')}<select name="barber">${barberOptions(s)}</select></label>${s.services.map(x => `<label class="check"><span><input type="checkbox" name="svc" value="${esc(x.id)}">${esc(dn(s, x.name))}</span><b>${cash(x.price)}</b></label>`).join('')}<button class="btn acc">${t('Add now')}</button></form>`);
 };
 FORM.walkin = f => {
   const s = me(), ids = [...f.querySelectorAll('[name=svc]:checked')].map(x => x.value), sv = s.services.filter(x => ids.includes(x.id));
   const barber = f.elements.barber.value;
-  if (!sv.length || !barber) return toast(t('Pick a service and a barber'));
+  if (!sv.length || !barber) return toast(ts(s, 'Pick a service and a {staff}'));
   const phone = normPhone(f.elements.phone.value, s.country);
   if (phone && !countryOf(s).phone.test(phone)) return toast(t('That mobile number is not valid'));
   const date = bizToday(s), n = now(s), start = n.min + (n.date > date ? 1440 : 0), dur = sum(sv, x => x.dur);
-  if (!barberFree(s.id, barber, date, start, dur) && !confirm(t('This barber has a booking at this time. Add anyway?'))) return;
+  if (!barberFree(s.id, barber, date, start, dur) && !confirm(ts(s, 'This {staff} has a booking at this time. Add anyway?'))) return;
   db.bookings.push({ id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: barber, date, start, dur, services: sv.map(x => ({ ...x })), total: sum(sv, x => x.price), name: f.elements.name.value.trim() || t('Guest'), phone, status: 'arrived', source: 'walkin' });
   ov.date = date; done('Added');
 };
@@ -210,7 +216,7 @@ ACT.reopen = () => {
 FORM.move = f => {
   const s = me(), date = bizToday(s), amount = num(f.elements.amount.value), type = f.elements.type.value, barber = f.elements.barber.value;
   if (!(amount > 0)) return toast(t('Enter the amount'));
-  if (type !== 'expense' && !barber) return toast(t('Pick the barber'));
+  if (type !== 'expense' && !barber) return toast(ts(s, 'Pick the {staff}'));
   if (locked(s, date)) return;
   db.moves.push({ id: uid(), shopId: s.id, date, type, amount, barberId: type === 'expense' ? '' : barber, note: f.elements.note.value.trim() });
   done('Recorded');
@@ -243,6 +249,9 @@ FORM.product = f => {
   if (p) Object.assign(p, { price, cost, qty: p.qty + qty }); else db.products.push({ id: uid(), shopId: s.id, name, price, cost, qty });
   done('Saved');
 };
+FORM.payto = f => {
+  const s = me(); ['instapay', 'wallet'].forEach(m => { if (f.elements[m]) s.pay[m] = f.elements[m].value.trim(); }); done('Saved');
+};
 FORM.hours = f => {
   const offDays = [...f.querySelectorAll('[name=off]:checked')].map(x => +x.value);
   if (offDays.length === 7) return toast(t('You need at least one working day'));
@@ -267,7 +276,7 @@ ACT['toggle-barber'] = el => { const b = me().barbers.find(x => x.id === el.data
 ACT.print = () => print();
 ACT.csv = () => {
   const s = me(), cell = v => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
-  const rows = [['Barber', 'Clients served', 'Revenue', 'Commission', 'Tips', 'Advances', 'Paid out', 'Still owed'].map(k => t(k)),
+  const rows = [[typeOf(s).staffTitle, 'Clients served', 'Revenue', 'Commission', 'Tips', 'Advances', 'Paid out', 'Still owed'].map(k => t(k)),
     ...barberStatement(s, ov.from, ov.to).map(r => [dn(s, r.barber.name), r.clients, r.revenue, r.commission, r.tips, r.advances, r.payouts, r.due])];
   download(`barbers-${ov.from}-${ov.to}.csv`, '\ufeff' + rows.map(r => r.map(v => typeof v === 'number' ? v : cell(v)).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
 };
@@ -278,6 +287,6 @@ document.addEventListener('change', async e => {
     const d = JSON.parse(await e.target.files[0].text());
     if (!validDb(d)) throw new Error('bad');
     if (!confirm(t('All current data will be replaced. Are you sure?'))) return;
-    db = d; db.shops.forEach(s => s.country ||= DEFAULT_COUNTRY); save(); sessionStorage.removeItem('miaadak.owner'); render(); toast(t('Restored'));
+    db = d; upgrade(db); save(); sessionStorage.removeItem('miaadak.owner'); render(); toast(t('Restored'));
   } catch (err) { toast(t('That file is not valid')); }
 });

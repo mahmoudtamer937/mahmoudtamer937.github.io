@@ -16,6 +16,8 @@ create table shops (
   owner_id uuid not null default auth.uid() references auth.users(id),
   name text not null check (char_length(name) between 1 and 50),
   country char(2) not null default 'EG' references countries,
+  type text not null default 'barber' check (type in ('barber','salon','carwash')),
+  instapay text not null default '', wallet text not null default '',
   gov text not null, city text not null, address text not null default '', phone text not null,
   tz text not null default 'Africa/Cairo',
   opens time not null default '10:00', closes time not null default '00:00',
@@ -48,6 +50,7 @@ create table bookings (
   services jsonb not null, total numeric(10,2) not null,
   status text not null default 'booked' check (status in ('booked','arrived','done','cancelled','noshow')),
   manage_token uuid not null default gen_random_uuid(),
+  prepay_method text check (prepay_method in ('instapay','wallet')), prepay_ref text check (char_length(prepay_ref) <= 40),
   pay_method text, discount numeric(10,2) not null default 0, tip numeric(10,2) not null default 0,
   commission numeric, paid_on date,
   created_at timestamptz not null default now(),
@@ -127,7 +130,8 @@ $$ select barber_id, during from bookings
    where shop_id = p_shop and status in ('booked','arrived','done') and during && tstzrange(p_from, p_to) $$;
 
 -- السعر والمدة بيتحسبوا هنا، مش من المتصفح
-create or replace function create_booking(p_shop uuid, p_barber uuid, p_start timestamptz, p_services uuid[], p_name text, p_phone text)
+create or replace function create_booking(p_shop uuid, p_barber uuid, p_start timestamptz, p_services uuid[], p_name text, p_phone text,
+  p_prepay_method text default null, p_prepay_ref text default null)
 returns table (booking_id uuid, token uuid)
 language plpgsql security definer set search_path = public as $$
 declare v_min int; v_total numeric; v_list jsonb; v_count int; s shops; v_local timestamp; v_open timestamp; v_close timestamp;
@@ -152,8 +156,8 @@ begin
   perform pg_advisory_xact_lock(hashtext(p_shop::text || p_phone));
   if (select count(*) from bookings where shop_id = p_shop and client_phone = p_phone and status = 'booked' and lower(during) > now()) >= 3
     then raise exception 'too_many_bookings'; end if;
-  return query insert into bookings (shop_id, barber_id, client_name, client_phone, during, services, total)
-    values (p_shop, p_barber, trim(p_name), p_phone, tstzrange(p_start, p_start + make_interval(mins => v_min)), v_list, v_total)
+  return query insert into bookings (shop_id, barber_id, client_name, client_phone, during, services, total, prepay_method, prepay_ref)
+    values (p_shop, p_barber, trim(p_name), p_phone, tstzrange(p_start, p_start + make_interval(mins => v_min)), v_list, v_total, p_prepay_method, p_prepay_ref)
     returning id, manage_token;
 end $$;
 

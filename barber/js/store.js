@@ -97,12 +97,12 @@ const isClosed = (shopId, date) => !!db.closes[closeKey(shopId, date)]?.locked;
 async function makeShop(o) {
   const id = uid();
   return {
-    id, country: o.country || DEFAULT_COUNTRY, name: o.name, gov: o.gov, city: o.city, address: o.address || '', phone: o.phone || '',
+    id, type: o.type || 'barber', pay: { instapay: '', wallet: '' }, country: o.country || DEFAULT_COUNTRY, name: o.name, gov: o.gov, city: o.city, address: o.address || '', phone: o.phone || '',
     open: o.open || '10:00', close: o.close || '00:00', step: 15, offDays: o.offDays || [], demo: !!o.demo,
     pin: await hashPin(o.pin, id),
-    services: (o.services || [['Haircut', 30, 80], ['Beard trim', 20, 50], ['Haircut + beard', 45, 120], ['Facial', 30, 100], ['Hair mask', 30, 90]].map(([n, d, p]) => [t(n), d, p]))
+    services: (o.services || TYPES[o.type || 'barber'].services.map(([n, d, p]) => [t(n), d, p]))
       .map(([name, dur, price]) => ({ id: uid(), name, dur, price })),
-    barbers: (o.barbers || ['Karim', 'Mahmoud', 'Youssef'].map(n => t(n))).map(name => ({ id: uid(), name, commission: 40, active: true }))
+    barbers: (o.barbers || TYPES[o.type || 'barber'].team.map(n => t(n))).map(name => ({ id: uid(), name, commission: 40, active: true }))
   };
 }
 async function seed() {
@@ -128,8 +128,10 @@ async function seed() {
 async function load() {
   try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
   if (!validDb(db)) await seed();
-  db.shops.forEach(s => s.country ||= DEFAULT_COUNTRY); // بيانات النسخة القديمة
+  upgrade(db);
 }
+/* بيانات النسخ القديمة */
+const upgrade = d => d.shops.forEach(s => { s.country ||= DEFAULT_COUNTRY; s.type ||= 'barber'; s.pay ||= { instapay: '', wallet: '' }; });
 function validDb(d) {
   return !!d && d.v === 1 && ['shops', 'bookings', 'moves', 'sales', 'products', 'reviews', 'mine', 'favs'].every(k => Array.isArray(d[k])) && typeof d.closes === 'object';
 }

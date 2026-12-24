@@ -37,7 +37,7 @@ const closeModal = () => { const m = $('#modal'); document.body.appendChild($('#
 
 /* كل زر data-act وكل فورم data-form */
 const ACT = {}, FORM = {};
-let view = { q: '', country: '', gov: '', city: '', sort: 'rating' }, wiz = null;
+let view = { q: '', type: '', country: '', gov: '', city: '', sort: 'rating' }, wiz = null;
 
 const rating = id => { const r = db.reviews.filter(x => x.shopId === id); return r.length ? { avg: sum(r, x => x.stars) / r.length, n: r.length } : { avg: 0, n: 0 }; };
 const minPrice = s => s.services.length ? Math.min(...s.services.map(x => x.price)) : 0;
@@ -48,7 +48,7 @@ const viewRegions = () => countryOf({ country: view.country }).regions;
 function shopCards() {
   const q = view.q.trim().toLowerCase();
   const text = s => [s.name, dn(s, s.name), s.city, place(s.city), s.gov, place(s.gov), s.address].join(' ').toLowerCase();
-  const list = db.shops.filter(s => (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
+  const list = db.shops.filter(s => typeOf(s).live && (!view.type || s.type === view.type) && (!view.country || s.country === view.country) && (!view.gov || s.gov === view.gov) && (!view.city || s.city === view.city) && (!q || text(s).includes(q)));
   const fav = s => db.favs.includes(s.id) ? 1 : 0;
   list.sort((a, b) => fav(b) - fav(a) || (view.sort === 'price' ? minPrice(a) - minPrice(b) : rating(b.id).avg - rating(a.id).avg));
   if (!list.length) return `<div class="card">${t('No shops here yet.')} <a href="#/owner">${t('Register the first shop in your area')}</a></div>`;
@@ -60,11 +60,12 @@ function shopCards() {
     <a class="btn acc" href="#/shop/${esc(s.id)}">${t('Book')}</a></article>`).join('')}</div>`;
 }
 function home() {
-  const countries = Object.keys(COUNTRIES);
-  return `<section class="hero"><h1>${t('Book your barber and skip the queue')}</h1>
+  const countries = Object.keys(COUNTRIES), types = liveTypes();
+  return `<section class="hero"><h1>${t(types.length === 1 ? TYPES[types[0]].hero : 'Book your appointment and skip the queue')}</h1>
   <p>${t('No sign-up, no password. Pick a shop, a service and a time.')}</p>
   <div class="filters">
    <input type="search" data-on="q" placeholder="${t('Shop name or area')}" value="${esc(view.q)}" aria-label="${t('Search')}">
+   ${types.length > 1 ? `<select data-on="type" aria-label="${t('Business type')}">${opt('', t('All businesses'), view.type)}${types.map(k => opt(k, t(TYPES[k].label), view.type)).join('')}</select>` : ''}
    ${countries.length > 1 ? `<select data-on="country" aria-label="${t('Country')}">${opt('', t('All countries'), view.country)}${countries.map(c => opt(c, place(COUNTRIES[c].name), view.country)).join('')}</select>` : ''}
    <select data-on="gov" aria-label="${t('Region')}">${options(Object.keys(viewRegions()), view.gov, t('All regions'))}</select>
    <select data-on="city" aria-label="${t('City')}">${options(viewRegions()[view.gov] || [], view.city, t('All cities'))}</select>
@@ -78,6 +79,15 @@ ACT.fav = el => {
 };
 
 /* ---------- صفحة المحل والحجز ---------- */
+const TRANSFER = { instapay: 'InstaPay', wallet: 'Mobile wallet' };
+const payWays = s => countryOf(s).methods.filter(m => TRANSFER[m] && s.pay?.[m]);
+function payChoice(s, total) {
+  const ways = payWays(s);
+  if (!ways.includes(wiz.pay)) wiz.pay = '';
+  const radio = (v, label) => `<label class="check"><span><input type="radio" name="pay" data-on="wpay" value="${v}" ${wiz.pay === v ? 'checked' : ''}>${label}</span></label>`;
+  return `<p><b>${t('Payment')}</b></p>${radio('', t('Pay at the shop'))}${ways.map(m => radio(m, t('Transfer now by {method}', { method: t(TRANSFER[m]) }))).join('')}
+   ${wiz.pay ? `<div class="card"><p>${t('Send {amount} to:', { amount: money(total, s) })} <b dir="ltr">${esc(s.pay[wiz.pay])}</b></p><label>${t('Transfer reference or sender number')}<input name="ref" data-on="wref" maxlength="40" value="${esc(wiz.ref)}"></label><p class="mut">${t('The shop checks the transfer and confirms it when you arrive.')}</p></div>` : ''}`;
+}
 function wizTotals(shop) {
   const sv = shop.services.filter(s => wiz.services.includes(s.id));
   return { sv, dur: sum(sv, s => s.dur), total: sum(sv, s => s.price) };
@@ -102,13 +112,14 @@ function shopPage(id) {
    <button class="btn line sm" data-act="share" data-id="${esc(id)}">${t('Share')}</button></div></div>
   ${wiz.moveId ? `<div class="card">${t('You are moving your booking: pick a new day and time, then confirm.')}</div>` : ''}
   <div class="card"><h2>${t('1. Services')}</h2>${s.services.map(x => `<label class="check"><span><input type="checkbox" data-on="svc" value="${esc(x.id)}" ${wiz.services.includes(x.id) ? 'checked' : ''} ${wiz.moveId ? 'disabled' : ''}>${esc(dn(s, x.name))} <span class="mut">${t('{n} min', { n: x.dur })}</span></span><b>${money(x.price, s)}</b></label>`).join('')}</div>
-  <div class="card"><h2>${t('2. Barber')}</h2><select data-on="barber" aria-label="${t('Barber')}">${opt('', t('Any free barber'), wiz.barberId)}${s.barbers.filter(b => b.active).map(b => opt(b.id, dn(s, b.name), wiz.barberId)).join('')}</select></div>
+  <div class="card"><h2>${ts(s, '2. {Staff}')}</h2><select data-on="barber" aria-label="${ts(s, '{Staff}')}">${opt('', ts(s, 'Any free {staff}'), wiz.barberId)}${s.barbers.filter(b => b.active).map(b => opt(b.id, dn(s, b.name), wiz.barberId)).join('')}</select></div>
   <div class="card"><h2>${t('3. Time')}</h2><div class="days">${days.map(d => `<button data-act="day" data-d="${d}" class="${d === wiz.date ? 'on' : ''}" ${s.offDays.includes(weekday(d)) ? 'disabled' : ''}>${dayName(d)}</button>`).join('')}</div>
    ${!tot.dur ? `<p class="mut">${t('Pick a service first.')}</p>` : !free.length ? `<p class="mut">${t('No free times on this day, try another one.')}</p>` :
     `<div class="slots">${free.map(x => `<button data-act="slot" data-t="${x.start}" class="${x.start === wiz.start ? 'on' : ''}">${time12(x.start)}${x.start >= 1440 ? ' 🌙' : ''}</button>`).join('')}</div>`}</div>
-  <div class="card"><h2>${t('4. Confirm')}</h2><p><b>${t('Services: {n} · {min} min · {total}', { n: tot.sv.length, min: tot.dur, total: money(tot.total, s) })}</b> <span class="mut">${t('Pay at the shop')}</span></p>
+  <div class="card"><h2>${t('4. Confirm')}</h2><p><b>${t('Services: {n} · {min} min · {total}', { n: tot.sv.length, min: tot.dur, total: money(tot.total, s) })}</b> </p>
    <form data-form="book"><label>${t('Your name')}<input name="name" data-on="wname" required maxlength="40" value="${esc(wiz.name ?? last?.name)}" autocomplete="name"></label>
    <label>${t('Mobile number')}<input name="phone" data-on="wphone" required inputmode="tel" dir="ltr" value="${esc(wiz.phone ?? last?.phone)}" autocomplete="tel"></label>
+   ${payChoice(s, tot.total)}
    <button class="btn acc" ${wiz.start === null ? 'disabled' : ''}>${t('Confirm booking')}</button></form></div>
   ${reviews.length ? `<div class="card"><h2>${t('Reviews')}</h2>${reviews.map(r => `<p><b>${esc(dn(s, r.name))}</b> ${'★'.repeat(r.stars)}<br>${esc(dn(s, r.text))}</p>`).join('')}</div>` : ''}`;
 }
@@ -130,9 +141,12 @@ FORM.book = f => {
   if (!wiz.moveId && db.bookings.filter(b => b.shopId === s.id && b.phone === phone && b.status === 'booked' && b.date >= today).length >= 3)
     return toast(t('You already have 3 open bookings with this number'));
   let b = db.bookings.find(x => x.id === wiz.moveId);
-  if (b) Object.assign(b, { date: wiz.date, start: wiz.start, barberId: slot.barberId, name, phone });
+  const way = f.elements.pay.value, ref = (wiz.ref || '').trim();
+  if (way && !ref) return toast(t('Enter the transfer reference'));
+  const prepay = way && payWays(s).includes(way) ? { method: way, ref, amount: tot.total } : null;
+  if (b) Object.assign(b, { date: wiz.date, start: wiz.start, barberId: slot.barberId, name, phone, prepay: prepay || b.prepay });
   else {
-    b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked', source: 'online' };
+    b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked', source: 'online', prepay };
     db.bookings.push(b); db.mine.unshift(b.id);
   }
   save(); wiz = null; location.hash = '#/ok/' + b.id;
@@ -157,7 +171,7 @@ ACT.ics = el => {
   const x = v => String(v).replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
   download('miaadak.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//miaadak//EN', 'BEGIN:VEVENT', `UID:${b.id}@miaadak`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=${tz}:${stamp(b.start)}`, `DTEND;TZID=${tz}:${stamp(b.start + b.dur)}`,
-    `SUMMARY:${x(t('Haircut at {shop}', { shop: dn(s, s.name) }))}`, `LOCATION:${x(place(s.city) + ' ' + dn(s, s.address))}`, 'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
+    `SUMMARY:${x(t('Appointment at {shop}', { shop: dn(s, s.name) }))}`, `LOCATION:${x(place(s.city) + ' ' + dn(s, s.address))}`, 'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
 };
 function myBookings() {
   const list = db.mine.map(id => db.bookings.find(b => b.id === id)).filter(Boolean);
@@ -179,7 +193,8 @@ function rebook(b, move) {
 ACT.move = el => rebook(db.bookings.find(b => b.id === el.dataset.id), true);
 ACT.again = el => rebook(db.bookings.find(b => b.id === el.dataset.id), false);
 ACT.cancel = el => {
-  if (!confirm(t('Cancel this booking?'))) return;
+  const b = db.bookings.find(x => x.id === el.dataset.id);
+  if (!confirm(t(b.prepay ? 'You already sent money for this booking. Contact the shop for a refund. Cancel anyway?' : 'Cancel this booking?'))) return;
   db.bookings.find(b => b.id === el.dataset.id).status = 'cancelled'; save(); render();
 };
 ACT.review = el => modal(`<h3>${t('Rate your visit')}</h3><form data-form="review" data-id="${esc(el.dataset.id)}"><label>${t('Rating')}<select name="stars">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select></label><label>${t('Your review')}<textarea name="text" maxlength="200"></textarea></label><button class="btn acc">${t('Send')}</button></form>`);
@@ -196,7 +211,8 @@ ACT['close-modal'] = closeModal;
 function applyShell() {
   const root = document.documentElement;
   root.lang = lang; root.dir = LANGS[lang].dir;
-  document.title = t('Miaadak | Book your barber');
+  document.title = `${BRAND} | ${t('Book your appointment')}`;
+  document.querySelectorAll('[data-brand]').forEach(el => el.textContent = BRAND);
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   const sel = $('#lang');
   sel.setAttribute('aria-label', t('Language'));
@@ -220,12 +236,15 @@ async function start() {
     const k = e.target.dataset.on; if (!k) return;
     const v = e.target.value;
     if (k === 'q') { if (e.type === 'input') { view.q = v; $('#results').innerHTML = shopCards(); } return; } // change عند الخروج من الخانة كان بيضيّع أول ضغطة
+    if (k === 'wref') { wiz.ref = v; return; }
     if (k === 'wname') { wiz.name = v; return; }
     if (k === 'wphone') { wiz.phone = v; return; }
     if (e.type !== 'change') return;
     if (k === 'lang') { setLang(v); closeModal(); applyShell(); render(true); }
     else if (k === 'svc') { wiz.services = e.target.checked ? [...wiz.services, v] : wiz.services.filter(x => x !== v); render(true); }
     else if (k === 'barber') { wiz.barberId = v; render(true); }
+    else if (k === 'wpay') { wiz.pay = v; render(true); }
+    else if (k === 'type') { view.type = v; render(true); }
     else if (k === 'country') { view.country = v; view.gov = view.city = ''; render(true); }
     else if (k === 'gov') { view.gov = v; view.city = ''; render(true); }
     else if (k === 'city' || k === 'sort') { view[k] = v; render(true); }
