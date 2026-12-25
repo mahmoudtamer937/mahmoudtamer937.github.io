@@ -286,9 +286,11 @@ main.wrap{padding-top:14px}
 .helper-fab .ic3d{width:64px;height:64px;animation:float 3.2s ease-in-out infinite}
 @keyframes float{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -5px;rotate:2deg}}
 .tap-fx{position:fixed;width:0;height:0;pointer-events:none;z-index:50}
-.tap-fx i{position:absolute;border-radius:50%}
-.tap-fx .ring{width:44px;height:44px;left:-22px;top:-22px;border:2px solid var(--acc)}
-.tap-fx .dot{width:8px;height:8px;left:-4px;top:-4px}
+.tap-fx svg{position:absolute;width:38px;height:38px;left:-19px;top:-19px;fill:#f4a940;stroke:#08302b;stroke-width:1;stroke-linejoin:round}
+.tap-fx i{position:absolute;left:14px;height:3px;width:20px;border-radius:3px;background:linear-gradient(90deg,#f4a940,#0f7a66);transform-origin:left;opacity:0}
+.tap-fx i:nth-of-type(1){top:-11px}
+.tap-fx i:nth-of-type(2){top:-1px;width:28px}
+.tap-fx i:nth-of-type(3){top:9px;width:16px}
 @media(max-width:640px){
   .top nav .ic3d{display:block;width:30px;height:30px;filter:grayscale(.85) opacity(.65);transition:filter .2s,transform .2s}
   .top nav a[aria-current=page] .ic3d{filter:drop-shadow(0 3px 4px rgba(8,48,43,.3));transform:translateY(-2px) scale(1.1)}

@@ -2,21 +2,19 @@
 const icon3d = name => `<img class="ic3d" src="brand/3d/${name}.webp" alt="" width="64" height="64" decoding="async">`;
 {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const COLORS = ['#f4a940', '#0f7a66', '#ef6f53', '#345fc4', '#c93f68'];
+  /* علامة سرعة: برق بيلمع ووراه خطوط جري */
+  const BOLT = '<svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.2L9 22l10-12.2h-6.4z"/></svg>';
   function burst(x, y, host) {
     const box = document.createElement('div');
     box.className = 'tap-fx'; box.setAttribute('aria-hidden', 'true');
     box.style.left = x + 'px'; box.style.top = y + 'px';
+    box.innerHTML = BOLT + '<i></i><i></i><i></i>';
     host.append(box);
-    const ring = document.createElement('i'); ring.className = 'ring'; box.append(ring);
-    ring.animate([{ transform: 'scale(.2)', opacity: .9 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
-    const turn = Math.random() * Math.PI;
-    for (let i = 0; i < 7; i++) {
-      const dot = document.createElement('i'), a = turn + i * Math.PI * 2 / 7, d = 26 + Math.random() * 18;
-      dot.className = 'dot'; dot.style.background = COLORS[i % COLORS.length]; box.append(dot);
-      dot.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.15,.8,.3,1)', fill: 'forwards' });
-    }
-    setTimeout(() => box.remove(), 560);
+    box.firstChild.animate([{ transform: 'translate(12px,6px) skewX(-18deg) scale(.4)', opacity: 0 }, { transform: 'translate(0,0) skewX(-6deg) scale(1.15)', opacity: 1, offset: .25 }, { transform: 'translate(-3px,-2px) skewX(-8deg) scale(1.1)', opacity: 1, offset: .65 },
+      { transform: 'translate(-16px,-8px) skewX(-14deg) scale(.8)', opacity: 0 }], { duration: 480, easing: 'linear', fill: 'forwards' });
+    box.querySelectorAll('i').forEach((line, n) => line.animate([{ transform: 'translateX(0) scaleX(.2)', opacity: 0 }, { transform: 'translateX(12px) scaleX(1)', opacity: 1, offset: .4 }, { transform: 'translateX(34px) scaleX(.3)', opacity: 0 }],
+      { duration: 380, delay: n * 40, easing: 'ease-out', fill: 'both' }));
+    setTimeout(() => box.remove(), 500);
   }
   /* الضغطة بتتحسب لما الصباع يترفع من غير ما يسحب، عشان التمرير مايطلعش تأثير */
   let from = null;
