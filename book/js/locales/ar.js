@@ -792,5 +792,6 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Privacy policy": "سياسة الخصوصية",
  "Terms of use": "شروط الاستخدام",
  "By continuing you agree to the": "بالمتابعة إنت موافق على",
- "and the": "و"
+ "and the": "و",
+ "Show password": "إظهار كلمة السر"
 } };
