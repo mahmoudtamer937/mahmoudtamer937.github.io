@@ -36,7 +36,7 @@ if (cloudOn) (() => {
     bookings_barber_id_during_excl: 'That time was just taken, pick another', too_many_bookings: 'You already have 3 open bookings with this number',
     bad_phone: 'That mobile number is not valid', shop_closed: 'No longer available, pick another', day_closed: 'This day is closed, reopen it from Daily close first',
     'Invalid login': 'Wrong email or password', 'already registered': 'This email already has an account', 'Email not confirmed': 'Confirm your email first',
-    'at least 6': 'Password must be at least 6 characters', not_available: 'No longer available, pick another',
+    'at least 6': 'Password must be at least 6 characters', not_available: 'No longer available, pick another', deposit_required: 'A deposit is needed to confirm this booking', deposit_unavailable: 'This number missed appointments before. Please call the place to book.',
     shop_not_found: 'This place is not accepting bookings yet', not_allowed: 'You can rate after the visit is finished'
   };
 
@@ -61,25 +61,25 @@ if (cloudOn) (() => {
 
   /* ---------- تحويل الصفوف ---------- */
   const shopIn = r => ({ id: r.id, type: r.type, country: r.country, name: r.name, gov: r.gov, city: r.city, address: r.address, phone: r.phone, open: r.opens.slice(0, 5), close: r.closes.slice(0, 5),
-    step: TYPES[r.type]?.step || 15, approved: r.approved !== false, offDays: r.off_days, loyalty: r.loyalty, pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, owner: r.owner_id, lat: r.lat ?? null, lng: r.lng ?? null,
+    step: TYPES[r.type]?.step || 15, approved: r.approved !== false, offDays: r.off_days, loyalty: r.loyalty, deposit: +(r.deposit || 0), pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, owner: r.owner_id, lat: r.lat ?? null, lng: r.lng ?? null,
     barbers: (r.barbers || []).map(b => ({ id: b.id, name: b.name, commission: +b.commission, active: b.active })),
     services: (r.services || []).filter(x => x.active).map(x => ({ id: x.id, name: x.name, dur: x.minutes, price: +x.price, qty: x.qty })),
     trips: (r.trips || []).map(x => { const at = local(Date.parse(x.starts_at), countryOf(r).tz); return { id: x.id, serviceId: x.service_id, date: at.date, time: hhmm(at.min), seats: x.seats, price: +x.price }; }) });
   const extras = r => r.days ? { days: r.days, dur: r.days * 1440 } : r.trip_id ? { tripId: r.trip_id, seats: r.seats } : {};
   const bookingIn = (r, s) => ({ id: r.id, code: r.id.slice(-5).toUpperCase(), shopId: r.shop_id, barberId: r.barber_id || '', ...fromRange(r.during, s), ...extras(r), services: r.services.map((x, i) => ({ ...x, dur: x.minutes, ...(r.service_id && !i ? { id: r.service_id } : {}) })), total: +r.total,
     name: r.client_name, phone: r.client_phone, status: r.status, note: r.note, address: r.address, r24: !!r.reminded_day_at, r2: !!r.reminded_2h_at,
-    prepay: r.prepay_method ? { method: r.prepay_method, ref: r.prepay_ref, amount: +r.total } : null,
+    prepay: r.prepay_method ? { method: r.prepay_method, ref: r.prepay_ref, amount: +(r.deposit || 0) || +r.total } : null, deposit: +(r.deposit || 0), depositOk: !!r.deposit_ok,
     pay: r.paid_on ? { method: r.pay_method, discount: +r.discount, tip: +r.tip, commission: +r.commission, date: r.paid_on } : undefined });
 
   /* كل جدول: الصفوف المحلية لمحل صاحب الحساب بشكل صفوف القاعدة */
   const TABLES = {
-    shops: s => [{ id: s.id, type: s.type, country: s.country, name: s.name, gov: s.gov, city: s.city, address: s.address, phone: s.phone, opens: s.open, closes: s.close, off_days: s.offDays, loyalty: s.loyalty, instapay: s.pay.instapay, wallet: s.pay.wallet, ...(geo ? { lat: s.lat ?? null, lng: s.lng ?? null } : {}) }],
+    shops: s => [{ id: s.id, type: s.type, country: s.country, name: s.name, gov: s.gov, city: s.city, address: s.address, phone: s.phone, opens: s.open, closes: s.close, off_days: s.offDays, loyalty: s.loyalty, deposit: s.deposit || 0, instapay: s.pay.instapay, wallet: s.pay.wallet, ...(geo ? { lat: s.lat ?? null, lng: s.lng ?? null } : {}) }],
     barbers: s => s.barbers.map(b => ({ id: b.id, shop_id: s.id, name: b.name, commission: b.commission, active: b.active })),
     services: s => s.services.map(x => ({ id: x.id, shop_id: s.id, name: x.name, minutes: x.dur || 60, qty: x.qty || 1, price: x.price, active: true })),
     trips: s => s.trips.map(x => ({ id: x.id, shop_id: s.id, service_id: x.serviceId, starts_at: toUtc(x.date, toMin(x.time), countryOf(s).tz), seats: x.seats, price: x.price })),
     products: s => db.products.filter(p => p.shopId === s.id).map(p => ({ id: p.id, shop_id: s.id, name: p.name, price: p.price, cost: p.cost, qty: p.qty })),
     bookings: s => db.bookings.filter(b => b.shopId === s.id && !b.busy).map(b => ({ id: b.id, shop_id: s.id, barber_id: b.barberId || null, service_id: b.days ? b.services[0].id : null, days: b.days || null, trip_id: b.tripId || null, seats: b.seats || null, client_name: b.name, client_phone: b.phone, during: range(b, s),
-      services: b.services.map(x => ({ name: x.name, price: x.price, minutes: x.dur })), total: b.total, status: b.status, note: b.note || '', address: b.address || '',
+      services: b.services.map(x => ({ name: x.name, price: x.price, minutes: x.dur })), total: b.total, status: b.status, deposit_ok: !!b.depositOk, note: b.note || '', address: b.address || '',
       pay_method: b.pay?.method ?? null, discount: b.pay?.discount || 0, tip: b.pay?.tip || 0, commission: b.pay?.commission ?? null, paid_on: b.pay?.date ?? null, r24: !!b.r24, r2: !!b.r2 })),
     moves: s => [...db.moves.filter(m => m.shopId === s.id).map(m => ({ id: m.id, shop_id: s.id, day: m.date, type: m.type, amount: m.amount, method: 'cash', barber_id: m.barberId || null, product_id: null, qty: null, note: m.note })),
       ...db.sales.filter(x => x.shopId === s.id).map(x => ({ id: x.id, shop_id: s.id, day: x.date, type: 'sale', amount: x.amount, method: x.method, barber_id: null, product_id: x.productId, qty: x.qty, note: '' }))],
@@ -132,6 +132,7 @@ if (cloudOn) (() => {
     admin = !!session && await rpc('is_admin', {}, true).catch(() => false);
     /* حالة حجوزات العميل بتتغير عند صاحب المكان: بنسأل عنها عشان يقدر يقيّم */
     await Promise.all(mine.list.filter(b => b.token && b.status === 'booked').slice(0, 15).map(async b => { b.status = await rpc('booking_state', { p_id: b.id, p_token: b.token }).catch(() => null) || b.status; }));
+    await Promise.all(mine.list.filter(b => b.token && b.deposit && !b.depositOk && b.status === 'booked').slice(0, 15).map(async b => { b.depositOk = await rpc('booking_deposit', { p_id: b.id, p_token: b.token }).catch(() => false); }));
     persist();
     db = { v: 1, shops: shops.map(shopIn), bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: mine.list.map(b => b.id), favs: mine.favs, remind: mine.remind, sent: mine.sent };
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: r.shop_id, name: r.name || t('Client'), stars: r.stars, text: r.body }));
@@ -172,7 +173,7 @@ if (cloudOn) (() => {
   /* ---------- حجز العميل ---------- */
   let sending = false;
   async function booked(r, s, data) {
-    mine.list.unshift({ id: r.booking_id, token: r.token, code: r.booking_id.slice(-5).toUpperCase(), shopId: s.id, status: 'booked', ...data }); persist();
+    mine.list.unshift({ deposit: wiz.pay && !owned().some(o => o.id === s.id) ? depositDue(s, data.total, data.phone) : 0, id: r.booking_id, token: r.token, code: r.booking_id.slice(-5).toUpperCase(), shopId: s.id, status: 'booked', ...data }); persist();
     await pull(); busyFor = ''; wiz = null; location.hash = '#/ok/' + r.booking_id;
   }
   FORM.other = async f => {
@@ -181,6 +182,9 @@ if (cloudOn) (() => {
     const note = (wiz.note || '').trim(), way = f.elements.pay.value, ref = (wiz.ref || '').trim();
     if (!name) return toast(t('Enter your name'));
     if (!countryOf(s).phone.test(phone)) return toast(t('That mobile number is not valid'));
+    const trip0 = s.trips.find(v => v.id === wiz.pick), x0 = s.services.find(v => v.id === (daily ? wiz.pick : trip0?.serviceId));
+    const total = !x0 ? 0 : daily ? x0.price * wiz.days : trip0.price * wiz.seats;
+    if (needDeposit(s, total, phone, way)) return;
     if (way && !ref) return toast(t('Enter the transfer reference'));
     const trip = s.trips.find(v => v.id === wiz.pick), x = s.services.find(v => v.id === (daily ? wiz.pick : trip?.serviceId));
     if (!x || sending) return;
@@ -191,7 +195,7 @@ if (cloudOn) (() => {
         : await rpc('create_seats', { p_trip: trip.id, p_seats: wiz.seats, ...common }, !!session);
       await booked(r, s, daily ? { date: wiz.date, start: toMin(s.open), days: wiz.days, dur: wiz.days * 1440, services: [{ ...x }], total: x.price * wiz.days, name, phone }
         : { date: trip.date, start: toMin(trip.time), dur: 60, tripId: trip.id, seats: wiz.seats, services: [{ ...x }], total: trip.price * wiz.seats, name, phone });
-    } catch (e) { fail(e); await loadBusy(true).catch(() => {}); render(true); } finally { sending = false; }
+    } catch (e) { if (String(e.message).includes('deposit_required')) wiz.flagged = true; fail(e); await loadBusy(true).catch(() => {}); render(true); } finally { sending = false; }
   };
   FORM.book = async f => {
     const s = shopById(wiz.shopId), tot = wizTotals(s);
@@ -201,6 +205,7 @@ if (cloudOn) (() => {
     if (!countryOf(s).phone.test(phone)) return toast(t('That mobile number is not valid'));
     if (!tot.dur || wiz.start === null) return toast(t('Pick a service and a time'));
     if (typeOf(s).visit && !address) return toast(t('Enter your address'));
+    if (needDeposit(s, tot.total, phone, way)) return;
     if (way && !ref) return toast(t('Enter the transfer reference'));
     if (typeOf(s).needNote && !note) return toast(t('Fill in the drop-off details'));
     const slot = slots(s, wiz.barberId, wiz.date, tot.dur).find(x => x.start === wiz.start);
@@ -210,7 +215,7 @@ if (cloudOn) (() => {
       const [r] = await rpc('create_booking', { p_shop: s.id, p_barber: slot.barberId, p_start: toUtc(wiz.date, wiz.start, countryOf(s).tz), p_services: tot.sv.map(x => x.id), p_name: name, p_phone: phone,
         p_prepay_method: way || null, p_prepay_ref: way ? ref : null, p_note: note, p_address: address }, !!session);
       await booked(r, s, { barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone });
-    } catch (e) { fail(e); await loadBusy(true).catch(() => {}); } finally { sending = false; }
+    } catch (e) { if (String(e.message).includes('deposit_required')) wiz.flagged = true; fail(e); await loadBusy(true).catch(() => {}); render(true); } finally { sending = false; }
   };
   ACT.cancel = async el => {
     const b = mine.list.find(x => x.id === el.dataset.id);

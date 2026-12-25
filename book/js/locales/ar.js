@@ -793,5 +793,17 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Terms of use": "شروط الاستخدام",
  "By continuing you agree to the": "بالمتابعة إنت موافق على",
  "and the": "و",
- "Show password": "إظهار كلمة السر"
+ "Show password": "إظهار كلمة السر",
+ "This number missed appointments before. Please call the place to book.": "الرقم ده غاب عن مواعيد قبل كده. كلّم المكان عشان تحجز.",
+ "A deposit is needed to confirm this booking": "لازم عربون عشان الحجز يتأكد",
+ "Deposit to confirm your booking": "عربون تأكيد الحجز",
+ "Pay {amount} now, the rest at the place.": "حوّل {amount} دلوقتي، والباقي في المكان.",
+ "This number missed appointments before.": "الرقم ده غاب عن مواعيد قبل كده.",
+ "Your booking is confirmed once the place receives the deposit.": "حجزك بيتأكد لما المكان يستلم العربون.",
+ "Waiting for your deposit to be confirmed": "مستني تأكيد العربون",
+ "Deposit received, booking confirmed": "العربون وصل والحجز اتأكد",
+ "Deposit {paid} paid, {rest} left": "العربون {paid} وصل، والباقي {rest}",
+ "Deposit received": "العربون وصل",
+ "Deposit to confirm a booking (0 = none)": "عربون تأكيد الحجز (0 = من غير)",
+ "Clients who missed two appointments are always asked for a deposit.": "اللي غاب مرتين بيتطلب منه عربون دايماً."
 } };

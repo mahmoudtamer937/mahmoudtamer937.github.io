@@ -77,7 +77,8 @@ const PAGES = {
       ${b.address || b.note ? `<p class="mut">${b.address ? '📍 ' + esc(b.address) : ''} ${b.note ? '📝 ' + esc(b.note) : ''}</p>` : ''}
       ${b.address ? `<p class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b.address)}">${icon('nav')} ${t('Directions')}</a></p>` : ''}
       ${b.prepay ? `<p class="bad-t">${t('Client says they sent {amount} by {method}, reference {ref}. Check your app before confirming.', { amount: cash(b.prepay.amount), method: t(METHODS[b.prepay.method]), ref: esc(b.prepay.ref) })}</p>` : ''}
-      <div class="mut">${b.barberId ? esc(barberName(s, b.barberId)) + ' · ' : ''}${serviceNames(s, b)} · ${cash(b.pay ? net(b) : b.total)}${b.pay ? ' · ' + t(METHODS[b.pay.method] || '') : ''}${missed ? ` · <span class="bad-t">${t('Missed {n} times before', { n: missed })}</span>` : ''}</div>
+      <div class="mut">${b.barberId ? esc(barberName(s, b.barberId)) + ' · ' : ''}${serviceNames(s, b)} · ${cash(b.pay ? net(b) : b.total)}${b.depositOk && !b.pay ? ' · ' + t('Deposit {paid} paid, {rest} left', { paid: cash(b.deposit), rest: cash(Math.max(0, b.total - b.deposit)) }) : ''}${b.pay ? ' · ' + t(METHODS[b.pay.method] || '') : ''}${missed ? ` · <span class="bad-t">${t('Missed {n} times before', { n: missed })}</span>` : ''}</div>
+      ${open && b.deposit && !b.depositOk ? `<p><button class="btn acc sm" data-act="deposit-ok" data-id="${esc(b.id)}">${t('Deposit received')}</button></p>` : ''}
       ${open ? `<div class="row">${b.status === 'booked' ? `<button class="btn line sm" data-act="status" data-v="arrived" data-id="${esc(b.id)}">${t('Arrived')}</button>` : ''}
        <button class="btn sm" data-act="pay" data-id="${esc(b.id)}">${t('Check out')}</button>
        <button class="btn line sm" data-act="status" data-v="noshow" data-id="${esc(b.id)}">${t('No-show')}</button>
@@ -164,7 +165,7 @@ const PAGES = {
   },
   settings(s) {
     const transfers = countryOf(s).methods.filter(m => m === 'instapay' || m === 'wallet');
-    const payCard = transfers.length ? `<div class="card"><h3>${t('Receive transfers when clients book')}</h3><p class="mut">${t('Leave empty to take payment at the shop only. Transfers are not checked automatically.')}</p><form data-form="payto">${transfers.map(m => field(METHODS[m], `name="${m}" dir="ltr" maxlength="60" value="${esc(s.pay[m])}"`)).join('')}<button class="btn">${t('Save')}</button></form></div>` : '';
+    const payCard = transfers.length ? `<div class="card"><h3>${t('Receive transfers when clients book')}</h3><p class="mut">${t('Leave empty to take payment at the shop only. Transfers are not checked automatically.')}</p><form data-form="payto">${transfers.map(m => field(METHODS[m], `name="${m}" dir="ltr" maxlength="60" value="${esc(s.pay[m])}"`)).join('')}${field('Deposit to confirm a booking (0 = none)', `name="deposit" inputmode="decimal" value="${s.deposit || 0}"`)}<p class="mut">${t('Clients who missed two appointments are always asked for a deposit.')}</p><button class="btn">${t('Save')}</button></form></div>` : '';
     const days = Array.from({ length: 7 }, (_, i) => dateFmt(addDays('2026-01-04', i), { weekday: 'long' })); // 2026-01-04 يوم أحد
     return `<div class="card"><h3>${t('Your booking link')}</h3><p class="mut">${t('Put it in your Instagram and Facebook bio and your WhatsApp status.')}</p><button class="btn" data-act="share" data-id="${esc(s.id)}">${t('Copy / share link')}</button></div>
     ${payCard}
@@ -205,6 +206,7 @@ const mineBooking = id => db.bookings.find(b => b.id === id && b.shopId === me()
 const locked = (s, d) => { if (isClosed(s.id, d)) { toast(t('This day is closed, reopen it from Daily close first')); return true; } return false; };
 const done = msg => { save(); closeModal(); render(true); if (msg) toast(t(msg)); };
 
+ACT['deposit-ok'] = el => { const b = mineBooking(el.dataset.id); if (b) { b.depositOk = true; done('Saved'); } };
 ACT.status = el => {
   const b = mineBooking(el.dataset.id);
   if (!b || (el.dataset.v === 'cancelled' && !confirm(t('Cancel this booking?')))) return;
@@ -317,7 +319,9 @@ FORM.loyalty = f => {
   me().loyalty = n; done('Saved');
 };
 FORM.payto = f => {
-  const s = me(); ['instapay', 'wallet'].forEach(m => { if (f.elements[m]) s.pay[m] = f.elements[m].value.trim(); }); done('Saved');
+  const s = me(), deposit = num(f.elements.deposit.value || '0');
+  if (!(deposit >= 0)) return toast(t('Check the details'));
+  ['instapay', 'wallet'].forEach(m => { if (f.elements[m]) s.pay[m] = f.elements[m].value.trim(); }); s.deposit = deposit; done('Saved');
 };
 FORM.hours = f => {
   const offDays = [...f.querySelectorAll('[name=off]:checked')].map(x => +x.value);

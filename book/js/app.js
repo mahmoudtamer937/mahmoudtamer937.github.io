@@ -165,18 +165,35 @@ FORM.other = f => {
     Object.assign(b, { date: trip.date, start: toMin(trip.time), dur: 60, tripId: trip.id, seats: wiz.seats, services: [{ ...x }], total: trip.price * wiz.seats });
   }
   const way = f.elements.pay.value, ref = (wiz.ref || '').trim();
+  if (needDeposit(s, b.total, phone, way)) return;
   if (way && !ref) return toast(t('Enter the transfer reference'));
-  if (way && payWays(s).includes(way)) b.prepay = { method: way, ref, amount: b.total };
+  if (way && payWays(s).includes(way)) { b.deposit = depositDue(s, b.total, phone); b.prepay = { method: way, ref, amount: b.deposit || b.total }; }
   db.bookings.push(b); db.mine.unshift(b.id); save(); wiz = null; location.hash = '#/ok/' + b.id;
 };
 const TRANSFER = { instapay: 'InstaPay', wallet: 'Mobile wallet' };
 const payWays = s => countryOf(s).methods.filter(m => TRANSFER[m] && s.pay?.[m]);
+/* العربون: المكان ممكن يطلبه من الكل، واللي ماجاش مرتين بيتطلب منه دايماً.
+   بيرجع 0 لو مش مطلوب، و -1 لو مطلوب والمكان مالوش طريقة تحويل. في النسخة الحقيقية القاعدة هي اللي بتتأكد (wiz.flagged) */
+const flagged = phone => !!wiz?.flagged || (!!phone && db.bookings.filter(b => b.status === 'noshow' && b.phone === phone).length >= 2);
+function depositDue(s, total, phone) {
+  const f = flagged(phone);
+  if (!payWays(s).length) return f ? -1 : 0;
+  if (s.deposit > 0) return total > 0 ? Math.min(s.deposit, total) : s.deposit;
+  return f ? Math.round(total * .25) : 0;
+}
+/* true لو الحجز مايكملش من غير عربون */
+function needDeposit(s, total, phone, way) {
+  const due = depositDue(s, total, phone);
+  if (due < 0) { toast(t('This number missed appointments before. Please call the place to book.')); return true; }
+  if (due && !way) { wiz.flagged ||= flagged(phone); render(true); toast(t('A deposit is needed to confirm this booking')); return true; }
+  return false;
+}
 function payChoice(s, total) {
-  const ways = payWays(s);
-  if (!ways.includes(wiz.pay)) wiz.pay = '';
+  const ways = payWays(s), due = Math.max(0, depositDue(s, total, normPhone(wiz.phone || '', s.country)));
+  if (!ways.includes(wiz.pay)) wiz.pay = due ? ways[0] : '';
   const radio = (v, label) => `<label class="check"><span><input type="radio" name="pay" data-on="wpay" value="${v}" ${wiz.pay === v ? 'checked' : ''}>${label}</span></label>`;
-  return `<p><b>${t('Payment')}</b></p>${radio('', t('Pay at the shop'))}${ways.map(m => radio(m, t('Transfer now by {method}', { method: t(TRANSFER[m]) }))).join('')}
-   ${wiz.pay ? `<div class="card"><p>${t('Send {amount} to:', { amount: money(total, s) })} <b dir="ltr">${esc(s.pay[wiz.pay])}</b></p><label>${t('Transfer reference or sender number')}<input name="ref" data-on="wref" maxlength="40" value="${esc(wiz.ref)}"></label><p class="mut">${t('The shop checks the transfer and confirms it when you arrive.')}</p></div>` : ''}`;
+  return `<p><b>${t(due ? 'Deposit to confirm your booking' : 'Payment')}</b></p>${due ? `<p>${t('Pay {amount} now, the rest at the place.', { amount: money(due, s) })}${wiz.flagged ? ' ' + t('This number missed appointments before.') : ''}</p>` : radio('', t('Pay at the shop'))}${ways.map(m => radio(m, t('Transfer now by {method}', { method: t(TRANSFER[m]) }))).join('')}
+   ${wiz.pay ? `<div class="card"><p>${t('Send {amount} to:', { amount: money(due || total, s) })} <b dir="ltr">${esc(s.pay[wiz.pay])}</b></p><label>${t('Transfer reference or sender number')}<input name="ref" data-on="wref" maxlength="40" value="${esc(wiz.ref)}"></label><p class="mut">${t(due ? 'Your booking is confirmed once the place receives the deposit.' : 'The shop checks the transfer and confirms it when you arrive.')}</p></div>` : ''}`;
 }
 function wizTotals(shop) {
   const sv = shop.services.filter(s => wiz.services.includes(s.id));
@@ -239,11 +256,13 @@ FORM.book = f => {
     return toast(t('You already have 3 open bookings with this number'));
   let b = db.bookings.find(x => x.id === wiz.moveId);
   const way = f.elements.pay.value, ref = (wiz.ref || '').trim();
+  if (!b && needDeposit(s, tot.total, phone, way)) return;
   if (way && !ref) return toast(t('Enter the transfer reference'));
-  const prepay = way && payWays(s).includes(way) ? { method: way, ref, amount: tot.total } : null;
+  const due = b ? 0 : depositDue(s, tot.total, phone);
+  const prepay = way && payWays(s).includes(way) ? { method: way, ref, amount: due || tot.total } : null;
   if (b) Object.assign(b, { date: wiz.date, start: wiz.start, barberId: slot.barberId, name, phone, prepay: prepay || b.prepay, address: address || b.address, note: note || b.note });
   else {
-    b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked', source: 'online', prepay, address, note };
+    b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked', source: 'online', prepay, deposit: due, address, note };
     db.bookings.push(b); db.mine.unshift(b.id);
   }
   save(); wiz = null; location.hash = '#/ok/' + b.id;
@@ -253,7 +272,7 @@ const barberName = (s, id) => dn(s, s.barbers.find(b => b.id === id)?.name || ''
 function confirmation(id) {
   const b = db.bookings.find(x => x.id === id), s = b && shopById(b.shopId);
   if (!s) return `<div class="card">${t('Booking not found.')}</div>`;
-  return `<div class="card"><h1>${t('Booked ✓')}</h1><div class="code">${esc(b.code)}</div>
+  return `<div class="card"><h1>${t(b.deposit && !b.depositOk ? 'Waiting for your deposit to be confirmed' : 'Booked ✓')}</h1><div class="code">${esc(b.code)}</div>
    <p>${b.barberId ? t('{shop} with {barber}', { shop: esc(dn(s, s.name)), barber: esc(barberName(s, b.barberId)) }) : esc(dn(s, s.name))}<br>${dayName(b.date)} · ${time12(b.start)} ${b.start >= 1440 ? t('(after midnight)') : ''}<br>${serviceNames(s, b)} · ${money(b.total, s)}</p>
    <div class="row"><button class="btn" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button><a class="btn line" href="#/my">${t('My bookings')}</a></div></div>`;
 }
@@ -279,7 +298,7 @@ function myBookings() {
   return `<h1>${t('My bookings')}</h1>${upcomingBanner()}${remindCard()}<p>${ask}</p>` + list.map(b => {
     const s = shopById(b.shopId);
     return `<div class="card"><div class="row between"><h3>${esc(dn(s, s.name))}</h3>${tag(b.status)}</div>
-     <p>${dayName(b.date)} · ${time12(b.start)} · ${serviceNames(s, b)} · ${money(b.total, s)} · ${t('code {code}', { code: esc(b.code) })}</p><div class="row">
+     <p>${dayName(b.date)} · ${time12(b.start)} · ${serviceNames(s, b)} · ${money(b.total, s)} · ${t('code {code}', { code: esc(b.code) })}</p>${b.status === 'booked' && b.deposit ? `<p class="${b.depositOk ? 'good' : 'bad-t'}">${t(b.depositOk ? 'Deposit received, booking confirmed' : 'Waiting for your deposit to be confirmed')}</p>` : ''}<div class="row">
      ${b.status === 'booked' ? `<button class="btn sm" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button>` : ''}
      ${b.status === 'booked' ? `${modeOf(s) !== 'time' ? '' : `<button class="btn sm" data-act="move" data-id="${esc(b.id)}">${t('Change time')}</button>`}<button class="btn bad sm" data-act="cancel" data-id="${esc(b.id)}">${t('Cancel')}</button>` : ''}
      ${b.status === 'done' && !db.reviews.some(r => r.bookingId === b.id) ? `<button class="btn acc sm" data-act="review" data-id="${esc(b.id)}">${t('Rate')}</button>` : ''}
