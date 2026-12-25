@@ -61,14 +61,14 @@ if (cloudOn) (() => {
 
   /* ---------- تحويل الصفوف ---------- */
   const shopIn = r => ({ id: r.id, type: r.type, country: r.country, name: r.name, gov: r.gov, city: r.city, address: r.address, phone: r.phone, open: r.opens.slice(0, 5), close: r.closes.slice(0, 5),
-    step: TYPES[r.type]?.step || 15, approved: r.approved !== false, offDays: r.off_days, loyalty: r.loyalty, deposit: +(r.deposit || 0), pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, owner: r.owner_id, lat: r.lat ?? null, lng: r.lng ?? null,
+    step: TYPES[r.type]?.step || 15, approved: r.approved !== false, offDays: r.off_days, loyalty: r.loyalty, coupons: [], deposit: +(r.deposit || 0), pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, owner: r.owner_id, lat: r.lat ?? null, lng: r.lng ?? null,
     barbers: (r.barbers || []).map(b => ({ id: b.id, name: b.name, commission: +b.commission, active: b.active })),
     services: (r.services || []).filter(x => x.active).map(x => ({ id: x.id, name: x.name, dur: x.minutes, price: +x.price, qty: x.qty })),
     trips: (r.trips || []).map(x => { const at = local(Date.parse(x.starts_at), countryOf(r).tz); return { id: x.id, serviceId: x.service_id, date: at.date, time: hhmm(at.min), seats: x.seats, price: +x.price }; }) });
   const extras = r => r.days ? { days: r.days, dur: r.days * 1440 } : r.trip_id ? { tripId: r.trip_id, seats: r.seats } : {};
   const bookingIn = (r, s) => ({ id: r.id, code: r.id.slice(-5).toUpperCase(), shopId: r.shop_id, barberId: r.barber_id || '', ...fromRange(r.during, s), ...extras(r), services: r.services.map((x, i) => ({ ...x, dur: x.minutes, ...(r.service_id && !i ? { id: r.service_id } : {}) })), total: +r.total,
     name: r.client_name, phone: r.client_phone, status: r.status, note: r.note, address: r.address, r24: !!r.reminded_day_at, r2: !!r.reminded_2h_at,
-    prepay: r.prepay_method ? { method: r.prepay_method, ref: r.prepay_ref, amount: +(r.deposit || 0) || +r.total } : null, deposit: +(r.deposit || 0), depositOk: !!r.deposit_ok,
+    coupon: r.coupon || '', couponPercent: r.coupon_percent, prepay: r.prepay_method ? { method: r.prepay_method, ref: r.prepay_ref, amount: +(r.deposit || 0) || +r.total } : null, deposit: +(r.deposit || 0), depositOk: !!r.deposit_ok,
     pay: r.paid_on ? { method: r.pay_method, discount: +r.discount, tip: +r.tip, commission: +r.commission, date: r.paid_on } : undefined });
 
   /* كل جدول: الصفوف المحلية لمحل صاحب الحساب بشكل صفوف القاعدة */
@@ -81,6 +81,7 @@ if (cloudOn) (() => {
     bookings: s => db.bookings.filter(b => b.shopId === s.id && !b.busy).map(b => ({ id: b.id, shop_id: s.id, barber_id: b.barberId || null, service_id: b.days ? b.services[0].id : null, days: b.days || null, trip_id: b.tripId || null, seats: b.seats || null, client_name: b.name, client_phone: b.phone, during: range(b, s),
       services: b.services.map(x => ({ name: x.name, price: x.price, minutes: x.dur })), total: b.total, status: b.status, deposit_ok: !!b.depositOk, note: b.note || '', address: b.address || '',
       pay_method: b.pay?.method ?? null, discount: b.pay?.discount || 0, tip: b.pay?.tip || 0, commission: b.pay?.commission ?? null, paid_on: b.pay?.date ?? null, r24: !!b.r24, r2: !!b.r2 })),
+    coupons: s => (s.coupons || []).map(c => ({ id: c.id, shop_id: s.id, code: c.code, percent: c.percent, until: c.until, active: c.active })),
     moves: s => [...db.moves.filter(m => m.shopId === s.id).map(m => ({ id: m.id, shop_id: s.id, day: m.date, type: m.type, amount: m.amount, method: 'cash', barber_id: m.barberId || null, product_id: null, qty: null, note: m.note })),
       ...db.sales.filter(x => x.shopId === s.id).map(x => ({ id: x.id, shop_id: s.id, day: x.date, type: 'sale', amount: x.amount, method: x.method, barber_id: null, product_id: x.productId, qty: x.qty, note: '' }))],
     daily_closes: s => Object.entries(db.closes).filter(([k]) => k.startsWith(s.id + '|')).map(([k, c]) => { const day = k.split('|')[1];
@@ -141,8 +142,10 @@ if (cloudOn) (() => {
     persist();
     db = { v: 1, shops: shops.map(shopIn), bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: mine.list.map(b => b.id), favs: mine.favs, remind: mine.remind, sent: mine.sent };
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: r.shop_id, name: r.name || t('Client'), stars: r.stars, text: r.body }));
+    couponsReady = await rpc('check_coupon', { p_shop: '00000000-0000-0000-0000-000000000000', p_code: 'x' }).then(() => true, () => false);
     for (const s of owned()) {
       const q = `shop_id=eq.${s.id}`;
+      if (couponsReady) s.coupons = await all(`coupons?${q}&order=id`);
       const [bookings, products, moves, closes] = await Promise.all([['bookings', 'id'], ['products', 'id'], ['moves', 'id'], ['daily_closes', 'day']].map(([x, key]) => all(`${x}?${q}&order=${key}`)));
       db.bookings.push(...bookings.map(r => bookingIn(r, s)));
       db.products.push(...products.map(p => ({ id: p.id, shopId: s.id, name: p.name, price: +p.price, cost: +p.cost, qty: p.qty })));
@@ -173,12 +176,18 @@ if (cloudOn) (() => {
   }
   addEventListener('hashchange', () => { busyFor = ''; loadBusy().catch(fail); });
   const boot = start;
-  start = async () => { await boot(); if (session && owned()[0]) sessionStorage.setItem('miaadak.owner', owned()[0].id); render(); document.querySelector('.demo')?.remove(); loadBusy().catch(fail); };
+  start = async () => { const stale = takeRecovery(); await boot(); if (stale) toast(t('This link has expired. Ask for a new one.')); if (session && owned()[0]) sessionStorage.setItem('miaadak.owner', owned()[0].id); render(); document.querySelector('.demo')?.remove(); loadBusy().catch(fail); };
 
   /* ---------- حجز العميل ---------- */
+  findCoupon = async (s, code) => await rpc('check_coupon', { p_shop: s.id, p_code: code }) || 0;
   let sending = false;
   async function booked(r, s, data) {
     mine.list.unshift({ deposit: wiz.pay && !owned().some(o => o.id === s.id) ? depositDue(s, data.total, data.phone) : 0, id: r.booking_id, token: r.token, code: r.booking_id.slice(-5).toUpperCase(), shopId: s.id, status: 'booked', ...data }); persist();
+    const code = couponsReady && couponCode(wiz.coupon);
+    if (code) {
+      const off = await rpc('apply_coupon', { p_id: r.booking_id, p_token: r.token, p_code: code }).catch(() => null);
+      if (off) { mine.list[0].total = discounted(mine.list[0].total, off); persist(); } else toast(t('This code is not valid'));
+    }
     await pull(); busyFor = ''; wiz = null; location.hash = '#/ok/' + r.booking_id;
   }
   FORM.other = async f => {
@@ -271,7 +280,7 @@ if (cloudOn) (() => {
     const account = `${field('Email', 'name="email" type="email" dir="ltr" required autocomplete="email"')}${field('Password', 'name="password" type="password" minlength="6" required')}`;
     if (session) return demoAuth().replace(/^[\s\S]*?<div class="card"><h2>[^<]*<\/h2><form data-form="register">/, `<div class="card"><button class="btn line sm" data-act="logout">${t('Sign out')}</button><h2>${t('Register your shop for free')}</h2><form data-form="register">`)
       .replace(/<label>[^<]*<input name="pin"[^>]*><\/label>/, '');
-    return `<div class="card"><h2>${t('Owner sign in')}</h2><form data-form="login">${account}<button class="btn">${t('Sign in')}</button></form></div>
+    return `<div class="card"><h2>${t('Owner sign in')}</h2><form data-form="login">${account}<button class="btn">${t('Sign in')}</button><button type="button" class="btn line sm" data-act="forgot">${t('Forgot your password?')}</button></form></div>
       <div class="card"><h2>${t('New here? Create an account')}</h2><form data-form="signup">${account}<button class="btn acc">${t('Create account')}</button></form></div>`;
   };
   async function signIn(f, path) {
@@ -282,6 +291,31 @@ if (cloudOn) (() => {
     } catch (e) { fail(e); }
   }
   FORM.login = f => signIn(f, '/auth/v1/token?grant_type=password');
+  ACT.forgot = async el => {
+    const email = el.form.elements.email.value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return toast(t('Write your email first'));
+    try {
+      await call('/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname + (urlFlags.has('cloud') ? '?cloud=1' : '')), { method: 'POST', auth: false, body: { email } });
+      toast(t('If this email has an account, a reset link is on its way'));
+    } catch (e) { toast(t('Could not send the email now, try again later')); }
+  };
+  /* رابط الإيميل بيرجع للموقع ومعاه رمز في العنوان: بنمسحه من العنوان وبنطلب كلمة سر جديدة */
+  let recovery = null;
+  const takeRecovery = () => {
+    const q = new URLSearchParams(location.hash.slice(1));
+    if (q.get('error_description')) { history.replaceState(null, '', location.pathname + location.search + '#/owner'); return 'expired'; }
+    if (q.get('type') !== 'recovery' || !q.get('access_token')) return null;
+    recovery = q.get('access_token');
+    history.replaceState(null, '', location.pathname + location.search + '#/password');
+    return null;
+  };
+  ROUTES.password = () => recovery ? `<div class="card"><h2>${t('Choose a new password')}</h2><form data-form="newpass">${field('New password', 'name="password" type="password" minlength="6" required autocomplete="new-password"')}<button class="btn">${t('Save')}</button></form></div>`
+    : `<div class="card"><p>${t('This link has expired. Ask for a new one.')}</p><a class="btn" href="#/owner">${t('Sign in')}</a></div>`;
+  FORM.newpass = async f => {
+    const r = await fetch(CLOUD.url + '/auth/v1/user', { method: 'PUT', headers: { apikey: CLOUD.key, authorization: 'Bearer ' + recovery, 'content-type': 'application/json' }, body: JSON.stringify({ password: f.elements.password.value }) }).catch(() => null);
+    if (!r?.ok) return toast(t('Could not save the password. Ask for a new link.'));
+    recovery = null; location.hash = '#/owner'; toast(t('Password changed, sign in with it'));
+  };
   FORM.signup = f => signIn(f, '/auth/v1/signup');
   FORM.register = async f => {
     const el = f.elements, country = el.country?.value || DEFAULT_COUNTRY, type = el.type?.value || 'barber';

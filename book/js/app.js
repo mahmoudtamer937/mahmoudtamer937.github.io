@@ -146,8 +146,11 @@ function otherPage(s) {
    ${bindInput('Your name', 'name', 'wname', wiz.name ?? last?.name, 'required maxlength="40" autocomplete="name"')}
    ${bindInput(typeOf(s).note || 'Notes (optional)', 'note', 'wnote', wiz.note, 'maxlength="200"')}
    ${bindInput('Mobile number', 'phone', 'wphone', wiz.phone ?? last?.phone, 'required inputmode="tel" dir="ltr" autocomplete="tel"')}
-   ${payChoice(s, total)}<button class="btn acc" ${ok ? '' : 'disabled'}>${t('Confirm booking')}</button></form></div>`;
+   ${(wiz.total = total, couponField(s))}${payChoice(s, total)}<button class="btn acc" ${ok ? '' : 'disabled'}>${t('Confirm booking')}</button></form></div>`;
 }
+/* بيطبق الكود على الحجز وقت التأكيد (النسخة التجريبية) */
+const demoOff = (s, total) => { const code = couponCode(wiz.coupon), c = code && (s.coupons || []).find(x => x.active && x.code === code && x.until >= now(s).date);
+  return c ? { total: discounted(total, c.percent), coupon: code, couponPercent: c.percent } : { total }; };
 FORM.other = f => {
   const s = shopById(wiz.shopId), mode = modeOf(s), today = now(s).date;
   const name = f.elements.name.value.trim(), phone = normPhone(f.elements.phone.value, s.country);
@@ -168,7 +171,7 @@ FORM.other = f => {
   if (needDeposit(s, b.total, phone, way)) return;
   if (way && !ref) return toast(t('Enter the transfer reference'));
   if (way && payWays(s).includes(way)) { b.deposit = depositDue(s, b.total, phone); b.prepay = { method: way, ref, amount: b.deposit || b.total }; }
-  db.bookings.push(b); db.mine.unshift(b.id); save(); wiz = null; location.hash = '#/ok/' + b.id;
+  Object.assign(b, demoOff(s, b.total)); db.bookings.push(b); db.mine.unshift(b.id); save(); wiz = null; location.hash = '#/ok/' + b.id;
 };
 const TRANSFER = { instapay: 'InstaPay', wallet: 'Mobile wallet' };
 const payWays = s => countryOf(s).methods.filter(m => TRANSFER[m] && s.pay?.[m]);
@@ -230,6 +233,7 @@ function shopPage(id) {
    <label>${t(typeOf(s).note || 'Notes (optional)')}<input name="note" data-on="wnote" maxlength="200" ${typeOf(s).needNote ? 'required' : ''} value="${esc(wiz.note)}"></label>
    <label>${t('Mobile number')}<input name="phone" data-on="wphone" required inputmode="tel" dir="ltr" value="${esc(wiz.phone ?? last?.phone)}" autocomplete="tel"></label>
    ${typeOf(s).estimate ? `<p class="mut">${t('Starting price, the final amount is set after inspection.')}</p>` : ''}
+   ${(wiz.total = tot.total, couponField(s))}
    ${payChoice(s, tot.total)}
    <button class="btn acc" ${wiz.start === null ? 'disabled' : ''}>${t('Confirm booking')}</button></form></div>
   ${reviews.length ? `<div class="card"><h2>${t('Reviews')}</h2>${reviews.map(r => `<p><b>${esc(dn(s, r.name))}</b> ${'★'.repeat(r.stars)}<br>${esc(dn(s, r.text))}</p>`).join('')}</div>` : ''}`;
@@ -263,7 +267,7 @@ FORM.book = f => {
   if (b) Object.assign(b, { date: wiz.date, start: wiz.start, barberId: slot.barberId, name, phone, prepay: prepay || b.prepay, address: address || b.address, note: note || b.note });
   else {
     b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked', source: 'online', prepay, deposit: due, address, note };
-    db.bookings.push(b); db.mine.unshift(b.id);
+    Object.assign(b, demoOff(s, b.total)); db.bookings.push(b); db.mine.unshift(b.id);
   }
   save(); wiz = null; location.hash = '#/ok/' + b.id;
 };
@@ -395,6 +399,7 @@ async function start() {
     const v = e.target.value;
     if (k === 'q') { if (e.type === 'input') { view.q = v; $('#results').innerHTML = shopCards(); } return; } // change عند الخروج من الخانة كان بيضيّع أول ضغطة
     if (k === 'wref') { wiz.ref = v; return; }
+    if (k === 'wcoupon') { wiz.coupon = v; wiz.off = 0; return; }
     if (k === 'waddress') { wiz.address = v; return; }
     if (k === 'wnote') { wiz.note = v; return; }
     if (k === 'wname') { wiz.name = v; return; }

@@ -374,3 +374,8 @@ html,body{overflow-x:clip}
 .sign em{font-style:normal;font-size:.72rem;font-weight:700;color:var(--mut)}
 .sign p{margin:4px 0 0;font-size:.84rem}.sign span{white-space:nowrap}
 .report .scroll{overflow-x:auto}
+.coupon{display:flex;gap:8px;align-items:flex-end;flex-basis:100%}
+.coupon label{flex:1}
+/* مساحة تحت عشان زرار المساعد مايغطيش لينكات آخر الصفحة */
+.foot{padding-bottom:84px}
+#install[hidden]{display:none}
