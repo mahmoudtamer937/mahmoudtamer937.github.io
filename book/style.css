@@ -285,9 +285,7 @@ main.wrap{padding-top:14px}
 .helper-fab{background:none;box-shadow:none;width:64px;height:64px}
 .helper-fab .ic3d{width:64px;height:64px;animation:float 3.2s ease-in-out infinite}
 @keyframes float{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -5px;rotate:2deg}}
-.tap-fx{position:fixed;width:0;height:0;pointer-events:none;z-index:50}
-.tap-fx svg{position:absolute;width:22px;height:22px;left:-11px;top:-11px;fill:none;stroke:#f4a940;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.tap-fx path{stroke-dasharray:1;stroke-dashoffset:1}
+.tap-fx{position:fixed;width:80px;height:80px;pointer-events:none;z-index:50}
 @media(max-width:640px){
   .top nav .ic3d{display:block;width:30px;height:30px;filter:grayscale(.85) opacity(.65);transition:filter .2s,transform .2s}
   .top nav a[aria-current=page] .ic3d{filter:drop-shadow(0 3px 4px rgba(8,48,43,.3));transform:translateY(-2px) scale(1.1)}
