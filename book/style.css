@@ -369,3 +369,8 @@ html,body{overflow-x:clip}
 .eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .eye[aria-pressed=false] .slash{display:none}
 .eye[aria-pressed=true]{opacity:1}
+.sign{background:var(--soft);border-radius:14px;padding:10px 14px;margin-bottom:8px;border-inline-start:5px solid #9aa4a2;break-inside:avoid}
+.sign.good{border-color:#1f8a5b}.sign.mid{border-color:#f2a93b}.sign.low{border-color:#b23a30}
+.sign em{font-style:normal;font-size:.72rem;font-weight:700;color:var(--mut)}
+.sign p{margin:4px 0 0;font-size:.84rem}.sign span{white-space:nowrap}
+.report .scroll{overflow-x:auto}

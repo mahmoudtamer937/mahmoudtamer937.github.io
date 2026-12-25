@@ -124,6 +124,11 @@ if (cloudOn) (() => {
   };
 
   /* ---------- التحميل ---------- */
+  /* كل الصفوف على دفعات */
+  async function all(path) {
+    const out = [];
+    for (;;) { const page = await rest(`${path}&limit=1000&offset=${out.length}`); out.push(...page); if (page.length < 1000) return out; }
+  }
   async function pull() {
     // ملف update-1.sql ممكن لسه ماتشغلش على القاعدة: ساعتها الخريطة والدليفري بيستنوا
     geo = await rest('shops?select=lat&limit=1', { auth: false }).then(() => true, () => false);
@@ -138,7 +143,7 @@ if (cloudOn) (() => {
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: r.shop_id, name: r.name || t('Client'), stars: r.stars, text: r.body }));
     for (const s of owned()) {
       const q = `shop_id=eq.${s.id}`;
-      const [bookings, products, moves, closes] = await Promise.all(['bookings', 'products', 'moves', 'daily_closes'].map(x => rest(`${x}?${q}`)));
+      const [bookings, products, moves, closes] = await Promise.all([['bookings', 'id'], ['products', 'id'], ['moves', 'id'], ['daily_closes', 'day']].map(([x, key]) => all(`${x}?${q}&order=${key}`)));
       db.bookings.push(...bookings.map(r => bookingIn(r, s)));
       db.products.push(...products.map(p => ({ id: p.id, shopId: s.id, name: p.name, price: +p.price, cost: +p.cost, qty: p.qty })));
       for (const m of moves) {

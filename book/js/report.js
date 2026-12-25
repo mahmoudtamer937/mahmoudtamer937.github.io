@@ -133,4 +133,5 @@ ACT.xlsx = () => {
   download(`report-${from}-${to}.xlsx`, workbook(sheets, document.documentElement.dir === 'rtl'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 };
 ACT.pdf = () => print();
+window.workbook = workbook;
 })();
