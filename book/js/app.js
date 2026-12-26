@@ -353,7 +353,7 @@ function notifyDue() {
     const left = minutesLeft(b, s), due = remindStages().filter(k => left > 0 && left <= STAGES[k].min);
     const key = due.sort((a, z) => STAGES[a].min - STAGES[z].min)[0];
     if (!key || db.sent?.[b.id + key]) continue;
-    try { new Notification(BRAND, { body: `${dn(s, s.name)} · ${whenText(b)}` }); (db.sent ||= {})[b.id + key] = true; save(); } catch (e) { /* المتصفح مش بيدعم الإشعار من الصفحة */ }
+    systemNote(BRAND, `${dn(s, s.name)} · ${whenText(b)}`); (db.sent ||= {})[b.id + key] = true; save();
   }
 }
 function remindCard() {

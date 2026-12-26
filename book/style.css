@@ -417,3 +417,5 @@ span.ic3d svg{width:56%;height:56%;fill:none;stroke:#ffd58a;stroke-width:1.5;str
 .picker button{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:6px 2px;font:inherit;font-size:.74rem;font-weight:600;color:var(--ink);cursor:pointer}
 .picker button[hidden],.picker section[hidden]{display:none}
 .picker .ic3d{width:52px;height:52px}
+.waitbox{display:grid;gap:8px;margin-top:10px}
+textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;resize:vertical}

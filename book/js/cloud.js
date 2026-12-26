@@ -67,7 +67,7 @@ if (cloudOn) (() => {
     trips: (r.trips || []).map(x => { const at = local(Date.parse(x.starts_at), countryOf(r).tz); return { id: x.id, serviceId: x.service_id, date: at.date, time: hhmm(at.min), seats: x.seats, price: +x.price }; }) });
   const extras = r => r.days ? { days: r.days, dur: r.days * 1440 } : r.trip_id ? { tripId: r.trip_id, seats: r.seats } : {};
   const bookingIn = (r, s) => ({ id: r.id, code: r.id.slice(-5).toUpperCase(), shopId: r.shop_id, barberId: r.barber_id || '', ...fromRange(r.during, s), ...extras(r), services: r.services.map((x, i) => ({ ...x, dur: x.minutes, ...(r.service_id && !i ? { id: r.service_id } : {}) })), total: +r.total,
-    name: r.client_name, phone: r.client_phone, status: r.status, note: r.note, address: r.address, r24: !!r.reminded_day_at, r2: !!r.reminded_2h_at,
+    name: r.client_name, phone: r.client_phone, online: !!r.online, made: r.created_at?.slice(0, 10), status: r.status, note: r.note, address: r.address, r24: !!r.reminded_day_at, r2: !!r.reminded_2h_at,
     coupon: r.coupon || '', couponPercent: r.coupon_percent, prepay: r.prepay_method ? { method: r.prepay_method, ref: r.prepay_ref, amount: +(r.deposit || 0) || +r.total } : null, deposit: +(r.deposit || 0), depositOk: !!r.deposit_ok,
     pay: r.paid_on ? { method: r.pay_method, discount: +r.discount, tip: +r.tip, commission: +r.commission, date: r.paid_on } : undefined });
 
@@ -146,6 +146,13 @@ if (cloudOn) (() => {
     const photos = await all('shop_photos?select=*&order=created_at').catch(() => null);
     photosReady = !!photos;
     for (const p of photos || []) db.shops.find(s => s.id === p.shop_id)?.photos.push({ id: p.id, path: p.path, url: `${CLOUD.url}/storage/v1/object/public/shop-photos/${p.path}` });
+    extrasReady = await rpc('extras_ready', {}).then(() => true, () => false);
+    document.querySelector('#feedback').hidden = !extrasReady;
+    if (extrasReady && admin) db.feedback = await rest('feedback?select=*&order=created_at', { auth: true });
+    if (extrasReady) for (const s of owned()) {
+      s.waitlist = await all(`waitlist?shop_id=eq.${s.id}&order=created_at`);
+      s.views = Object.fromEntries((await all(`shop_views?shop_id=eq.${s.id}&order=day`)).map(v => [v.day, v.views]));
+    }
     for (const s of owned()) {
       const q = `shop_id=eq.${s.id}`;
       if (couponsReady) s.coupons = await all(`coupons?${q}&order=id`);
@@ -200,6 +207,13 @@ if (cloudOn) (() => {
     await rest(`shop_photos?id=eq.${id}`, { method: 'DELETE' });
     s.photos = s.photos.filter(x => x.id !== id);
   };
+
+  /* ---------- الملاحظات والانتظار والزيارات ---------- */
+  sendFeedback = (body, contact) => rpc('send_feedback', { p_body: body, p_contact: contact });
+  joinWaitlist = (s, day, name, phone) => rpc('join_waitlist', { p_shop: s.id, p_day: day, p_name: name, p_phone: phone });
+  removeWait = async (s, id) => { await rest(`waitlist?id=eq.${id}`, { method: 'DELETE' }); s.waitlist = s.waitlist.filter(w => w.id !== id); };
+  countView = s => { if (!owned().includes(s)) rpc('count_view', { p_shop: s.id }, !!session).catch(() => {}); };
+  ACT['del-feedback'] = el => { if (confirm(t('Delete this note?'))) manage('feedback?id=eq.' + el.dataset.id, { method: 'DELETE' }); };
 
   /* ---------- حجز العميل ---------- */
   findCoupon = async (s, code) => await rpc('check_coupon', { p_shop: s.id, p_code: code }) || 0;
@@ -285,6 +299,7 @@ if (cloudOn) (() => {
     return `<h1>${t('Site management')}</h1><div class="stats">${stat(t('Waiting for review'), waiting.length)}${stat(t('Live places'), live.length)}${stat(t('Reviews'), db.reviews.length)}</div>
       <h2>${t('Waiting for review')}</h2>${waiting.map(card).join('') || `<div class="card">${t('Nothing waiting.')}</div>`}
       <h2>${t('Live places')}</h2>${live.map(card).join('')}
+      <h2>${t('Feedback')}</h2>${(db.feedback || []).slice(-30).reverse().map(x => `<div class="card"><p>${esc(x.body)}</p><p class="mut"><bdi>${esc(x.contact)}</bdi> ${esc(x.created_at.slice(0, 10))}</p><button class="btn bad sm" data-act="del-feedback" data-id="${esc(x.id)}">${t('Delete')}</button></div>`).join('') || `<div class="card">${t('No notes yet.')}</div>`}
       <h2>${t('Reviews')}</h2>${db.reviews.slice(-30).reverse().map(r => `<div class="card"><b>${esc(r.name)}</b> ${'★'.repeat(r.stars)} <span class="mut">${esc(shopById(r.shopId)?.name || '')}</span><p>${esc(r.text)}</p><button class="btn bad sm" data-act="del-review" data-id="${esc(r.id)}">${t('Delete')}</button></div>`).join('')}`;
   };
   const manage = async (path, o) => { try { await rest(path, o); await pull(); render(true); } catch (e) { fail(e); } };
@@ -356,6 +371,18 @@ if (cloudOn) (() => {
   /* النسخ الاحتياطي من الجهاز للنسخة التجريبية بس */
   const demoSettings = PAGES.settings;
   PAGES.settings = s => demoSettings(s).replace(/<div class="card"><h3>[^<]*<\/h3><p class="mut">[^<]*<\/p><div class="row"><button class="btn sm" data-act="backup">[\s\S]*?<\/div><\/div>/, '');
-  /* تحديث حجوزات صاحب النشاط كل نص دقيقة */
-  setInterval(() => { if (session && location.hash.startsWith('#/owner/today') && !document.querySelector('#modal').open) queue = queue.then(pull).then(() => render(true)).catch(() => {}); }, 30000);
+  /* كل نص دقيقة وصاحب النشاط فاتح لوحته: لو فيه حجز جديد بننبهه */
+  const told = new Set();
+  async function watch() {
+    const s = session && owned()[0];
+    if (!s || !location.hash.startsWith('#/owner') || document.querySelector('#modal').open) return;
+    const rows = await rest(`bookings?shop_id=eq.${s.id}&select=id,client_name,status&order=created_at.desc&limit=20`);
+    const fresh = rows.filter(r => r.status === 'booked' && !told.has(r.id) && !db.bookings.some(b => b.id === r.id));
+    fresh.forEach(r => told.add(r.id));
+    const today = location.hash.startsWith('#/owner/today');
+    if (fresh.length || today) await (queue = queue.then(pull));
+    if (today) render(true);
+    if (fresh.length) announce(fresh.map(r => ({ name: r.client_name })));
+  }
+  setInterval(() => watch().catch(() => {}), 30000);
 })();
