@@ -370,6 +370,8 @@ function applyShell() {
   document.title = `${BRAND} | ${t('Book your appointment')}`;
   document.querySelectorAll('[data-ic]').forEach(el => el.innerHTML = icon3d(el.dataset.ic));
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  const where_ = document.querySelector('[data-land]');
+  if (where_) where_.textContent = place(COUNTRIES[view.country || DEFAULT_COUNTRY].name);
   const land = $('#land');
   land.setAttribute('aria-label', t('Country'));
   land.innerHTML = Object.entries(COUNTRIES).map(([k, c]) => opt(k, place(c.name), view.country || DEFAULT_COUNTRY)).join('') +

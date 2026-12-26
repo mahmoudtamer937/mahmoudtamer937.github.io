@@ -70,5 +70,13 @@ begin new.online := not coalesce(owns(new.shop_id), false); return new; end $$;
 drop trigger if exists bookings_online on bookings;
 create trigger bookings_online before insert on bookings for each row execute function mark_online();
 
+-- لعبة الكروت: أكواد وافق صاحبها إنها تظهر للناس
+alter table coupons add column if not exists in_game boolean not null default false;
+create or replace function game_cards() returns table (shop_id uuid, code text, percent int, until date)
+language sql security definer set search_path = public as
+$$ select c.shop_id, c.code, c.percent, c.until from coupons c join shops s on s.id = c.shop_id
+   where c.in_game and c.active and s.active and s.approved and c.until >= (now() at time zone s.tz)::date order by random() limit 20 $$;
+grant execute on function game_cards() to anon, authenticated;
+
 create or replace function extras_ready() returns boolean language sql immutable as $$ select true $$;
 grant execute on function send_feedback(text, text), join_waitlist(uuid, date, text, text), count_view(uuid), extras_ready() to anon, authenticated;

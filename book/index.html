@@ -33,10 +33,14 @@
 <footer class="foot"><div class="wrap">
 <a class="logo" href="#/"><img class="lockup" src="brand/logo.svg" alt="Bookvo"></a>
 <p data-t="Book anything"></p>
-<p><a href="#/owner" data-t="Register your shop for free"></a></p>
-<p><a href="#/privacy" data-t="Privacy policy"></a> · <a href="#/terms" data-t="Terms of use"></a></p>
-<p><button class="btn line sm" id="feedback" data-act="feedback" data-t="Send feedback"></button></p>
+<div class="foot-cols">
+ <nav><h4 data-t="Find by"></h4><button data-act="all-services" data-t="Service"></button><button data-act="find-area" data-t="Region"></button></nav>
+ <nav><h4>Bookvo</h4><a href="#/about" data-t="About us"></a><button data-act="game" id="game-link" data-t="Pick a card and win" hidden></button></nav>
+ <nav><h4 data-t="Need help?"></h4><button id="feedback" data-act="feedback" data-t="Send feedback"></button><a href="#/terms" data-t="Terms of use"></a><a href="#/privacy" data-t="Privacy policy"></a></nav>
+ <nav><h4 data-t="Own a business?"></h4><a href="#/owner" data-t="Register your shop for free"></a></nav>
+</div>
 <p><button class="btn line sm" id="install" data-act="install" data-t="Install the app" hidden></button></p>
+<p class="foot-lang"><span data-land></span><button class="btn line sm" data-act="flip-lang" data-t="Switch language"></button></p>
 </div></footer>
 <dialog id="modal"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -62,6 +66,8 @@
 <script src="js/photos.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/picker.js"></script>
+<script src="js/footer.js"></script>
+<script src="js/game.js"></script>
 <script src="js/jokes.js"></script>
 <script src="js/report.js"></script>
 <script src="js/yearly.js"></script>

@@ -81,7 +81,7 @@ if (cloudOn) (() => {
     bookings: s => db.bookings.filter(b => b.shopId === s.id && !b.busy).map(b => ({ id: b.id, shop_id: s.id, barber_id: b.barberId || null, service_id: b.days ? b.services[0].id : null, days: b.days || null, trip_id: b.tripId || null, seats: b.seats || null, client_name: b.name, client_phone: b.phone, during: range(b, s),
       services: b.services.map(x => ({ name: x.name, price: x.price, minutes: x.dur })), total: b.total, status: b.status, deposit_ok: !!b.depositOk, note: b.note || '', address: b.address || '',
       pay_method: b.pay?.method ?? null, discount: b.pay?.discount || 0, tip: b.pay?.tip || 0, commission: b.pay?.commission ?? null, paid_on: b.pay?.date ?? null, r24: !!b.r24, r2: !!b.r2 })),
-    coupons: s => (s.coupons || []).map(c => ({ id: c.id, shop_id: s.id, code: c.code, percent: c.percent, until: c.until, active: c.active })),
+    coupons: s => (s.coupons || []).map(c => ({ id: c.id, shop_id: s.id, code: c.code, percent: c.percent, until: c.until, active: c.active, ...(extrasReady ? { in_game: !!c.in_game } : {}) })),
     moves: s => [...db.moves.filter(m => m.shopId === s.id).map(m => ({ id: m.id, shop_id: s.id, day: m.date, type: m.type, amount: m.amount, method: 'cash', barber_id: m.barberId || null, product_id: null, qty: null, note: m.note })),
       ...db.sales.filter(x => x.shopId === s.id).map(x => ({ id: x.id, shop_id: s.id, day: x.date, type: 'sale', amount: x.amount, method: x.method, barber_id: null, product_id: x.productId, qty: x.qty, note: '' }))],
     daily_closes: s => Object.entries(db.closes).filter(([k]) => k.startsWith(s.id + '|')).map(([k, c]) => { const day = k.split('|')[1];
@@ -214,6 +214,8 @@ if (cloudOn) (() => {
   removeWait = async (s, id) => { await rest(`waitlist?id=eq.${id}`, { method: 'DELETE' }); s.waitlist = s.waitlist.filter(w => w.id !== id); };
   countView = s => { if (!owned().includes(s)) rpc('count_view', { p_shop: s.id }, !!session).catch(() => {}); };
   ACT['del-feedback'] = el => { if (confirm(t('Delete this note?'))) manage('feedback?id=eq.' + el.dataset.id, { method: 'DELETE' }); };
+
+  gameCards = () => extrasReady ? rpc('game_cards', {}) : Promise.resolve([]);
 
   /* ---------- حجز العميل ---------- */
   findCoupon = async (s, code) => await rpc('check_coupon', { p_shop: s.id, p_code: code }) || 0;

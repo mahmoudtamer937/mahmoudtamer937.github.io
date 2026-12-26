@@ -8,5 +8,5 @@ Object.assign(LANGS.en.dict, {
   'That time was just taken, pick another': 'Someone just grabbed that time. Pick another?', 'You have no bookings yet.': 'No bookings yet. Go treat yourself!',
   'No shops here yet.': 'Nothing here yet.', 'Cancel this booking?': 'Cancel this one?', 'Thanks for your review': 'Thanks, you rock!', 'Link copied': 'Link copied, share away',
   'Could not reach the server, try again': "Couldn't connect. Give it another shot?", 'Forgot your password?': 'Forgot your password?', 'No one here yet.': 'Nobody here yet.',
-  'Pitchs': 'Pitches', 'Coachs': 'Coaches'
+  'Switch language': 'العربية', 'Pitchs': 'Pitches', 'Coachs': 'Coaches'
 });
