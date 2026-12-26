@@ -1,5 +1,6 @@
-/* الأيقونات المجسمة (مرندرة بـ Blender) وتأثير الضغط على الشاشة. */
-const icon3d = name => `<img class="ic3d" src="brand/3d/${name}.webp" alt="" width="64" height="64" decoding="async">`;
+/* أيقونات الأنشطة وتأثير الضغط على الشاشة. */
+/* "ليل ونور": خط ذهبي منور على بلاطة خضرا غامقة (الرسومات من icons.js) */
+const icon3d = name => `<span class="ic3d" data-n="${name}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS[name] || ''}</svg></span>`;
 {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   /* مذنب صغير بيلف حوالين مكان الضغطة ويختفي. t من 0 لـ 1 */
@@ -38,10 +39,9 @@ const icon3d = name => `<img class="ic3d" src="brand/3d/${name}.webp" alt="" wid
     const hit = e.target.closest('button, a, label, li');
     if (!hit) return;
     navigator.vibrate?.(8);
-    // الأيقونة بتلف لفة كاملة. الضغطة ممكن تعيد رسم الصفحة، فبندور على الأيقونة الجديدة
-    const src = hit.querySelector('.ic3d')?.getAttribute('src');
-    if (src) setTimeout(() => document.querySelectorAll(`img[src="${src}"]`).forEach(img => img.animate(
-      [{ transform: 'perspective(300px) rotateY(0) scale(1)' }, { transform: 'perspective(300px) rotateY(180deg) scale(1.25)', offset: .5 }, { transform: 'perspective(300px) rotateY(360deg) scale(1)' }],
-      { duration: 620, easing: 'ease-in-out', composite: 'replace' })), 30);
+    // الأيقونة بتنور وتكبر سنة. الضغطة ممكن تعيد رسم الصفحة، فبندور على الأيقونة الجديدة
+    const name = hit.querySelector('.ic3d')?.dataset.n;
+    if (name) setTimeout(() => document.querySelectorAll(`.ic3d[data-n="${name}"]`).forEach(el => el.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.1)', filter: 'brightness(1.35)', offset: .45 }, { transform: 'scale(1)' }], { duration: 360, easing: 'ease-out' })), 30);
   }, { passive: true });
 }

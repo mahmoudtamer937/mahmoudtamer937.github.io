@@ -379,3 +379,11 @@ html,body{overflow-x:clip}
 /* مساحة تحت عشان زرار المساعد مايغطيش لينكات آخر الصفحة */
 .foot{padding-bottom:84px}
 #install[hidden]{display:none}
+/* أيقونات "ليل ونور" (بتلغي ستايل المجسمات اللي فوق) */
+span.ic3d{display:grid;place-items:center;flex:none;border-radius:32%;background:radial-gradient(circle at 50% 120%,#1d5a4f,#061f1c 72%);filter:none;object-fit:initial}
+span.ic3d svg{width:56%;height:56%;fill:none;stroke:#ffd58a;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #f4a940) drop-shadow(0 0 5px rgba(244,169,64,.55))}
+.cats .ic3d,.steps .ic3d,.cover>.ic3d,.helper-fab .ic3d{animation:none!important}
+.cats .tabs .ic3d svg{width:64%;height:64%;stroke-width:1.8;filter:none}
+.cats div button:hover .ic3d{transform:none;filter:brightness(1.2)}
+.cover>.ic3d{width:88px;height:88px;margin:-44px 0 0 -44px;box-shadow:0 8px 18px rgba(0,0,0,.3)}
+@media(max-width:640px){.top nav a .ic3d svg{filter:none;stroke-width:1.8;width:64%;height:64%}}
