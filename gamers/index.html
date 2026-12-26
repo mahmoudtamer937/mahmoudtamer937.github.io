@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحارة للجيمرز</title>
+<meta name="claude:search" content="صفحة عرض لفكرة مكان جيمرز وشباب على شكل حارة مصرية: خريطة تفاعلية للمحلات، حاسبة خروجة للشلة، عضويات، جدول بطولات، وحاسبة استثمار بأرقام قابلة للتعديل. Gaming lounge investment concept in Arabic.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;800&display=swap">
+<style>
+/* layout: a street you walk down — sign, map, outing ticket, club, week, house rules, numbers */
+:root{
+  color-scheme:light;
+  --ground:#e8edf8; --paper:#ffffff; --ink:#17153a; --mute:#55547a;
+  --blue:#2140c8; --red:#ff5533; --sun:#ffc720; --mint:#12a873;
+  --display:'Lalezar','Tajawal',system-ui,sans-serif;
+  --body:'Tajawal',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--ground);color:var(--ink);font:500 17px/1.7 var(--body)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.25;text-wrap:balance}
+h2{font-size:clamp(34px,6vw,52px)}
+section{padding:56px 0 8px;scroll-margin-top:60px}
+.lead{color:var(--mute);max-width:60ch;margin:4px 0 24px}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+
+nav{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff}
+nav .wrap{display:flex;gap:18px;overflow-x:auto;white-space:nowrap;padding-top:10px;padding-bottom:10px}
+nav a{text-decoration:none;font-weight:800;font-size:15px}
+nav a:first-child{color:var(--sun);margin-inline-end:auto}
+
+.sign{display:inline-block;background:var(--blue);color:#fff;border-radius:14px;padding:6px;box-shadow:0 8px 0 rgba(23,21,58,.18)}
+.sign>span{display:block;border:3px solid #fff;border-radius:9px;padding:4px 26px 10px;font-family:var(--display);text-align:center}
+header{padding:48px 0 0;display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center}
+header .sign>span{font-size:clamp(64px,13vw,132px);line-height:1.15}
+header .sign small{display:block;font-size:22px;color:var(--sun);line-height:1}
+header h1{font-size:clamp(30px,4.6vw,44px)}
+header p{margin:10px 0 20px;color:var(--mute)}
+.btn{display:inline-block;background:var(--red);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:6px 24px;font:800 17px var(--body);text-decoration:none;box-shadow:0 4px 0 var(--ink);cursor:pointer}
+.btn.alt{background:var(--paper)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+
+/* the alley */
+.map{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:12px 0;background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:14px}
+.street{grid-column:2;grid-row:1/7;margin:0 10px;border-radius:12px;background:var(--ink);position:relative}
+.street::after{content:"";position:absolute;inset:14px 50% 14px auto;border-inline-start:4px dashed var(--sun)}
+.shop{font:400 clamp(19px,3.4vw,28px)/1.25 var(--display);color:var(--ink);border:3px solid var(--ink);border-radius:12px;background:var(--c);min-height:86px;padding:22px 8px 8px;cursor:pointer;position:relative;overflow:hidden}
+.shop::before{content:"";position:absolute;inset:0 0 auto 0;height:16px;background:repeating-linear-gradient(90deg,var(--ink) 0 14px,var(--paper) 14px 28px);border-bottom:3px solid var(--ink)}
+.shop.dark{color:#fff}
+.shop small{display:block;font:500 13px var(--body)}
+.shop[aria-pressed=true]{transform:scale(1.04);box-shadow:0 0 0 4px var(--paper),0 0 0 8px var(--ink)}
+.r{grid-column:1}.l{grid-column:3}
+.panel{margin-top:16px;background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px 32px}
+.panel h3{font-size:34px}
+.panel ul{padding-inline-start:20px}
+
+.two{display:grid;grid-template-columns:1.2fr .8fr;gap:24px;align-items:start}
+.box{background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:22px}
+.picks{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.picks label{border:2px solid var(--ink);border-radius:999px;padding:4px 14px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.picks label:has(:checked){background:var(--sun);font-weight:800}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.field{display:flex;flex-direction:column;justify-content:space-between;font-size:14px;font-weight:800;gap:4px}
+input[type=number]{width:100%;font:800 18px var(--body);color:var(--ink);background:var(--ground);border:2px solid var(--ink);border-radius:10px;padding:6px 10px}
+input[type=checkbox]{accent-color:var(--blue)}
+
+.ticket{background:var(--sun);border:3px solid var(--ink);border-radius:22px;padding:22px;text-align:center}
+.ticket b{display:block;font:400 68px/1.2 var(--display);font-variant-numeric:tabular-nums}
+.ticket hr{border:0;border-top:3px dashed var(--ink);margin:14px -22px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.card{border:3px solid var(--ink);border-radius:18px;padding:20px;background:var(--paper)}
+.card h3{font-size:30px}
+.card ul{padding-inline-start:20px}
+.card.a{border-top:18px solid var(--mint)}
+.card.b{border-top:18px solid var(--blue)}
+.card.c{border-top:18px solid var(--red)}
+
+.scroll{overflow-x:auto;background:var(--paper);border:3px solid var(--ink);border-radius:18px}
+table{width:100%;border-collapse:collapse;min-width:520px;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:10px 16px;border-bottom:1px solid #c9d0e6}
+thead th{background:var(--blue);color:#fff}
+tr:last-child td{border-bottom:0}
+
+.money{background:var(--ink);color:#fff;margin-top:64px;padding:8px 0 56px}
+.money .lead{color:#c9c8e8}
+.money .box{color:var(--ink);margin-bottom:18px}
+.money h3{font-size:26px;margin-bottom:10px}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.totals div{border:3px solid var(--sun);border-radius:18px;padding:14px 18px}
+.totals b{display:block;font:400 38px/1.3 var(--display);color:var(--sun);font-variant-numeric:tabular-nums}
+footer{text-align:center;padding:28px 18px;background:var(--ground);font-size:14px;color:var(--mute)}
+
+@media (max-width:760px){
+  header,.two,.panel{grid-template-columns:minmax(0,1fr)}
+  header{text-align:center}
+  header .btns{justify-content:center}
+  .map{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);padding:10px}
+  .street{margin:0 6px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a href="#top">الحارة</a><a href="#map">الخريطة</a><a href="#outing">خروجتك</a><a href="#club">العضوية</a><a href="#week">الأسبوع</a><a href="#rules">قوانيننا</a><a href="#invest">للمستثمر</a></div></nav>
+
+<main>
+<div class="wrap" id="top">
+  <header>
+    <div>
+      <h1>كل لعبة ليها محل، وكل الشلة ليها مكان.</h1>
+      <p>الحارة مكان واحد للشباب: PC وبلايستيشن وVR وسباقات، وترابيزات، وقهوة، وركن مذاكرة، ومسرح بطولات.</p>
+      <div class="btns"><a class="btn" href="#map">اتمشّى في الحارة</a><a class="btn alt" href="#invest">شوف الأرقام</a></div>
+    </div>
+    <div style="text-align:center"><div class="sign"><span><small>شارع اللعب</small>الحارة</span></div></div>
+  </header>
+
+  <section id="map">
+    <h2>خريطة الحارة</h2>
+    <p class="lead">دوس على أي محل وشوف جواه إيه.</p>
+    <div class="map" id="alley"><div class="street" aria-hidden="true"></div></div>
+    <div class="panel" id="panel" aria-live="polite"></div>
+  </section>
+
+  <section id="outing">
+    <h2>ظبّط خروجتك</h2>
+    <p class="lead">اختار هتلعبوا إيه، وانتو كام، وقد إيه. الأسعار مقترحة.</p>
+    <div class="two">
+      <div class="box">
+        <div class="picks" id="picks"></div>
+        <div class="fields">
+          <label class="field">عدد الشلة<input type="number" id="friends" min="1" max="30" value="4"></label>
+          <label class="field">ساعات لكل نشاط<input type="number" id="hours" min="1" max="8" value="1"></label>
+        </div>
+      </div>
+      <div class="ticket" aria-live="polite">
+        تذكرة الخروجة<b id="total">0</b>جنيه للشلة
+        <hr>
+        <span id="each"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="club">
+    <h2>كارت الحارة</h2>
+    <p class="lead">كل جنيه بتصرفه بنقطة، والنقط بتطلّعك لمستوى أعلى.</p>
+    <div class="cards">
+      <div class="card a"><h3>ضيف</h3><p>من أول زيارة</p><ul><li>حجز من الموبايل</li><li>حساب نقط</li><li>دخول البطولات المفتوحة</li></ul></div>
+      <div class="card b"><h3>ابن الحارة</h3><p>من 1,500 نقطة</p><ul><li>خصم 10% على اللعب</li><li>حجز بدري للبطولات</li><li>حفظ إعدادات جهازك</li></ul></div>
+      <div class="card c"><h3>كبير الحارة</h3><p>من 5,000 نقطة</p><ul><li>خصم 20% على اللعب</li><li>ساعة أوضة خاصة كل شهر</li><li>اسمك على حيطة الأبطال</li></ul></div>
+    </div>
+  </section>
+
+  <section id="week">
+    <h2>أسبوع الحارة</h2>
+    <p class="lead">كل يوم له سبب تنزل عشانه.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>اليوم</th><th>الحدث</th><th>الميعاد</th></tr></thead>
+      <tbody>
+        <tr><td>السبت</td><td>دوري كورة على البلايستيشن</td><td>6 مساءً</td></tr>
+        <tr><td>الأحد</td><td>ليلة المذاكرة: ساعة لعب هدية بعد ساعتين مذاكرة</td><td>4 مساءً</td></tr>
+        <tr><td>الاثنين</td><td>ساعات البنات في صالة الـPC والـVR</td><td>2 – 6 مساءً</td></tr>
+        <tr><td>الثلاثاء</td><td>تحدي أسرع لفة على السيميوليتر</td><td>طول اليوم</td></tr>
+        <tr><td>الأربعاء</td><td>ورشة ستريمنج ومونتاج</td><td>7 مساءً</td></tr>
+        <tr><td>الخميس</td><td>بطولة شوتر 5 ضد 5</td><td>8 مساءً</td></tr>
+        <tr><td>الجمعة</td><td>يوم العيلة وألعاب الترابيزة</td><td>3 مساءً</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="rules">
+    <h2>قوانين الحارة</h2>
+    <p class="lead">عشان الأهل يطمّنوا والكل ينبسط.</p>
+    <div class="cards">
+      <div class="card"><h3>احترام</h3><p>الشتيمة والتنمر والتحرش معناهم خروج من المكان، ومفيش استثناءات.</p></div>
+      <div class="card"><h3>السن</h3><p>الألعاب بتتفتح حسب التصنيف العمري، والأقل من 16 سنة لهم مواعيد وموافقة ولي أمر.</p></div>
+      <div class="card"><h3>صحتك</h3><p>تنبيه راحة كل ساعتين، وممنوع التدخين، ومفيش أي مراهنات.</p></div>
+    </div>
+  </section>
+</div>
+
+<section class="money" id="invest">
+  <div class="wrap">
+    <h2>للمستثمر</h2>
+    <p class="lead">كل الأرقام هنا افتراضات أولية للتجربة، مش دراسة سوق. غيّرها بأسعار منطقتك والنتيجة هتتحسب لوحدها. الحساب قبل الضرايب.</p>
+    <div class="totals" aria-live="polite">
+      <div>تكلفة التأسيس<b id="capex"></b>جنيه</div>
+      <div>الدخل الشهري<b id="revenue"></b>جنيه</div>
+      <div>صافي الشهر<b id="profit"></b>جنيه</div>
+      <div>استرداد رأس المال<b id="payback"></b><span id="paybackUnit">شهر</span></div>
+    </div>
+    <div class="box"><h3>الأجهزة والأسعار</h3><div class="scroll"><table>
+      <thead><tr><th>المحل</th><th>عدد الأماكن</th><th>سعر الساعة</th><th>تكلفة المكان الواحد</th></tr></thead>
+      <tbody id="stations"></tbody>
+    </table></div></div>
+    <div class="box"><h3>التشغيل</h3><div class="fields">
+      <label class="field">ساعات الشغل في اليوم<input type="number" id="open" min="1" max="24" value="14"></label>
+      <label class="field">نسبة الإشغال %<input type="number" id="occ" min="0" max="100" value="35"></label>
+      <label class="field">صرف القهوة لكل ساعة لعب<input type="number" id="cafe" min="0" value="20"></label>
+      <label class="field">هامش ربح القهوة %<input type="number" id="margin" min="0" max="100" value="60"></label>
+      <label class="field">الإيجار في الشهر<input type="number" id="rent" min="0" step="1000" value="90000"></label>
+      <label class="field">المرتبات في الشهر<input type="number" id="pay" min="0" step="1000" value="110000"></label>
+      <label class="field">كهربا ونت وصيانة<input type="number" id="other" min="0" step="1000" value="75000"></label>
+      <label class="field">ديكور وتجهيز<input type="number" id="fit" min="0" step="10000" value="900000"></label>
+      <label class="field">القهوة والتراخيص<input type="number" id="lic" min="0" step="10000" value="350000"></label>
+      <label class="field">احتياطي<input type="number" id="reserve" min="0" step="10000" value="300000"></label>
+    </div></div>
+  </div>
+</section>
+</main>
+<footer>الحارة فكرة تصميمية تحت الدراسة. الأسماء والأسعار والمواعيد قابلة للتغيير.</footer>
+
+<script>
+var $ = function (id) { return document.getElementById(id); };
+
+// name, tag, colour, white text, description, features
+var shops = [
+  ['صالة الـPC','ألعاب تنافسية','var(--blue)',1,'أجهزة قوية وشاشات سريعة للعب الفردي والفِرَق.',['كراسي مريحة وسماعات','غرفة 5 ضد 5 للفِرَق','حسابك وإعداداتك محفوظة']],
+  ['ركن البلايستيشن','كنب وشاشات كبيرة','var(--sun)',0,'قعدة الصحاب الكلاسيكية.',['شاشات كبيرة وكنب','لحد 4 دراعات','دوري كورة أسبوعي']],
+  ['عالم الـVR','ادخل جوه اللعبة','var(--red)',0,'مساحة حركة آمنة ومشرف مع كل لاعب.',['ألعاب مغامرة ورياضة','تعقيم النظارة بعد كل دور','شاشة للصحاب يتفرجوا']],
+  ['حلبة السباق','سيميوليتر','var(--mint)',0,'دريكسيون ودواسات وكرسي سباق.',['لوحة أسرع لفة','سباق جماعي','تحدي الثلاثاء']],
+  ['القهوة','أكل ومشاريب','var(--paper)',0,'قلب الحارة: كل وارتاح واتفرج على الماتش.',['سندوتشات وسناكس','مشاريب ساقعة وسخنة','طلب من مكانك وانت بتلعب']],
+  ['الترابيزات','بلياردو وبينج','var(--sun)',0,'لعب من غير شاشة.',['بلياردو وبينج بونج وفوسبول','ألعاب بورد وكوتشينة من غير رهان','ترابيزات للعيلة']],
+  ['ركن المذاكرة','هدوء ونت','var(--paper)',0,'ذاكر أو اشتغل وبعدين العب.',['عزل صوت','نت سريع وشواحن','قعدة مجموعات']],
+  ['استوديو الستريم','صوّر وانشر','var(--red)',0,'لصناع المحتوى.',['كاميرا ومايك وإضاءة','خلفية خضرا','ورشة أسبوعية']],
+  ['الأوضة الخاصة','أعياد ميلاد','var(--mint)',0,'أوضة مقفولة لشلتك.',['أعياد ميلاد وتجمعات','شاشة وصوت خاص','باقة أكل']],
+  ['ركن الريترو','ألعاب زمان','var(--blue)',1,'ماكينات أركيد وألعاب الطفولة.',['ماكينات أركيد','أجهزة كلاسيكية','أعلى سكور ياخد هدية']],
+  ['مسرح البطولات','جمهور وجوايز','var(--ink)',1,'المكان اللي الأبطال بيتعرفوا فيه.',['شاشة عرض ومعلّق','ترتيب شهري','رعاية للفِرَق المحلية']],
+  ['محل الحارة','إكسسوارات','var(--paper)',0,'كل اللي الجيمر محتاجه.',['تيشيرتات الحارة','سماعات وماوسات','كروت هدايا']]
+];
+
+function show(i) {
+  var s = shops[i];
+  $('panel').innerHTML = '<div><h3>' + s[0] + '</h3><p>' + s[4] + '</p></div><ul><li>' + s[5].join('</li><li>') + '</li></ul>';
+  Array.prototype.forEach.call(document.querySelectorAll('.shop'), function (b, n) { b.setAttribute('aria-pressed', n === i); });
+}
+shops.forEach(function (s, i) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'shop ' + (i % 2 ? 'l' : 'r') + (s[3] ? ' dark' : '');
+  b.style.setProperty('--c', s[2]);
+  b.style.gridRow = Math.floor(i / 2) + 1;
+  b.innerHTML = s[0] + '<small>' + s[1] + '</small>';
+  b.onclick = function () { show(i); };
+  $('alley').appendChild(b);
+});
+show(0);
+
+// id, name, seats, price per seat-hour, cost per seat
+var st = [['pc','صالة الـPC',20,35,45000],['ps','البلايستيشن',8,70,35000],['vr','الـVR',4,150,40000],['sim','السباق',3,130,80000],['tb','الترابيزات',6,80,25000]];
+st.forEach(function (s) {
+  var cell = function (k, v, label) { return '<td><input type="number" min="0" id="' + s[0] + k + '" value="' + v + '" aria-label="' + label + ' ' + s[1] + '"></td>'; };
+  $('stations').insertAdjacentHTML('beforeend', '<tr><td>' + s[1] + '</td>' + cell('n', s[2], 'عدد') + cell('p', s[3], 'سعر') + cell('c', s[4], 'تكلفة') + '</tr>');
+  var label = document.createElement('label');
+  label.innerHTML = '<input type="checkbox" id="pick-' + s[0] + '"' + (s[0] === 'ps' || s[0] === 'vr' ? ' checked' : '') + '>' + s[1];
+  $('picks').appendChild(label);
+});
+
+function num(id) { var v = parseFloat($(id).value); return v > 0 ? v : 0; }
+function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+
+function update() {
+  var friends = num('friends'), hours = num('hours'), per = 0;
+  st.forEach(function (s) {
+    if (!$('pick-' + s[0]).checked) return;
+    // PC, VR and the simulator are priced per player; a console or table is shared by up to four
+    var units = (s[0] === 'ps' || s[0] === 'tb') ? Math.ceil(friends / 4) : friends;
+    per += units * num(s[0] + 'p') * hours;
+  });
+  $('total').textContent = fmt(per);
+  $('each').textContent = friends ? 'على الواحد حوالي ' + fmt(per / friends) + ' جنيه' : '';
+
+  var full = 0, seats = 0, capex = num('fit') + num('lic') + num('reserve');
+  st.forEach(function (s) {
+    var n = num(s[0] + 'n');
+    seats += n;
+    full += n * num(s[0] + 'p');
+    capex += n * num(s[0] + 'c');
+  });
+  var time = num('open') * 30 * Math.min(num('occ'), 100) / 100;
+  var cafeSales = seats * time * num('cafe');
+  var revenue = full * time + cafeSales;
+  var profit = full * time + cafeSales * Math.min(num('margin'), 100) / 100 - num('rent') - num('pay') - num('other');
+  $('capex').textContent = fmt(capex);
+  $('revenue').textContent = fmt(revenue);
+  $('profit').textContent = (profit < 0 ? 'خسارة ' : '') + fmt(Math.abs(profit));
+  $('payback').textContent = profit > 0 ? Math.ceil(capex / profit) : 'مش هيتسترد';
+  $('paybackUnit').textContent = profit > 0 ? 'شهر' : 'بالأرقام دي';
+}
+document.addEventListener('input', update);
+update();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
