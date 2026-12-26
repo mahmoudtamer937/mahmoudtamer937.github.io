@@ -61,7 +61,7 @@ if (cloudOn) (() => {
 
   /* ---------- تحويل الصفوف ---------- */
   const shopIn = r => ({ id: r.id, type: r.type, country: r.country, name: r.name, gov: r.gov, city: r.city, address: r.address, phone: r.phone, open: r.opens.slice(0, 5), close: r.closes.slice(0, 5),
-    step: TYPES[r.type]?.step || 15, approved: r.approved !== false, offDays: r.off_days, loyalty: r.loyalty, coupons: [], deposit: +(r.deposit || 0), pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, owner: r.owner_id, lat: r.lat ?? null, lng: r.lng ?? null,
+    step: TYPES[r.type]?.step || 15, approved: r.approved !== false, offDays: r.off_days, loyalty: r.loyalty, coupons: [], deposit: +(r.deposit || 0), pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, owner: r.owner_id, photos: [], lat: r.lat ?? null, lng: r.lng ?? null,
     barbers: (r.barbers || []).map(b => ({ id: b.id, name: b.name, commission: +b.commission, active: b.active })),
     services: (r.services || []).filter(x => x.active).map(x => ({ id: x.id, name: x.name, dur: x.minutes, price: +x.price, qty: x.qty })),
     trips: (r.trips || []).map(x => { const at = local(Date.parse(x.starts_at), countryOf(r).tz); return { id: x.id, serviceId: x.service_id, date: at.date, time: hhmm(at.min), seats: x.seats, price: +x.price }; }) });
@@ -143,6 +143,9 @@ if (cloudOn) (() => {
     db = { v: 1, shops: shops.map(shopIn), bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: mine.list.map(b => b.id), favs: mine.favs, remind: mine.remind, sent: mine.sent };
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: r.shop_id, name: r.name || t('Client'), stars: r.stars, text: r.body }));
     couponsReady = await rpc('check_coupon', { p_shop: '00000000-0000-0000-0000-000000000000', p_code: 'x' }).then(() => true, () => false);
+    const photos = await all('shop_photos?select=*&order=created_at').catch(() => null);
+    photosReady = !!photos;
+    for (const p of photos || []) db.shops.find(s => s.id === p.shop_id)?.photos.push({ id: p.id, path: p.path, url: `${CLOUD.url}/storage/v1/object/public/shop-photos/${p.path}` });
     for (const s of owned()) {
       const q = `shop_id=eq.${s.id}`;
       if (couponsReady) s.coupons = await all(`coupons?${q}&order=id`);
@@ -177,6 +180,26 @@ if (cloudOn) (() => {
   addEventListener('hashchange', () => { busyFor = ''; loadBusy().catch(fail); });
   const boot = start;
   start = async () => { const stale = takeRecovery(); await boot(); if (stale) toast(t('This link has expired. Ask for a new one.')); if (session && owned()[0]) sessionStorage.setItem('miaadak.owner', owned()[0].id); render(); document.querySelector('.demo')?.remove(); loadBusy().catch(fail); };
+
+  /* ---------- صور المكان: الملف في التخزين، وسطر ليه في shop_photos ---------- */
+  async function storage(path, method, body) {
+    if (session.expires_at * 1000 < Date.now() + 60000) await refresh();
+    const r = await fetch(`${CLOUD.url}/storage/v1/object/shop-photos/${path}`, { method, body, headers: { apikey: CLOUD.key, authorization: 'Bearer ' + session.access_token, ...(body ? { 'content-type': 'image/jpeg' } : {}) } });
+    if (!r.ok) throw new Error(r.status);
+  }
+  addPhoto = async (s, file) => {
+    const blob = await (await fetch(await shrink(file, 1280, .8))).blob(), id = uid(), path = `${s.id}/${uid()}.jpg`;
+    await storage(path, 'POST', blob);
+    await rest('shop_photos', { method: 'POST', body: { id, shop_id: s.id, path } }).catch(async e => { await storage(path, 'DELETE').catch(() => {}); throw e; });
+    s.photos.push({ id, path, url: `${CLOUD.url}/storage/v1/object/public/shop-photos/${path}` });
+  };
+  removePhoto = async (s, id) => {
+    const p = s.photos.find(x => x.id === id);
+    if (!p) return;
+    await storage(p.path, 'DELETE');
+    await rest(`shop_photos?id=eq.${id}`, { method: 'DELETE' });
+    s.photos = s.photos.filter(x => x.id !== id);
+  };
 
   /* ---------- حجز العميل ---------- */
   findCoupon = async (s, code) => await rpc('check_coupon', { p_shop: s.id, p_code: code }) || 0;
@@ -257,6 +280,7 @@ if (cloudOn) (() => {
     const card = s => `<div class="card"><div class="row between"><b>${esc(s.name)}</b><span class="mut">${t(typeOf(s).label)}</span></div>
       <p class="mut">${where(s)}${s.address ? ' · ' + esc(s.address) : ''}</p><p><a href="tel:${esc(s.phone)}" dir="ltr">${esc(s.phone)}</a></p>
       <p class="mut">${s.services.map(x => `${esc(x.name)} (${money(x.price, s)})`).join(' · ')}</p>
+      <div class="thumbs">${s.photos.map(p => `<figure><img src="${esc(p.url)}" alt="" loading="lazy"><button class="btn bad sm" data-act="drop-photo" data-id="${esc(s.id)}" data-v="${esc(p.id)}">${t('Delete')}</button></figure>`).join('')}</div>
       <button class="btn sm ${s.approved ? 'bad' : 'acc'}" data-act="approve" data-v="${s.approved ? '' : '1'}" data-id="${esc(s.id)}">${t(s.approved ? 'Suspend' : 'Approve')}</button></div>`;
     return `<h1>${t('Site management')}</h1><div class="stats">${stat(t('Waiting for review'), waiting.length)}${stat(t('Live places'), live.length)}${stat(t('Reviews'), db.reviews.length)}</div>
       <h2>${t('Waiting for review')}</h2>${waiting.map(card).join('') || `<div class="card">${t('Nothing waiting.')}</div>`}
@@ -266,6 +290,7 @@ if (cloudOn) (() => {
   const manage = async (path, o) => { try { await rest(path, o); await pull(); render(true); } catch (e) { fail(e); } };
   ACT.approve = el => manage('shops?id=eq.' + el.dataset.id, { method: 'PATCH', body: { approved: !!el.dataset.v } });
   ACT['del-review'] = el => { if (confirm(t('Delete this review?'))) manage('reviews?booking_id=eq.' + el.dataset.id, { method: 'DELETE' }); };
+  ACT['drop-photo'] = el => { if (confirm(t('Delete this photo?'))) removePhoto(shopById(el.dataset.id), el.dataset.v).then(() => render(true)).catch(fail); };
   const basePage = ownerPage;
   ownerPage = tab => {
     const html = basePage(tab), s = owned()[0];

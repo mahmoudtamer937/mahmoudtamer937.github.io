@@ -871,5 +871,16 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "New password": "كلمة السر الجديدة",
  "This link has expired. Ask for a new one.": "اللينك ده انتهى. اطلب واحد جديد.",
  "Could not save the password. Ask for a new link.": "مقدرناش نحفظ كلمة السر. اطلب لينك جديد.",
- "Password changed, sign in with it": "كلمة السر اتغيرت، ادخل بيها"
+ "Password changed, sign in with it": "كلمة السر اتغيرت، ادخل بيها",
+ "Photos": "صور المكان",
+ "Photos of the place": "صور المكان",
+ "Photo of the place": "صورة من المكان",
+ "Photos of your place": "صور مكانك",
+ "They appear inside your page. Up to {n} photos.": "بتظهر جوه صفحتك، لحد {n} صور.",
+ "Add photos": "ضيف صور",
+ "See how clients see your page": "شوف صفحتك زي ما العميل بيشوفها",
+ "Uploading…": "جاري الرفع…",
+ "Some photos could not be added": "فيه صور ما اتضافتش",
+ "Delete this photo?": "تمسح الصورة دي؟",
+ "Photos are not available yet.": "الصور لسه مش متاحة."
 } };

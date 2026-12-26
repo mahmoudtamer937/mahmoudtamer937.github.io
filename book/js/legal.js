@@ -1,7 +1,7 @@
 /* سياسة الخصوصية وشروط الاستخدام. لازم يفضلوا مطابقين للي الموقع بيعمله فعلاً.
    CONTACT: رقم أو إيميل التواصل الرسمي (فاضي لحد ما يتحدد). */
 (() => {
-  const CONTACT = '', UPDATED = '2026-12-24';
+  const CONTACT = '', UPDATED = '2026-12-26';
   const ar = {
     privacy: ['سياسة الخصوصية', [
       ['بنجمع إيه', ['العميل: الاسم، رقم الموبايل، تفاصيل الحجز، العنوان للخدمات المنزلية، أي ملاحظة تكتبها، ورقم التحويل لو دفعت تحويل.', 'صاحب المكان: الإيميل وكلمة المرور (محفوظة مشفرة)، بيانات المكان وموقعه، وبيانات شغله زي الحجوزات والحسابات والمخزون.', 'التقييم: عدد النجوم وكلامك، وبيظهر باسمك الأول بس.']],
@@ -12,7 +12,7 @@
     terms: ['شروط الاستخدام', [
       ['إحنا إيه', ['Bookvo منصة بتوصّل العميل بالمكان وبتنظم الحجز. الخدمة نفسها بيقدمها المكان، وهو المسؤول عن جودتها وأسعارها ومواعيدها والتزامه بالقوانين والتراخيص.']],
       ['العميل', ['اكتب اسمك ورقمك الحقيقيين.', 'لو مش هتقدر تيجي، الغي الحجز.', 'أقصى حاجة 3 حجوزات مفتوحة بنفس الرقم في المكان الواحد.']],
-      ['صاحب المكان', ['بيانات مكانك وأسعارك لازم تكون صحيحة ومحدثة.', 'بيانات عملائك تستخدمها للحجز والتواصل بخصوص خدمتك بس، ومتشاركهاش مع حد.', 'المكان بيظهر بعد المراجعة، ومن حقنا نرفضه أو نوقفه لو خالف الشروط.']],
+      ['صاحب المكان', ['بيانات مكانك وأسعارك لازم تكون صحيحة ومحدثة.', 'بيانات عملائك تستخدمها للحجز والتواصل بخصوص خدمتك بس، ومتشاركهاش مع حد.', 'ارفع صور مكانك وشغلك اللي من حقك تنشرها بس، ومن غير صور لأشخاص من غير موافقتهم.', 'المكان بيظهر بعد المراجعة، ومن حقنا نرفضه أو نوقفه لو خالف الشروط.']],
       ['العربون والغياب', ['المكان ممكن يطلب عربون لتأكيد الحجز، وبيتحوّل له مباشرة، واسترجاعه حسب سياسته.', 'الرقم اللي مايحضرش مرتين في 6 شهور بيتطلب منه عربون في أي حجز جديد.']],
       ['الدفع', ['حالياً مفيش دفع من خلال المنصة. أي تحويل بيروح للمكان مباشرة، والاسترجاع والنزاعات بينك وبينه.']],
       ['التقييمات', ['التقييم لمن زار المكان فعلاً، ومرة واحدة لكل حجز.', 'بنمسح التقييم المسيء أو المزيف.']],
@@ -29,7 +29,7 @@
     terms: ['Terms of use', [
       ['What we are', ['Bookvo connects clients with places and organises bookings. The service itself is provided by the place, which is responsible for its quality, prices, times, laws and licences.']],
       ['Clients', ['Use your real name and number.', 'Cancel if you cannot make it.', 'No more than 3 open bookings per number at one place.']],
-      ['Owners', ['Keep your details and prices true and up to date.', 'Use client data only for bookings and contact about your service, and do not share it.', 'A place appears after review, and we may reject or suspend it if it breaks these terms.']],
+      ['Owners', ['Keep your details and prices true and up to date.', 'Use client data only for bookings and contact about your service, and do not share it.', 'Upload only photos of your place and work that you have the right to publish, with no people shown without their consent.', 'A place appears after review, and we may reject or suspend it if it breaks these terms.']],
       ['Deposits and missed appointments', ['A place may ask for a deposit to confirm a booking. It goes straight to the place, and refunds follow its policy.', 'A number that misses two appointments within 6 months is asked for a deposit on new bookings.']],
       ['Payment', ['There is no payment through the platform yet. Transfers go straight to the place, and refunds and disputes are between you and it.']],
       ['Reviews', ['Only for real visits, once per booking.', 'We remove abusive or fake reviews.']],

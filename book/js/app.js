@@ -77,7 +77,7 @@ function shopCards() {
   }
   if (!list.length) return `<div class="card">${t('No shops here yet.')} <a href="#/owner">${t('Register the first shop in your area')}</a></div>`;
   return `<div class="grid">${list.map(s => `<article class="card" ${color(typeOf(s).group)}>
-    <div class="cover">${icon3d(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${!!fav(s)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
+    <div class="cover">${coverArt(s.type)}${icon3d(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${!!fav(s)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
     <div class="card-body"><h3>${esc(dn(s, s.name))}</h3>
     <div class="stars">${stars(rating(s.id))}</div>
     <div class="mut">${t(typeOf(s).label)}</div>

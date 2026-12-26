@@ -387,3 +387,25 @@ span.ic3d svg{width:56%;height:56%;fill:none;stroke:#ffd58a;stroke-width:1.5;str
 .cats div button:hover .ic3d{transform:none;filter:brightness(1.2)}
 .cover>.ic3d{width:88px;height:88px;margin:-44px 0 0 -44px;box-shadow:0 8px 18px rgba(0,0,0,.3)}
 @media(max-width:640px){.top nav a .ic3d svg{filter:none;stroke-width:1.8;width:64%;height:64%}}
+/* خلفية الكروت "رسومات من الشغل" وصور المكان */
+.cover{background:#0b3530}
+.cover>svg.art{position:absolute;inset:0;width:100%;height:100%;opacity:1}
+.cover>.tag,.cover>button{z-index:1}
+.gallery{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 0 14px;padding-bottom:4px}
+.gallery>*{flex:0 0 min(78%,300px);height:190px;border-radius:var(--r);overflow:hidden;scroll-snap-align:start;border:0;padding:0;background:#0b3530;cursor:pointer}
+.gallery img{width:100%;height:100%;object-fit:cover;display:block}
+.gallery .ph{position:relative;display:grid;place-items:center;cursor:default;flex-basis:min(46%,240px);height:130px}
+.gallery .ph .art{position:absolute;inset:0;width:100%;height:100%}
+.gallery .ph .ic3d{position:relative}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:10px 0}
+.thumbs:empty{display:none}
+.thumbs figure{margin:0;display:grid;gap:6px}
+.thumbs img{width:100%;height:100px;object-fit:cover;border-radius:12px}
+.upload{display:inline-block;cursor:pointer;width:auto}
+.upload input{position:absolute;width:1px;height:1px;opacity:0}
+.big-photo{display:block;max-width:100%;max-height:70vh;margin:0 auto 10px;border-radius:12px}
+/* أيقونات الشريط اللي تحت على الموبايل */
+@media(max-width:640px){
+  .top nav a span.ic3d{display:grid;filter:none;opacity:.55}
+  .top nav a[aria-current=page] span.ic3d{opacity:1;filter:none}
+}
