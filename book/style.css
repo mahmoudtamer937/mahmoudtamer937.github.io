@@ -409,3 +409,11 @@ span.ic3d svg{width:56%;height:56%;fill:none;stroke:#ffd58a;stroke-width:1.5;str
   .top nav a span.ic3d{display:grid;filter:none;opacity:.55}
   .top nav a[aria-current=page] span.ic3d{opacity:1;filter:none}
 }
+/* نافذة "كل الخدمات" */
+#modal input[data-find]{width:100%;margin:0 0 10px}
+.picker{max-height:56vh;overflow-y:auto;margin-bottom:10px}
+.picker h3{margin:10px 0 8px;font-size:.95rem}
+.picker section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.picker button{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:6px 2px;font:inherit;font-size:.74rem;font-weight:600;color:var(--ink);cursor:pointer}
+.picker button[hidden],.picker section[hidden]{display:none}
+.picker .ic3d{width:52px;height:52px}

@@ -98,8 +98,7 @@ function home() {
   <div class="row finder"><button class="btn line" data-act="near" aria-pressed="${view.sort === 'near'}">${icon('nav')} ${t('Nearest to me')}</button><button class="btn line" data-act="map" aria-pressed="${view.map}">${icon('map')} ${t(view.map ? 'Hide map' : 'Show on map')}</button></div>
   ${view.map ? '<div id="map"></div>' : ''}
   <ol class="steps"><li>${icon3d('tap')}${t('Pick a service')}</li><li>${icon3d('clock')}${t('Pick your time')}</li><li>${icon3d('bell')}${t('We remind you')}</li></ol>
-  <nav class="cats" aria-label="${t('Business type')}"><p class="tabs"><button data-act="group" data-id="all" style="--c:#0f7a66" class="${group === 'all' ? 'on' : ''}" aria-pressed="${group === 'all'}">${icon3d('calendar')}${t('All')}</button>${Object.entries(GROUPS).map(([g, name]) => `<button data-act="group" data-id="${g}" ${color(g)} class="${group === g ? 'on' : ''}" aria-pressed="${group === g}">${icon3d('g_' + g)}${t(name)}</button>`).join('')}</p>
-   <div>${(group === 'all' ? FEATURED.map(g => types.find(k => TYPES[k].group === g)).filter(Boolean) : types.filter(k => TYPES[k].group === group)).map(k => `<button data-act="cat" data-id="${k}" ${color(TYPES[k].group)} class="${view.type === k ? 'on' : ''}" aria-pressed="${view.type === k}"><span class="chip">${icon3d(k)}</span>${t(TYPES[k].label)}</button>`).join('')}</div></nav>
+  ${catsNav()}
   <div id="results">${shopCards()}</div>`;
 }
 ACT.fav = el => {
@@ -339,7 +338,7 @@ function upcomingBanner() {
   const soon = myUpcoming().filter(({ b, s }) => { const left = minutesLeft(b, s); return left > 0 && left <= 10080; })
     .map(({ b, s }) => { const left = minutesLeft(b, s), title = left <= 120 ? t('Your booking is in less than two hours') : left <= 1440 ? t('Your booking is within a day') : t('{n} days left until your booking', { n: Math.ceil(left / 1440) });
       return `<div class="card remind" role="status">${icon('bell')}<div><b>${title}</b><br>${esc(dn(s, s.name))} · ${whenText(b)}</div></div>`; });
-  return soon.concat(nextVisits().map(({ b, s }) => `<div class="card remind" role="status">${icon('calendar')}<div><b>${t('Time for your next visit')}</b><br><span class="mut">${esc(dn(s, s.name))} · ${t('Last time: {day}', { day: dayName(b.date) })}</span></div><button class="btn acc sm" data-act="again" data-id="${esc(b.id)}">${t('Book again')}</button></div>`)).join('');
+  return soon.concat(nextVisits().map(({ b, s }) => `<div class="card remind" role="status">${icon('calendar')}<div><b>${joke(s)}</b><br><span class="mut">${esc(dn(s, s.name))} · ${t('Last time: {day}', { day: dayName(b.date) })}</span></div><button class="btn acc sm" data-act="again" data-id="${esc(b.id)}">${t('Book again')}</button></div>`)).join('');
 }
 /* آخر زيارة لكل مكان عدى عليها مدة التكرار ومفيش حجز جديد */
 function nextVisits() {
