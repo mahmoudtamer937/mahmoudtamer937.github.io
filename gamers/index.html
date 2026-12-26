@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الحارة للجيمرز</title>
-<meta name="claude:search" content="صفحة عرض لفكرة مكان جيمرز وشباب على شكل حارة مصرية: خريطة تفاعلية للمحلات، حاسبة خروجة للشلة، عضويات، جدول بطولات، وحاسبة استثمار بأرقام قابلة للتعديل. Gaming lounge investment concept in Arabic.">
+<meta name="claude:search" content="صفحة عرض لفكرة مكان ترفيهي للشباب في بدروم 500 متر على شكل حارة مصرية: توزيع المساحة وديكور كل منطقة، خريطة تفاعلية للمحلات، حاسبة خروجة للشلة، عضويات، جدول بطولات، وحاسبة استثمار بأرقام قابلة للتعديل. Gaming lounge investment concept in Arabic.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;800&display=swap">
 <style>
@@ -86,6 +86,14 @@ th,td{text-align:start;padding:10px 16px;border-bottom:1px solid #c9d0e6}
 thead th{background:var(--blue);color:#fff}
 tr:last-child td{border-bottom:0}
 
+.plan{display:flex;flex-wrap:wrap;gap:6px;background:var(--ink);padding:8px;border-radius:18px;margin-bottom:18px}
+.plan i{font:800 14px/1.3 var(--body);font-style:normal;color:#fff;border-radius:8px;padding:10px;min-width:96px;min-height:74px}
+.plan b{display:block;font:400 26px/1.1 var(--display)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:8px}
+
+table.fit{min-width:0}
+table.fit th,table.fit td{padding:8px}
+
 .money{background:var(--ink);color:#fff;margin-top:64px;padding:8px 0 56px}
 .money .lead{color:#c9c8e8}
 .money .box{color:var(--ink);margin-bottom:18px}
@@ -106,17 +114,17 @@ footer{text-align:center;padding:28px 18px;background:var(--ground);font-size:14
 </style>
 </head>
 <body>
-<nav><div class="wrap"><a href="#top">الحارة</a><a href="#map">الخريطة</a><a href="#outing">خروجتك</a><a href="#club">العضوية</a><a href="#week">الأسبوع</a><a href="#rules">قوانيننا</a><a href="#invest">للمستثمر</a></div></nav>
+<nav><div class="wrap"><a href="#top">الحارة</a><a href="#map">الخريطة</a><a href="#space">المساحة والديكور</a><a href="#outing">خروجتك</a><a href="#club">العضوية</a><a href="#week">الأسبوع</a><a href="#rules">قوانيننا</a><a href="#invest">للمستثمر</a></div></nav>
 
 <main>
 <div class="wrap" id="top">
   <header>
     <div>
       <h1>كل لعبة ليها محل، وكل الشلة ليها مكان.</h1>
-      <p>الحارة مكان واحد للشباب: PC وبلايستيشن وVR وسباقات، وترابيزات، وقهوة، وركن مذاكرة، ومسرح بطولات.</p>
+      <p>حارة كاملة تحت الأرض للشباب من 16 سنة، في بدروم 500 متر: PC وبلايستيشن وVR وسباقات، وترابيزات، وقهوة، وركن مذاكرة، ومسرح بطولات.</p>
       <div class="btns"><a class="btn" href="#map">اتمشّى في الحارة</a><a class="btn alt" href="#invest">شوف الأرقام</a></div>
     </div>
-    <div style="text-align:center"><div class="sign"><span><small>شارع اللعب</small>الحارة</span></div></div>
+    <div style="text-align:center"><div class="sign"><span><small>تحت الأرض</small>الحارة</span></div></div>
   </header>
 
   <section id="map">
@@ -124,6 +132,26 @@ footer{text-align:center;padding:28px 18px;background:var(--ground);font-size:14
     <p class="lead">دوس على أي محل وشوف جواه إيه.</p>
     <div class="map" id="alley"><div class="street" aria-hidden="true"></div></div>
     <div class="panel" id="panel" aria-live="polite"></div>
+  </section>
+
+  <section id="space">
+    <h2>500 متر، وكل ركن بشخصية</h2>
+    <p class="lead">توزيع مبدئي لازم مهندس معماري يراجعه على رسم البدروم الحقيقي. اللي بيجمع الديكور كله: يافطة شارع زرقا على باب كل محل، وأرضية أسفلت ليها خط أصفر بيوصلك لكل حتة.</p>
+    <div class="plan" id="plan" aria-hidden="true"></div>
+    <div class="scroll"><table class="fit">
+      <thead><tr><th>المنطقة</th><th>المساحة</th><th>الديكور</th></tr></thead>
+      <tbody id="areas"></tbody>
+    </table></div>
+  </section>
+
+  <section id="basement">
+    <h2>قبل ما تمضي على البدروم</h2>
+    <p class="lead">دي حاجات ممكن توقف المشروع، فاتأكد منها قبل الإيجار.</p>
+    <div class="cards">
+      <div class="card c"><h3>الترخيص</h3><p>اسأل المركز المختص في الحي: هل البدروم ده ينفع يترخّص محل عام ترفيهي؟ بدرومات كتير مخصصة جراج أو مخازن. قانون المحال العامة 154 لسنة 2019 بيمنع التشغيل من غير ترخيص.</p></div>
+      <div class="card b"><h3>الأمان</h3><p>مخرجين منفصلين على الأقل كهدف للتصميم، وإنذار ورشاشات حريق وإضاءة طوارئ، وموافقة الحماية المدنية على عدد الرواد.</p></div>
+      <div class="card a"><h3>المبنى</h3><p>ارتفاع سقف مريح للـVR (يفضل 3 متر)، وعزل رطوبة، وطلمبة صرف، وتهوية ميكانيكية، وقدرة كهربا تكفي الأجهزة والتكييف.</p></div>
+    </div>
   </section>
 
   <section id="outing">
@@ -167,17 +195,17 @@ footer{text-align:center;padding:28px 18px;background:var(--ground);font-size:14
         <tr><td>الثلاثاء</td><td>تحدي أسرع لفة على السيميوليتر</td><td>طول اليوم</td></tr>
         <tr><td>الأربعاء</td><td>ورشة ستريمنج ومونتاج</td><td>7 مساءً</td></tr>
         <tr><td>الخميس</td><td>بطولة شوتر 5 ضد 5</td><td>8 مساءً</td></tr>
-        <tr><td>الجمعة</td><td>يوم العيلة وألعاب الترابيزة</td><td>3 مساءً</td></tr>
+        <tr><td>الجمعة</td><td>ليلة المزيكا الحية وبطولة البلياردو</td><td>7 مساءً</td></tr>
       </tbody>
     </table></div>
   </section>
 
   <section id="rules">
     <h2>قوانين الحارة</h2>
-    <p class="lead">عشان الأهل يطمّنوا والكل ينبسط.</p>
+    <p class="lead">عشان الكل ينبسط وهو مطمّن.</p>
     <div class="cards">
       <div class="card"><h3>احترام</h3><p>الشتيمة والتنمر والتحرش معناهم خروج من المكان، ومفيش استثناءات.</p></div>
-      <div class="card"><h3>السن</h3><p>الألعاب بتتفتح حسب التصنيف العمري، والأقل من 16 سنة لهم مواعيد وموافقة ولي أمر.</p></div>
+      <div class="card"><h3>السن</h3><p>المكان للشباب من 16 سنة، مش للأطفال. والألعاب بتتفتح حسب تصنيفها العمري.</p></div>
       <div class="card"><h3>صحتك</h3><p>تنبيه راحة كل ساعتين، وممنوع التدخين، ومفيش أي مراهنات.</p></div>
     </div>
   </section>
@@ -205,7 +233,8 @@ footer{text-align:center;padding:28px 18px;background:var(--ground);font-size:14
       <label class="field">الإيجار في الشهر<input type="number" id="rent" min="0" step="1000" value="90000"></label>
       <label class="field">المرتبات في الشهر<input type="number" id="pay" min="0" step="1000" value="110000"></label>
       <label class="field">كهربا ونت وصيانة<input type="number" id="other" min="0" step="1000" value="75000"></label>
-      <label class="field">ديكور وتجهيز<input type="number" id="fit" min="0" step="10000" value="900000"></label>
+      <label class="field">ديكور وتشطيب<input type="number" id="fit" min="0" step="10000" value="2000000"></label>
+      <label class="field">تكييف وتهوية وحريق وعزل<input type="number" id="mep" min="0" step="10000" value="900000"></label>
       <label class="field">القهوة والتراخيص<input type="number" id="lic" min="0" step="10000" value="350000"></label>
       <label class="field">احتياطي<input type="number" id="reserve" min="0" step="10000" value="300000"></label>
     </div></div>
@@ -217,6 +246,32 @@ footer{text-align:center;padding:28px 18px;background:var(--ground);font-size:14
 <script>
 var $ = function (id) { return document.getElementById(id); };
 
+// name, square metres, colour, decor (areas add up to 500)
+var areas = [
+  ['صالة الـPC',70,'#2140c8','سايبر: حيطان كحلي، إضاءة زرقا خطية، وسقف مكشوف'],
+  ['البلايستيشن',60,'#ffc720','قهوة بلدي مودرن: كنب واطي، بلاط ملون، ولمبات دافية'],
+  ['الـVR',35,'#ff5533','فضاء: أرضية مبطنة وشبكة خطوط منورة'],
+  ['السباق',18,'#12a873','جراج: كاوتش، صاج، وأعلام سباق'],
+  ['الترابيزات',75,'#8a5a3b','نادي قديم: خشب وطوب ولمبات نحاس فوق كل ترابيزة'],
+  ['القهوة ومسرح البطولات',80,'#17153a','ساحة الحارة: مدرجات خشب، شاشة كبيرة، ولمبات زينة'],
+  ['الأوضة الخاصة',20,'#d43f8d','نيون: حيطة كتابة وإضاءة بتتغير'],
+  ['الستريم',10,'#6b3fd4','استوديو: عزل صوت وخلفية خضرا'],
+  ['الريترو',12,'#e07a00','التمانينات: ماكينات أركيد وبوسترات مرسومة مخصوص'],
+  ['المدخل والمحل',25,'#3b8ea5','سلم النزول جدارية جرافيتي ويافطة الحارة'],
+  ['الحمامات',25,'#7a8099','مرايا كبيرة وقيشاني أزرق، رجال وسيدات منفصل'],
+  ['المطبخ والمخزن',18,'#a3a8bd','عملي وسهل التنضيف'],
+  ['السيرفر والكهربا',7,'#55547a','أوضة مقفولة ومكيفة'],
+  ['الممرات ومسارات الهروب',45,'#2e2e38','أسفلت بخط أصفر وعلامات خروج واضحة']
+];
+areas.forEach(function (a) {
+  var block = document.createElement('i');
+  block.style.cssText = 'flex:' + a[1] + ' 1 ' + a[1] / 5 * 1.4 + '%;background:' + a[2];
+  block.innerHTML = '<b>' + a[1] + '</b> ' + a[0];
+  if (a[2] === '#ffc720' || a[2] === '#a3a8bd') block.style.color = '#17153a';
+  $('plan').appendChild(block);
+  $('areas').insertAdjacentHTML('beforeend', '<tr><td><span class="dot" style="background:' + a[2] + '"></span>' + a[0] + '</td><td>' + a[1] + ' م²</td><td>' + a[3] + '</td></tr>');
+});
+
 // name, tag, colour, white text, description, features
 var shops = [
   ['صالة الـPC','ألعاب تنافسية','var(--blue)',1,'أجهزة قوية وشاشات سريعة للعب الفردي والفِرَق.',['كراسي مريحة وسماعات','غرفة 5 ضد 5 للفِرَق','حسابك وإعداداتك محفوظة']],
@@ -224,7 +279,7 @@ var shops = [
   ['عالم الـVR','ادخل جوه اللعبة','var(--red)',0,'مساحة حركة آمنة ومشرف مع كل لاعب.',['ألعاب مغامرة ورياضة','تعقيم النظارة بعد كل دور','شاشة للصحاب يتفرجوا']],
   ['حلبة السباق','سيميوليتر','var(--mint)',0,'دريكسيون ودواسات وكرسي سباق.',['لوحة أسرع لفة','سباق جماعي','تحدي الثلاثاء']],
   ['القهوة','أكل ومشاريب','var(--paper)',0,'قلب الحارة: كل وارتاح واتفرج على الماتش.',['سندوتشات وسناكس','مشاريب ساقعة وسخنة','طلب من مكانك وانت بتلعب']],
-  ['الترابيزات','بلياردو وبينج','var(--sun)',0,'لعب من غير شاشة.',['بلياردو وبينج بونج وفوسبول','ألعاب بورد وكوتشينة من غير رهان','ترابيزات للعيلة']],
+  ['الترابيزات','بلياردو وبينج','var(--sun)',0,'لعب من غير شاشة.',['بلياردو وبينج بونج وفوسبول','ألعاب بورد وكوتشينة من غير رهان','ليالي تحدي الشلل']],
   ['ركن المذاكرة','هدوء ونت','var(--paper)',0,'ذاكر أو اشتغل وبعدين العب.',['عزل صوت','نت سريع وشواحن','قعدة مجموعات']],
   ['استوديو الستريم','صوّر وانشر','var(--red)',0,'لصناع المحتوى.',['كاميرا ومايك وإضاءة','خلفية خضرا','ورشة أسبوعية']],
   ['الأوضة الخاصة','أعياد ميلاد','var(--mint)',0,'أوضة مقفولة لشلتك.',['أعياد ميلاد وتجمعات','شاشة وصوت خاص','باقة أكل']],
@@ -274,7 +329,7 @@ function update() {
   $('total').textContent = fmt(per);
   $('each').textContent = friends ? 'على الواحد حوالي ' + fmt(per / friends) + ' جنيه' : '';
 
-  var full = 0, seats = 0, capex = num('fit') + num('lic') + num('reserve');
+  var full = 0, seats = 0, capex = num('fit') + num('mep') + num('lic') + num('reserve');
   st.forEach(function (s) {
     var n = num(s[0] + 'n');
     seats += n;
