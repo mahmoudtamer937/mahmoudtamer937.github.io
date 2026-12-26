@@ -4,376 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الحارة للجيمرز</title>
-<meta name="claude:search" content="صفحة عرض لفكرة مكان ترفيهي للشباب في بدروم 500 متر بشارع علم الروم في مرسى مطروح على شكل حارة مصرية: توزيع المساحة وديكور كل منطقة، خريطة تفاعلية للمحلات، حاسبة خروجة للشلة، عضويات، جدول بطولات، وحاسبة استثمار بأرقام قابلة للتعديل. Gaming lounge investment concept in Arabic.">
+<meta name="claude:search" content="تصميم تنفيذي مبسط لمكان ترفيهي للشباب في بدروم 250 متر بمرسى مطروح: صور 3D لكل ركن، مسقط بالمقاسات، قايمة مشتريات، ميزانية تقديرية وخطوات التنفيذ. Basement gaming lounge design in Arabic.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;800&display=swap">
 <style>
-/* layout: a street you walk down — sign, map, outing ticket, club, week, house rules, numbers */
-:root{
-  color-scheme:light;
-  --ground:#e8edf8; --paper:#ffffff; --ink:#17153a; --mute:#55547a;
-  --blue:#2140c8; --red:#ff5533; --sun:#ffc720; --mint:#12a873;
-  --display:'Lalezar','Tajawal',system-ui,sans-serif;
-  --body:'Tajawal',system-ui,-apple-system,'Segoe UI',sans-serif;
-}
+/* layout: photos first, each room with its build list; then plan, money, steps */
+:root{color-scheme:dark;--bg:#10121b;--card:#191c29;--ink:#f3efe6;--mute:#a9abbd;--blue:#2443b8;--sun:#ffc04a;
+--display:'Lalezar','Tajawal',system-ui,sans-serif;--body:'Tajawal',system-ui,'Segoe UI',sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:var(--ground);color:var(--ink);font:500 17px/1.7 var(--body)}
-.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
-h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.25;text-wrap:balance}
-h2{font-size:clamp(34px,6vw,52px)}
-section{padding:56px 0 8px;scroll-margin-top:60px}
-.lead{color:var(--mute);max-width:60ch;margin:4px 0 24px}
-a{color:inherit}
-:focus-visible{outline:3px solid var(--red);outline-offset:3px}
-
-nav{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff}
-nav .wrap{display:flex;gap:18px;overflow-x:auto;white-space:nowrap;padding-top:10px;padding-bottom:10px}
-nav a{text-decoration:none;font-weight:800;font-size:15px}
-nav a:first-child{color:var(--sun);margin-inline-end:auto}
-
-.sign{display:inline-block;background:var(--blue);color:#fff;border-radius:14px;padding:6px;box-shadow:0 8px 0 rgba(23,21,58,.18)}
-.sign>span{display:block;border:3px solid #fff;border-radius:9px;padding:4px 26px 10px;font-family:var(--display);text-align:center}
-header{padding:48px 0 0;display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center}
-header .sign>span{font-size:clamp(64px,13vw,132px);line-height:1.15}
-header .sign small{display:block;font-size:22px;color:var(--sun);line-height:1}
-header h1{font-size:clamp(30px,4.6vw,44px)}
-header p{margin:10px 0 20px;color:var(--mute)}
-.btn{display:inline-block;background:var(--red);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:6px 24px;font:800 17px var(--body);text-decoration:none;box-shadow:0 4px 0 var(--ink);cursor:pointer}
-.btn.alt{background:var(--paper)}
-.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
-.btns{display:flex;gap:12px;flex-wrap:wrap}
-
-/* the alley */
-.map{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:12px 0;background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:14px}
-.street{grid-column:2;grid-row:1/7;margin:0 10px;border-radius:12px;background:var(--ink);position:relative}
-.street::after{content:"";position:absolute;inset:14px 50% 14px auto;border-inline-start:4px dashed var(--sun)}
-.shop{font:400 clamp(19px,3.4vw,28px)/1.25 var(--display);color:var(--ink);border:3px solid var(--ink);border-radius:12px;background:var(--c);min-height:86px;padding:22px 8px 8px;cursor:pointer;position:relative;overflow:hidden}
-.shop::before{content:"";position:absolute;inset:0 0 auto 0;height:16px;background:repeating-linear-gradient(90deg,var(--ink) 0 14px,var(--paper) 14px 28px);border-bottom:3px solid var(--ink)}
-.shop.dark{color:#fff}
-.shop small{display:block;font:500 13px var(--body)}
-.shop[aria-pressed=true]{transform:scale(1.04);box-shadow:0 0 0 4px var(--paper),0 0 0 8px var(--ink)}
-.r{grid-column:1}.l{grid-column:3}
-.panel{margin-top:16px;background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px 32px}
-.panel h3{font-size:34px}
-.panel ul{padding-inline-start:20px}
-
-.two{display:grid;grid-template-columns:1.2fr .8fr;gap:24px;align-items:start}
-.box{background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:22px}
-.picks{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
-.picks label{border:2px solid var(--ink);border-radius:999px;padding:4px 14px;cursor:pointer;display:flex;gap:6px;align-items:center}
-.picks label:has(:checked){background:var(--sun);font-weight:800}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
-.field{display:flex;flex-direction:column;justify-content:space-between;font-size:14px;font-weight:800;gap:4px}
-input[type=number]{width:100%;font:800 18px var(--body);color:var(--ink);background:var(--ground);border:2px solid var(--ink);border-radius:10px;padding:6px 10px}
-input[type=checkbox]{accent-color:var(--blue)}
-
-.ticket{background:var(--sun);border:3px solid var(--ink);border-radius:22px;padding:22px;text-align:center}
-.ticket b{display:block;font:400 68px/1.2 var(--display);font-variant-numeric:tabular-nums}
-.ticket hr{border:0;border-top:3px dashed var(--ink);margin:14px -22px}
-
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
-.card{border:3px solid var(--ink);border-radius:18px;padding:20px;background:var(--paper)}
-.card h3{font-size:30px}
-.card ul{padding-inline-start:20px}
-.card.a{border-top:18px solid var(--mint)}
-.card.b{border-top:18px solid var(--blue)}
-.card.c{border-top:18px solid var(--red)}
-
-.scroll{overflow-x:auto;background:var(--paper);border:3px solid var(--ink);border-radius:18px}
-table{width:100%;border-collapse:collapse;min-width:520px;font-variant-numeric:tabular-nums}
-th,td{text-align:start;padding:10px 16px;border-bottom:1px solid #c9d0e6}
-thead th{background:var(--blue);color:#fff}
-tr:last-child td{border-bottom:0}
-
-.plan{display:flex;flex-wrap:wrap;gap:6px;background:var(--ink);padding:8px;border-radius:18px;margin-bottom:18px}
-.plan i{font:800 14px/1.3 var(--body);font-style:normal;color:#fff;border-radius:8px;padding:10px;min-width:96px;min-height:74px}
-.plan b{display:block;font:400 26px/1.1 var(--display)}
-.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:8px}
-
-table.fit{min-width:0}
-table.fit th,table.fit td{padding:8px}
-
-.money{background:var(--ink);color:#fff;margin-top:64px;padding:8px 0 56px}
-.money .lead{color:#c9c8e8}
-.money .box{color:var(--ink);margin-bottom:18px}
-.money h3{font-size:26px;margin-bottom:10px}
-.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
-.totals div{border:3px solid var(--sun);border-radius:18px;padding:14px 18px}
-.totals b{display:block;font:400 38px/1.3 var(--display);color:var(--sun);font-variant-numeric:tabular-nums}
-footer{text-align:center;padding:28px 18px;background:var(--ground);font-size:14px;color:var(--mute)}
-
-@media (max-width:760px){
-  header,.two,.panel{grid-template-columns:minmax(0,1fr)}
-  header{text-align:center}
-  header .btns{justify-content:center}
-  .map{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);padding:10px}
-  .street{margin:0 6px}
-}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font:500 17px/1.7 var(--body)}
+main,header{max-width:980px;margin:0 auto;padding:0 16px}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.3}
+header{padding-top:28px}
+h1{font-size:clamp(34px,7vw,56px)}
+h2{font-size:36px;margin:52px 0 16px}
+h3{font-size:28px}
+header p{color:var(--mute);margin-bottom:18px}
+figure img{display:block;width:100%;height:auto;aspect-ratio:3/2;background:var(--card)}
+header figure img{border-radius:14px}
+article{background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:28px}
+article .t{padding:16px 18px 18px}
+article h3 span{font:800 15px var(--body);color:var(--sun);margin-inline-start:10px}
+ul{padding-inline-start:20px;columns:2 260px;column-gap:32px}
+article p{margin-top:10px;padding-top:10px;border-top:1px solid #313548;color:var(--mute)}
+article p b{color:var(--ink)}
+.plan{background:var(--card);border-radius:14px;padding:12px}
+.plan svg{display:block;width:100%;max-width:460px;margin:auto;height:auto;font-family:var(--body);fill:var(--ink);text-anchor:middle}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}
+td{padding:9px 14px;border-bottom:1px solid #313548}
+td+td{text-align:end;white-space:nowrap}
+tr.sum td{background:var(--blue);font-weight:800;font-size:20px}
+.note{color:var(--mute);margin-top:10px;font-size:15px}
+ol{padding-inline-start:24px}
+ol li{margin-bottom:10px}
+ol b{font-size:18px}
+ol em{font-style:normal;color:var(--sun);display:block;font-size:15px}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:40px 16px}
 </style>
 </head>
 <body>
-<nav><div class="wrap"><a href="#top">الحارة</a><a href="#map">الخريطة</a><a href="#space">المساحة والديكور</a><a href="#season">الصيف والشتا</a><a href="#outing">خروجتك</a><a href="#club">العضوية</a><a href="#week">الأسبوع</a><a href="#rules">قوانيننا</a><a href="#invest">للمستثمر</a></div></nav>
-
+<header>
+<h1>الحارة، مكان الشباب تحت الأرض</h1>
+<p>بدروم 250 متر في علم الروم بمطروح: بلايستيشن وPC وبلياردو وبينج وقهوة وأوضة خاصة.</p>
+<figure><img src="img/cafe.jpg" alt="القهوة: مدرجات خشب وشاشة كبيرة وكاونتر"></figure>
+<p class="note">كل الصور تصميم 3D بالمقاسات المقترحة، مش صور لمكان حقيقي.</p>
+</header>
 <main>
-<div class="wrap" id="top">
-  <header>
-    <div>
-      <h1>كل لعبة ليها محل، وكل الشلة ليها مكان.</h1>
-      <p>حارة كاملة تحت الأرض للشباب من 16 سنة، في بدروم 500 متر بشارع علم الروم: PC وبلايستيشن وVR وسباقات، وترابيزات، وقهوة، وركن مذاكرة، ومسرح بطولات.</p>
-      <div class="btns"><a class="btn" href="#map">اتمشّى في الحارة</a><a class="btn alt" href="#invest">شوف الأرقام</a></div>
-    </div>
-    <div style="text-align:center"><div class="sign"><span><small>علم الروم · مطروح</small>الحارة</span></div></div>
-  </header>
-
-  <section id="map">
-    <h2>خريطة الحارة</h2>
-    <p class="lead">دوس على أي محل وشوف جواه إيه.</p>
-    <div class="map" id="alley"><div class="street" aria-hidden="true"></div></div>
-    <div class="panel" id="panel" aria-live="polite"></div>
-  </section>
-
-  <section id="space">
-    <h2>500 متر، وكل ركن بشخصية</h2>
-    <p class="lead">توزيع مبدئي لازم مهندس معماري يراجعه على رسم البدروم الحقيقي. اللي بيجمع الديكور كله: يافطة شارع زرقا على باب كل محل، وأرضية أسفلت ليها خط أصفر بيوصلك لكل حتة.</p>
-    <div class="plan" id="plan" aria-hidden="true"></div>
-    <div class="scroll"><table class="fit">
-      <thead><tr><th>المنطقة</th><th>المساحة</th><th>الديكور</th></tr></thead>
-      <tbody id="areas"></tbody>
-    </table></div>
-  </section>
-
-  <section id="basement">
-    <h2>قبل ما تمضي على البدروم</h2>
-    <p class="lead">دي حاجات ممكن توقف المشروع، فاتأكد منها قبل الإيجار.</p>
-    <div class="cards">
-      <div class="card c"><h3>الترخيص</h3><p>اسأل المركز المختص في الحي: هل البدروم ده ينفع يترخّص محل عام ترفيهي؟ بدرومات كتير مخصصة جراج أو مخازن. قانون المحال العامة 154 لسنة 2019 بيمنع التشغيل من غير ترخيص.</p></div>
-      <div class="card b"><h3>الأمان</h3><p>مخرجين منفصلين على الأقل كهدف للتصميم، وإنذار ورشاشات حريق وإضاءة طوارئ، وموافقة الحماية المدنية على عدد الرواد.</p></div>
-      <div class="card a"><h3>المبنى</h3><p>ارتفاع سقف مريح للـVR (يفضل 3 متر)، وعزل رطوبة، وطلمبة صرف، وتهوية ميكانيكية، وقدرة كهربا تكفي الأجهزة والتكييف.</p></div>
-    </div>
-  </section>
-
-  <section id="season">
-    <h2>مطروح ليها موسمين</h2>
-    <p class="lead">المصيف بيجيب زحمة كبيرة، والشتا بيعتمد على أهل البلد. كل موسم له خطة.</p>
-    <div class="cards">
-      <div class="card c"><h3>الصيف: يونيو لسبتمبر</h3><ul><li>افتح لحد متأخر، حسب المواعيد المسموحة</li><li>تذكرة «شلة المصيف» لساعتين</li><li>بطولة كل خميس بين المصيفين وأهل مطروح</li><li>إعلانات على الكورنيش وتيك توك</li></ul></div>
-      <div class="card b"><h3>الشتا: أكتوبر لمايو</h3><ul><li>اشتراك شهري لأهل مطروح</li><li>أسعار طلبة قبل 5 المغرب</li><li>دوري طويل بين شلل المدارس الثانوي والجامعة</li><li>ركن المذاكرة وقت الامتحانات</li></ul></div>
-      <div class="card a"><h3>الافتتاح</h3><ul><li>افتح في مايو قبل الموسم</li><li>ابدأ الشغل في البدروم من الشتا</li><li>زوّد الأجهزة بعد أول صيف لو الطلب استحمل</li><li>البلد ساحلية: عزل الرطوبة والملح أولوية</li></ul></div>
-    </div>
-  </section>
-
-  <section id="outing">
-    <h2>ظبّط خروجتك</h2>
-    <p class="lead">اختار هتلعبوا إيه، وانتو كام، وقد إيه. الأسعار مقترحة.</p>
-    <div class="two">
-      <div class="box">
-        <div class="picks" id="picks"></div>
-        <div class="fields">
-          <label class="field">عدد الشلة<input type="number" id="friends" min="1" max="30" value="4"></label>
-          <label class="field">ساعات لكل نشاط<input type="number" id="hours" min="1" max="8" value="1"></label>
-        </div>
-      </div>
-      <div class="ticket" aria-live="polite">
-        تذكرة الخروجة<b id="total">0</b>جنيه للشلة
-        <hr>
-        <span id="each"></span>
-      </div>
-    </div>
-  </section>
-
-  <section id="club">
-    <h2>كارت الحارة</h2>
-    <p class="lead">كل جنيه بتصرفه بنقطة، والنقط بتطلّعك لمستوى أعلى.</p>
-    <div class="cards">
-      <div class="card a"><h3>ضيف</h3><p>من أول زيارة</p><ul><li>حجز من الموبايل</li><li>حساب نقط</li><li>دخول البطولات المفتوحة</li></ul></div>
-      <div class="card b"><h3>ابن الحارة</h3><p>من 1,500 نقطة</p><ul><li>خصم 10% على اللعب</li><li>حجز بدري للبطولات</li><li>حفظ إعدادات جهازك</li></ul></div>
-      <div class="card c"><h3>كبير الحارة</h3><p>من 5,000 نقطة</p><ul><li>خصم 20% على اللعب</li><li>ساعة أوضة خاصة كل شهر</li><li>اسمك على حيطة الأبطال</li></ul></div>
-    </div>
-  </section>
-
-  <section id="week">
-    <h2>أسبوع الحارة</h2>
-    <p class="lead">كل يوم له سبب تنزل عشانه.</p>
-    <div class="scroll"><table>
-      <thead><tr><th>اليوم</th><th>الحدث</th><th>الميعاد</th></tr></thead>
-      <tbody>
-        <tr><td>السبت</td><td>دوري كورة على البلايستيشن</td><td>6 مساءً</td></tr>
-        <tr><td>الأحد</td><td>ليلة المذاكرة: ساعة لعب هدية بعد ساعتين مذاكرة</td><td>4 مساءً</td></tr>
-        <tr><td>الاثنين</td><td>ساعات البنات في صالة الـPC والـVR</td><td>2 – 6 مساءً</td></tr>
-        <tr><td>الثلاثاء</td><td>تحدي أسرع لفة على السيميوليتر</td><td>طول اليوم</td></tr>
-        <tr><td>الأربعاء</td><td>ورشة ستريمنج ومونتاج</td><td>7 مساءً</td></tr>
-        <tr><td>الخميس</td><td>بطولة شوتر 5 ضد 5</td><td>8 مساءً</td></tr>
-        <tr><td>الجمعة</td><td>ليلة المزيكا الحية وبطولة البلياردو</td><td>7 مساءً</td></tr>
-      </tbody>
-    </table></div>
-  </section>
-
-  <section id="rules">
-    <h2>قوانين الحارة</h2>
-    <p class="lead">عشان الكل ينبسط وهو مطمّن.</p>
-    <div class="cards">
-      <div class="card"><h3>احترام</h3><p>الشتيمة والتنمر والتحرش معناهم خروج من المكان، ومفيش استثناءات.</p></div>
-      <div class="card"><h3>السن</h3><p>المكان للشباب من 16 سنة، مش للأطفال. والألعاب بتتفتح حسب تصنيفها العمري.</p></div>
-      <div class="card"><h3>صحتك</h3><p>تنبيه راحة كل ساعتين، وممنوع التدخين، ومفيش أي مراهنات.</p></div>
-    </div>
-  </section>
-</div>
-
-<section class="money" id="invest">
-  <div class="wrap">
-    <h2>للمستثمر</h2>
-    <p class="lead">أرقام تقديرية لمطروح، مش دراسة سوق. اسأل على الإيجار وأسعار الساعة والأجهزة في المنطقة وعدّلها. الحساب قبل الضرايب.</p>
-    <div class="totals" aria-live="polite">
-      <div>تكلفة التأسيس<b id="capex"></b>جنيه</div>
-      <div>دخل السنة<b id="revenue"></b>جنيه</div>
-      <div>صافي شهر الصيف<b id="summer"></b>جنيه</div>
-      <div>صافي شهر الشتا<b id="winter"></b>جنيه</div>
-      <div>متوسط صافي الشهر<b id="profit"></b>جنيه</div>
-      <div>استرداد رأس المال<b id="payback"></b><span id="paybackUnit">شهر</span></div>
-    </div>
-    <div class="box"><h3>الأجهزة والأسعار</h3><div class="scroll"><table>
-      <thead><tr><th>المحل</th><th>عدد الأماكن</th><th>سعر الساعة</th><th>تكلفة المكان الواحد</th></tr></thead>
-      <tbody id="stations"></tbody>
-    </table></div></div>
-    <div class="box"><h3>التشغيل</h3><div class="fields">
-      <label class="field">ساعات الشغل في اليوم<input type="number" id="open" min="1" max="24" value="14"></label>
-      <label class="field">إشغال الصيف %<input type="number" id="occS" min="0" max="100" value="45"></label>
-      <label class="field">إشغال الشتا %<input type="number" id="occW" min="0" max="100" value="20"></label>
-      <label class="field">شهور الصيف<input type="number" id="months" min="0" max="12" value="4"></label>
-      <label class="field">زيادة أسعار الصيف %<input type="number" id="up" min="0" max="100" value="20"></label>
-      <label class="field">صرف القهوة لكل ساعة لعب<input type="number" id="cafe" min="0" value="15"></label>
-      <label class="field">هامش ربح القهوة %<input type="number" id="margin" min="0" max="100" value="55"></label>
-      <label class="field">الإيجار في الشهر<input type="number" id="rent" min="0" step="1000" value="40000"></label>
-      <label class="field">المرتبات في الشهر<input type="number" id="pay" min="0" step="1000" value="70000"></label>
-      <label class="field">كهربا ونت وصيانة<input type="number" id="other" min="0" step="1000" value="45000"></label>
-      <label class="field">ديكور وتشطيب<input type="number" id="fit" min="0" step="10000" value="1500000"></label>
-      <label class="field">تكييف وتهوية وحريق وعزل<input type="number" id="mep" min="0" step="10000" value="800000"></label>
-      <label class="field">القهوة والتراخيص<input type="number" id="lic" min="0" step="10000" value="300000"></label>
-      <label class="field">احتياطي<input type="number" id="reserve" min="0" step="10000" value="400000"></label>
-    </div></div>
-  </div>
-</section>
+<h2>ركن ركن</h2>
+<article>
+<figure><img src="img/entry.jpg" alt="تصميم المدخل والاستقبال" loading="lazy"></figure>
+<div class="t"><h3>المدخل والاستقبال<span>⁦5 × 5⁩ م</span></h3>
+<ul><li>حيطة كحلي ويافطة الحارة</li><li>كاونتر خشب بشرايح وإضاءة من تحت</li><li>رفوف خشب للمحل</li><li>أرضية خرسانة ملمعة</li></ul>
+<p><b>هتشتري:</b> كاونتر، كاشير، 2 لمبة معلقة، 3 براويز.</p></div>
+</article>
+<article>
+<figure><img src="img/cafe.jpg" alt="تصميم القهوة والشاشة الكبيرة" loading="lazy"></figure>
+<div class="t"><h3>القهوة والشاشة الكبيرة<span>⁦12.5 × 5⁩ م</span></h3>
+<ul><li>مدرجين خشب بمخدات ملونة</li><li>كاونتر قهوة ورفين</li><li>سلسلة لمبات دافية</li><li>حيطة كحلي بإضاءة مخفية</li></ul>
+<p><b>هتشتري:</b> شاشة 120 بوصة أو بروجيكتور، ماكينة قهوة، تلاجة، ترابيزتين، 10 كراسي عالية وواطية.</p></div>
+</article>
+<article>
+<figure><img src="img/tables.jpg" alt="تصميم الترابيزات" loading="lazy"></figure>
+<div class="t"><h3>الترابيزات<span>⁦7 × 5.5⁩ م</span></h3>
+<ul><li>حيطة طوب ديكوري</li><li>أرضية HDF خشبي مقاوم للرطوبة</li><li>لمبة فوق كل ترابيزة</li><li>حامل عصيان وكنبة</li></ul>
+<p><b>هتشتري:</b> ترابيزة بلياردو، ترابيزة بينج بونج، 4 لمبات.</p></div>
+</article>
+<article>
+<figure><img src="img/pc.jpg" alt="تصميم صالة الـPC" loading="lazy"></figure>
+<div class="t"><h3>صالة الـPC<span>⁦5.5 × 5.5⁩ م</span></h3>
+<ul><li>دهان كحلي غامق</li><li>خطين ليد أزرق على الحيطتين</li><li>مكاتب خشب على الحيطة</li><li>تكييف قوي لأن الأجهزة بتسخّن</li></ul>
+<p><b>هتشتري:</b> 8 أجهزة وشاشات، 8 كراسي جيمنج، 8 مكاتب، سويتش شبكة.</p></div>
+</article>
+<article>
+<figure><img src="img/ps.jpg" alt="تصميم ركن البلايستيشن" loading="lazy"></figure>
+<div class="t"><h3>ركن البلايستيشن<span>⁦8.5 × 4.6⁩ م</span></h3>
+<ul><li>3 أقسام بفواصل شرايح خشب</li><li>حيطة كحلي بإضاءة دافية</li><li>كليم تحت كل قعدة</li><li>كنب ألوان دافية</li></ul>
+<p><b>هتشتري:</b> 3 أجهزة، 3 شاشات 55 بوصة، 6 دراعات، 3 كنب، 3 ترابيزات.</p></div>
+</article>
+<article>
+<figure><img src="img/vip.jpg" alt="تصميم الأوضة الخاصة" loading="lazy"></figure>
+<div class="t"><h3>الأوضة الخاصة<span>⁦4 × 3⁩ م</span></h3>
+<ul><li>حيطة حجر ديكوري بإضاءة مخفية</li><li>دهان برتقالي محروق</li><li>كنبتين وكليم</li><li>عزل صوت خلف الدهان</li></ul>
+<p><b>هتشتري:</b> جهاز، شاشة 65 بوصة، كنبتين، ترابيزة.</p></div>
+</article>
+<h2>المسقط</h2>
+<div class="plan"><svg viewBox="-44 -44 548 852" role="img" aria-label="مسقط المكان 12.5 في 20 متر"><rect x="0" y="0" width="200" height="200" fill="#2a3f8f" stroke="#f3efe6" stroke-width="3"/><text x="100.0" y="100.0" font-size="20" font-weight="800">المدخل</text><text x="100.0" y="124.0" font-size="16">⁦5 × 5⁩ م</text><rect x="200" y="0" width="140.0" height="200" fill="#4a4f63" stroke="#f3efe6" stroke-width="3"/><text x="270.0" y="100.0" font-size="20" font-weight="800">الحمامات</text><text x="270.0" y="124.0" font-size="16">⁦3.5 × 5⁩ م</text><rect x="340.0" y="0" width="160" height="200" fill="#4a4f63" stroke="#f3efe6" stroke-width="3"/><text x="420.0" y="100.0" font-size="20" font-weight="800">المطبخ والمخزن</text><text x="420.0" y="124.0" font-size="16">⁦4 × 5⁩ م</text><rect x="0" y="200" width="500.0" height="200" fill="#8a4a2b" stroke="#f3efe6" stroke-width="3"/><text x="250.0" y="300.0" font-size="20" font-weight="800">القهوة والشاشة</text><text x="250.0" y="324.0" font-size="16">⁦12.5 × 5⁩ م</text><rect x="0" y="400" width="280" height="220.0" fill="#1d5c44" stroke="#f3efe6" stroke-width="3"/><text x="140.0" y="510.0" font-size="20" font-weight="800">الترابيزات</text><text x="140.0" y="534.0" font-size="16">⁦7 × 5.5⁩ م</text><rect x="280" y="400" width="220.0" height="220.0" fill="#23306b" stroke="#f3efe6" stroke-width="3"/><text x="390.0" y="510.0" font-size="20" font-weight="800">صالة الـPC</text><text x="390.0" y="534.0" font-size="16">⁦5.5 × 5.5⁩ م</text><rect x="0" y="620.0" width="340.0" height="184.0" fill="#8f6a1c" stroke="#f3efe6" stroke-width="3"/><text x="170.0" y="712.0" font-size="20" font-weight="800">البلايستيشن</text><text x="170.0" y="736.0" font-size="16">⁦8.5 × 4.6⁩ م</text><rect x="340.0" y="620.0" width="160" height="120" fill="#5e2a50" stroke="#f3efe6" stroke-width="3"/><text x="420.0" y="680.0" font-size="20" font-weight="800">الأوضة الخاصة</text><text x="420.0" y="704.0" font-size="16">⁦4 × 3⁩ م</text><rect x="340.0" y="740.0" width="160" height="64.0" fill="#a8322a" stroke="#f3efe6" stroke-width="3"/><text x="420.0" y="772.0" font-size="20" font-weight="800">مخرج طوارئ</text><text x="250" y="-14" font-size="18">عرض المكان 12.5 م</text><text x="-14" y="402" font-size="18" transform="rotate(-90 -14 402)">طول المكان 20 م</text></svg></div>
+<p class="note">مسقط مبدئي على مستطيل 12.5 × 20 متر. لو شكل البدروم مختلف، المهندس يعيد توزيعه. مقاسات الصور تقريبية.</p>
+<h2>الميزانية التقديرية</h2>
+<table><tr><td>أجهزة البلايستيشن الأربعة بالشاشات والقعدة</td><td>340,000</td></tr><tr><td>8 أجهزة PC بالشاشات والمكاتب والكراسي</td><td>440,000</td></tr><tr><td>بلياردو وبينج بونج</td><td>60,000</td></tr><tr><td>تشطيب وديكور (250 م² × 2,200)</td><td>550,000</td></tr><tr><td>تكييف وتهوية وكهربا</td><td>250,000</td></tr><tr><td>إنذار وطفايات ومخرج طوارئ</td><td>80,000</td></tr><tr><td>القهوة: معدات وأثاث وشاشة</td><td>150,000</td></tr><tr><td>ترخيص ورسومات هندسية</td><td>70,000</td></tr><tr><td>احتياطي</td><td>150,000</td></tr><tr class="sum"><td>الإجمالي بالجنيه</td><td>2,090,000</td></tr></table>
+<p class="note">تقديرات للبداية. خد 3 عروض أسعار من مقاولين ومحلات قبل ما تقرر.</p>
+<h2>خطوات التنفيذ</h2>
+<ol><li><b>معاينة وترخيص</b><em>2 لـ4 أسابيع أو أكتر</em>اتأكد من الحي إن البدروم ينفع يترخص، وشوف الرطوبة والمخارج. متمضيش إيجار قبلها.</li><li><b>رسومات تنفيذية</b><em>أسبوعين</em>مهندس ياخد المقاسات الحقيقية ويعدل المسقط على الأعمدة والسلم.</li><li><b>تأسيس</b><em>4 لـ6 أسابيع</em>عزل رطوبة، كهربا، شبكة، تكييف، تهوية، حريق.</li><li><b>تشطيب وديكور</b><em>4 لـ6 أسابيع</em>الأرضيات، الدهان، الطوب، الخشب، الإضاءة، اليافط.</li><li><b>أجهزة وأثاث</b><em>أسبوعين</em>شرا وتركيب وتجربة.</li><li><b>افتتاح تجريبي</b><em>أسبوعين</em>أسبوعين بأسعار مخفضة وتظبيط المشاكل.</li></ol>
 </main>
-<footer>الحارة فكرة تصميمية تحت الدراسة. الأسماء والأسعار والمواعيد قابلة للتغيير.</footer>
-
-<script>
-var $ = function (id) { return document.getElementById(id); };
-
-// name, square metres, colour, decor (areas add up to 500)
-var areas = [
-  ['صالة الـPC',70,'#2140c8','سايبر: حيطان كحلي، إضاءة زرقا خطية، وسقف مكشوف'],
-  ['البلايستيشن',60,'#ffc720','قعدة بدوي مودرن: كليم مطروحي، كنب واطي، ولمبات دافية'],
-  ['الـVR',35,'#ff5533','فضاء: أرضية مبطنة وشبكة خطوط منورة'],
-  ['السباق',18,'#12a873','جراج: كاوتش، صاج، وأعلام سباق'],
-  ['الترابيزات',75,'#8a5a3b','نادي قديم: خشب وطوب ولمبات نحاس فوق كل ترابيزة'],
-  ['القهوة ومسرح البطولات',80,'#17153a','ساحة الحارة: مدرجات خشب، شاشة كبيرة، ولمبات زينة'],
-  ['الأوضة الخاصة',20,'#d43f8d','كهف سيوة: حيطان ملمس ملح صخري وإضاءة عنبرية'],
-  ['الستريم',10,'#6b3fd4','استوديو: عزل صوت وخلفية خضرا'],
-  ['الريترو',12,'#e07a00','التمانينات: ماكينات أركيد وبوسترات مرسومة مخصوص'],
-  ['المدخل والمحل',25,'#3b8ea5','سلم النزول جدارية بحر مطروح ويافطة الحارة'],
-  ['الحمامات',25,'#7a8099','مرايا كبيرة وقيشاني أزرق، رجال وسيدات منفصل'],
-  ['المطبخ والمخزن',18,'#a3a8bd','عملي وسهل التنضيف'],
-  ['السيرفر والكهربا',7,'#55547a','أوضة مقفولة ومكيفة'],
-  ['الممرات ومسارات الهروب',45,'#2e2e38','أسفلت بخط أصفر وعلامات خروج واضحة']
-];
-areas.forEach(function (a) {
-  var block = document.createElement('i');
-  block.style.cssText = 'flex:' + a[1] + ' 1 ' + a[1] / 5 * 1.4 + '%;background:' + a[2];
-  block.innerHTML = '<b>' + a[1] + '</b> ' + a[0];
-  if (a[2] === '#ffc720' || a[2] === '#a3a8bd') block.style.color = '#17153a';
-  $('plan').appendChild(block);
-  $('areas').insertAdjacentHTML('beforeend', '<tr><td><span class="dot" style="background:' + a[2] + '"></span>' + a[0] + '</td><td>' + a[1] + ' م²</td><td>' + a[3] + '</td></tr>');
-});
-
-// name, tag, colour, white text, description, features
-var shops = [
-  ['صالة الـPC','ألعاب تنافسية','var(--blue)',1,'أجهزة قوية وشاشات سريعة للعب الفردي والفِرَق.',['كراسي مريحة وسماعات','غرفة 5 ضد 5 للفِرَق','حسابك وإعداداتك محفوظة']],
-  ['ركن البلايستيشن','كنب وشاشات كبيرة','var(--sun)',0,'قعدة الصحاب الكلاسيكية.',['شاشات كبيرة وكنب','لحد 4 دراعات','دوري كورة أسبوعي']],
-  ['عالم الـVR','ادخل جوه اللعبة','var(--red)',0,'مساحة حركة آمنة ومشرف مع كل لاعب.',['ألعاب مغامرة ورياضة','تعقيم النظارة بعد كل دور','شاشة للصحاب يتفرجوا']],
-  ['حلبة السباق','سيميوليتر','var(--mint)',0,'دريكسيون ودواسات وكرسي سباق.',['لوحة أسرع لفة','سباق جماعي','تحدي الثلاثاء']],
-  ['القهوة','أكل ومشاريب','var(--paper)',0,'قلب الحارة: كل وارتاح واتفرج على الماتش.',['سندوتشات وسناكس','مشاريب ساقعة وسخنة','طلب من مكانك وانت بتلعب']],
-  ['الترابيزات','بلياردو وبينج','var(--sun)',0,'لعب من غير شاشة.',['بلياردو وبينج بونج وفوسبول','ألعاب بورد وكوتشينة من غير رهان','ليالي تحدي الشلل']],
-  ['ركن المذاكرة','هدوء ونت','var(--paper)',0,'ذاكر أو اشتغل وبعدين العب.',['عزل صوت','نت سريع وشواحن','قعدة مجموعات']],
-  ['استوديو الستريم','صوّر وانشر','var(--red)',0,'لصناع المحتوى.',['كاميرا ومايك وإضاءة','خلفية خضرا','ورشة أسبوعية']],
-  ['الأوضة الخاصة','أعياد ميلاد','var(--mint)',0,'أوضة مقفولة لشلتك.',['أعياد ميلاد وتجمعات','شاشة وصوت خاص','باقة أكل']],
-  ['ركن الريترو','ألعاب زمان','var(--blue)',1,'ماكينات أركيد وألعاب الطفولة.',['ماكينات أركيد','أجهزة كلاسيكية','أعلى سكور ياخد هدية']],
-  ['مسرح البطولات','جمهور وجوايز','var(--ink)',1,'المكان اللي الأبطال بيتعرفوا فيه.',['شاشة عرض ومعلّق','ترتيب شهري','رعاية للفِرَق المحلية']],
-  ['محل الحارة','إكسسوارات','var(--paper)',0,'كل اللي الجيمر محتاجه.',['تيشيرتات الحارة','سماعات وماوسات','كروت هدايا']]
-];
-
-function show(i) {
-  var s = shops[i];
-  $('panel').innerHTML = '<div><h3>' + s[0] + '</h3><p>' + s[4] + '</p></div><ul><li>' + s[5].join('</li><li>') + '</li></ul>';
-  Array.prototype.forEach.call(document.querySelectorAll('.shop'), function (b, n) { b.setAttribute('aria-pressed', n === i); });
-}
-shops.forEach(function (s, i) {
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'shop ' + (i % 2 ? 'l' : 'r') + (s[3] ? ' dark' : '');
-  b.style.setProperty('--c', s[2]);
-  b.style.gridRow = Math.floor(i / 2) + 1;
-  b.innerHTML = s[0] + '<small>' + s[1] + '</small>';
-  b.onclick = function () { show(i); };
-  $('alley').appendChild(b);
-});
-show(0);
-
-// id, name, seats, price per seat-hour, cost per seat
-var st = [['pc','صالة الـPC',16,30,65000],['ps','البلايستيشن',8,60,90000],['vr','الـVR',3,100,60000],['sim','السباق',2,100,120000],['tb','الترابيزات',6,70,30000]];
-st.forEach(function (s) {
-  var cell = function (k, v, label) { return '<td><input type="number" min="0" id="' + s[0] + k + '" value="' + v + '" aria-label="' + label + ' ' + s[1] + '"></td>'; };
-  $('stations').insertAdjacentHTML('beforeend', '<tr><td>' + s[1] + '</td>' + cell('n', s[2], 'عدد') + cell('p', s[3], 'سعر') + cell('c', s[4], 'تكلفة') + '</tr>');
-  var label = document.createElement('label');
-  label.innerHTML = '<input type="checkbox" id="pick-' + s[0] + '"' + (s[0] === 'ps' || s[0] === 'vr' ? ' checked' : '') + '>' + s[1];
-  $('picks').appendChild(label);
-});
-
-function num(id) { var v = parseFloat($(id).value); return v > 0 ? v : 0; }
-function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
-
-function update() {
-  var friends = num('friends'), hours = num('hours'), per = 0;
-  st.forEach(function (s) {
-    if (!$('pick-' + s[0]).checked) return;
-    // PC, VR and the simulator are priced per player; a console or table is shared by up to four
-    var units = (s[0] === 'ps' || s[0] === 'tb') ? Math.ceil(friends / 4) : friends;
-    per += units * num(s[0] + 'p') * hours;
-  });
-  $('total').textContent = fmt(per);
-  $('each').textContent = friends ? 'على الواحد حوالي ' + fmt(per / friends) + ' جنيه' : '';
-
-  var full = 0, seats = 0, capex = num('fit') + num('mep') + num('lic') + num('reserve');
-  st.forEach(function (s) {
-    var n = num(s[0] + 'n');
-    seats += n;
-    full += n * num(s[0] + 'p');
-    capex += n * num(s[0] + 'c');
-  });
-  function month(occ, rate) {
-    var time = num('open') * 30 * Math.min(occ, 100) / 100;
-    var play = full * time * rate, cafeSales = seats * time * num('cafe');
-    return {
-      revenue: play + cafeSales,
-      profit: play + cafeSales * Math.min(num('margin'), 100) / 100 - num('rent') - num('pay') - num('other')
-    };
-  }
-  var summer = month(num('occS'), 1 + num('up') / 100), winter = month(num('occW'), 1);
-  var m = Math.min(num('months'), 12);
-  var year = summer.profit * m + winter.profit * (12 - m);
-  var signed = function (n) { return (n < 0 ? 'خسارة ' : '') + fmt(Math.abs(n)); };
-  $('capex').textContent = fmt(capex);
-  $('revenue').textContent = fmt(summer.revenue * m + winter.revenue * (12 - m));
-  $('summer').textContent = signed(summer.profit);
-  $('winter').textContent = signed(winter.profit);
-  $('profit').textContent = signed(year / 12);
-  $('payback').textContent = year > 0 ? Math.ceil(capex / (year / 12)) : 'مش هيتسترد';
-  $('paybackUnit').textContent = year > 0 ? 'شهر' : 'بالأرقام دي';
-}
-document.addEventListener('input', update);
-update();
-</script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<footer>الحارة، تصميم مبدئي تحت الدراسة.</footer>
 </body>
 </html>
