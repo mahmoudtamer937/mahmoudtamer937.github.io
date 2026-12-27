@@ -1240,5 +1240,9 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "United States": "أمريكا",
  "We are not open in {name} yet. You will see places in Egypt for now.": "لسه مافتحناش في {name}. هتشوف أماكن مصر دلوقتي.",
  "Continue": "يلا",
- "No places in {name} yet. You will see places in Egypt.": "لسه مافيش أماكن في {name}. هتشوف أماكن مصر."
+ "No places in {name} yet. You will see places in Egypt.": "لسه مافيش أماكن في {name}. هتشوف أماكن مصر.",
+ "Trust and safety": "الأمان والتواصل",
+ "Common questions": "أسئلة شائعة",
+ "Ask for a quote": "اطلب عرض سعر",
+ "Guides": "دلائل ونصايح"
 } };
