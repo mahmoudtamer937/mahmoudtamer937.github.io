@@ -226,7 +226,7 @@ if (cloudOn) (() => {
 
   /* ---------- التحقق من صاحب المكان: البطاقة بتتحفظ في مكان خاص ---------- */
   const MISSING = { shop_name: 'Business name (3 letters or more)', phone: 'A valid mobile number for the business', address: 'The full address', services: 'At least one service with a price',
-    full_name: 'Your full name as on the ID (three names)', id_number: 'A correct national ID number (age 18 or more)', id_used: 'This ID is already used by another account', id_photo: 'A clear photo of the ID card',
+    full_name: 'Your three-part name as on the ID', id_number: 'A correct national ID number (age 18 or more)', id_used: 'This ID is already used by another account', id_photo: 'Clear photos of both sides of the ID card',
     blocked: 'This account was suspended. Send us a note from the bottom of the page.' };
   async function idFile(path, method, body) {
     if (session.expires_at * 1000 < Date.now() + 60000) await refresh();
@@ -236,24 +236,30 @@ if (cloudOn) (() => {
   }
   ACT.verify = () => { const s = owned()[0]; modal(`<h2>${t('Verify my place')}</h2><form data-form="verify">
     <label>${t('Address')}<input name="address" maxlength="100" required value="${esc(s.address)}"></label>
-    ${field('Your full name as on the ID', 'name="full" maxlength="80" required autocomplete="name"')}
+    ${field('Your three-part name as on the ID', 'name="full" maxlength="80" required autocomplete="name"')}
     ${field('National ID number', 'name="nid" inputmode="numeric" dir="ltr" maxlength="14" required autocomplete="off"')}
-    ${field('Photo of the ID card (front)', 'name="card" type="file" accept="image/*" required')}
+    ${field('ID card: front', 'name="card" type="file" accept="image/*" required')}
+    ${field('ID card: back', 'name="back" type="file" accept="image/*" required')}
     <label class="check"><span><input type="checkbox" name="agree" required> ${t('These details are mine and correct, and I agree to them being kept for verification.')}</span></label>
     <ul class="missing bad-t"></ul><button class="btn acc">${t('Send')}</button></form>`); };
   let verifying = false;
   FORM.verify = async f => {
-    const s = owned()[0], file = f.elements.card.files[0], list = f.querySelector('.missing');
-    if (verifying || !file || !f.elements.agree.checked) return;
+    const s = owned()[0], files = [f.elements.card.files[0], f.elements.back.files[0]], list = f.querySelector('.missing');
+    if (verifying || !files[0] || !files[1] || !f.elements.agree.checked) return;
     verifying = true; list.innerHTML = '';
     try {
       const address = f.elements.address.value.trim();
       if (address !== s.address) { await rest('shops?id=eq.' + s.id, { method: 'PATCH', body: { address } }); s.address = address; snapshot(); }
-      const img = await createImageBitmap(file), small = Math.max(img.width, img.height) < 600; img.close();
-      if (small) { list.innerHTML = `<li>${t(MISSING.id_photo)}</li>`; return; }
-      const blob = await (await fetch(await shrink(file, 1600, .85))).blob(), path = `${session.user.id}/${uid()}.jpg`;
-      await idFile(path, 'POST', blob);
-      const missing = await rpc('submit_verification', { p_shop: s.id, p_name: f.elements.full.value.trim(), p_id: digits(f.elements.nid.value).replace(/\s/g, ''), p_path: path }, true);
+      const paths = [];
+      for (const file of files) {
+        const img = await createImageBitmap(file), small = Math.max(img.width, img.height) < 600; img.close();
+        if (small) { list.innerHTML = `<li>${t(MISSING.id_photo)}</li>`; return; }
+      }
+      for (const file of files) {
+        const blob = await (await fetch(await shrink(file, 1600, .85))).blob(), path = `${session.user.id}/${uid()}.jpg`;
+        await idFile(path, 'POST', blob); paths.push(path);
+      }
+      const missing = await rpc('submit_verification', { p_shop: s.id, p_name: f.elements.full.value.trim(), p_id: digits(f.elements.nid.value).replace(/\s/g, ''), p_path: paths[0], p_back: paths[1] }, true);
       if (missing.length) list.innerHTML = missing.map(k => `<li>${t(MISSING[k] || k)}</li>`).join('');
       else { await pull(); closeModal(); render(); toast(t('Approved! Your place is now visible to clients')); }
     } catch (e) { fail(e); } finally { verifying = false; }
@@ -343,7 +349,7 @@ if (cloudOn) (() => {
       <p class="mut">${where(s)}${s.address ? ' · ' + esc(s.address) : ''}</p><p><a href="tel:${esc(s.phone)}" dir="ltr">${esc(s.phone)}</a></p>
       <p class="mut">${s.services.map(x => `${esc(x.name)} (${money(x.price, s)})`).join(' · ')}</p>
       <div class="thumbs">${s.photos.map(p => `<figure><img src="${esc(p.url)}" alt="" loading="lazy"><button class="btn bad sm" data-act="drop-photo" data-id="${esc(s.id)}" data-v="${esc(p.id)}">${t('Delete')}</button></figure>`).join('')}</div>
-      ${(db.checks || []).filter(v => v.shop_id === s.id).map(v => `<p class="mut">${esc(v.full_name)} · <bdi>${esc(v.id_number)}</bdi></p><p><button class="btn line sm" data-act="see-id" data-v="${esc(v.id_path)}">${t('See the ID card')}</button></p>`).join('')}
+      ${(db.checks || []).filter(v => v.shop_id === s.id).map(v => `<p class="mut">${esc(v.full_name)} · <bdi>${esc(v.id_number)}</bdi></p><p class="row"><button class="btn line sm" data-act="see-id" data-v="${esc(v.id_path)}">${t('See the ID card')}</button><button class="btn line sm" data-act="see-id" data-v="${esc(v.id_back_path)}">${t('See the back')}</button></p>`).join('')}
       <button class="btn sm ${s.approved ? 'bad' : 'acc'}" data-act="approve" data-v="${s.approved ? '' : '1'}" data-id="${esc(s.id)}">${t(s.approved ? 'Suspend' : 'Approve')}</button></div>`;
     return `<h1>${t('Site management')}</h1><div class="stats">${stat(t('Waiting for review'), waiting.length)}${stat(t('Live places'), live.length)}${stat(t('Reviews'), db.reviews.length)}</div>
       <h2>${t('Waiting for review')}</h2>${waiting.map(card).join('') || `<div class="card">${t('Nothing waiting.')}</div>`}

@@ -16,8 +16,24 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(circle at 50% 120%,#1d5a4f,#061f1c 70%);color:#ffd58a;font-family:Alexandria,sans-serif;transition:opacity .35s}
+#splash img{width:200px;height:auto}
+#splash p{margin:0;font-family:'Aref Ruqaa',serif;font-size:1.3rem}
+#splash i{position:relative;width:64px;height:64px;margin-top:14px;border-radius:32%;background:radial-gradient(circle at 50% 120%,#1d5a4f,#061f1c 72%);box-shadow:0 0 0 1px rgba(255,213,138,.25),0 10px 24px rgba(0,0,0,.35);display:grid;place-items:center}
+#splash svg{width:36px;height:36px;fill:none;stroke:#ffd58a;stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 0 2px #f4a940) drop-shadow(0 0 6px rgba(244,169,64,.6));animation:spin 1s linear infinite}
+#splash.done{opacity:0;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#splash svg{animation-duration:3s}}
+</style>
+<noscript><style>#splash{display:none}</style></noscript>
 </head>
 <body>
+<div id="splash" role="status" aria-label="Loading">
+<img src="brand/logo-light.svg" alt="Bookvo" width="200" height="53">
+<p>احجز أي حاجة</p>
+<i><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg></i>
+</div>
 <header class="top"><div class="wrap">
 <a class="logo" href="#/"><img class="lockup" src="brand/logo.svg" alt="Bookvo"></a>
 <nav>
@@ -77,6 +93,12 @@
 <script src="js/password.js"></script>
 <script src="js/install.js"></script>
 <script src="js/cloud.js"></script>
-<script>start();</script>
+<script>
+const endSplash = () => { const el = document.getElementById('splash'); if (!el) return; el.classList.add('done'); setTimeout(() => el.remove(), 400); };
+setTimeout(endSplash, 12000); // لو النت واقف، ماتفضلش الشاشة معلقة
+const tagline = document.querySelector('#splash p');
+try { if ((localStorage.getItem('miaadak.lang') || 'ar') !== 'ar') tagline.textContent = 'Book anything'; } catch (e) { /* التخزين مقفول */ }
+start().finally(endSplash);
+</script>
 </body>
 </html>

@@ -14,6 +14,7 @@ create table if not exists shop_verifications (
   full_name text not null,
   id_number text not null,
   id_path text not null,
+  id_back_path text not null,
   approved boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -51,7 +52,7 @@ values ('id-cards', 'id-cards', false, 2097152, '{image/jpeg}')
 on conflict (id) do update set public = false, file_size_limit = 2097152, allowed_mime_types = '{image/jpeg}';
 create or replace function can_add_id(folder text) returns boolean
 language sql stable security definer set search_path = public as
-$$ select folder = auth.uid()::text and (select count(*) from storage.objects o where o.bucket_id = 'id-cards' and (storage.foldername(o.name))[1] = folder) < 6 $$;
+$$ select folder = auth.uid()::text and (select count(*) from storage.objects o where o.bucket_id = 'id-cards' and (storage.foldername(o.name))[1] = folder) < 12 $$;
 grant execute on function can_add_id(text) to authenticated;
 drop policy if exists id_upload on storage.objects;
 create policy id_upload on storage.objects for insert to authenticated
@@ -77,7 +78,7 @@ begin
 end $$;
 
 -- بيرجع قايمة الناقص. لو فاضية يبقى المكان اتقبل
-create or replace function submit_verification(p_shop uuid, p_name text, p_id text, p_path text) returns text[]
+create or replace function submit_verification(p_shop uuid, p_name text, p_id text, p_path text, p_back text) returns text[]
 language plpgsql security definer set search_path = public as $$
 declare s shops; missing text[] := '{}';
 begin
@@ -92,17 +93,19 @@ begin
   if coalesce(array_length(regexp_split_to_array(trim(p_name), '\s+'), 1), 0) < 3 then missing := missing || 'full_name'::text; end if;
   if not coalesce(eg_id_ok(p_id), false) then missing := missing || 'id_number'::text;
   elsif exists (select 1 from shop_verifications v where v.id_number = p_id and v.owner_id <> auth.uid()) then missing := missing || 'id_used'::text; end if;
-  if p_path is null or split_part(p_path, '/', 1) <> auth.uid()::text
-    or not exists (select 1 from storage.objects where bucket_id = 'id-cards' and name = p_path) then missing := missing || 'id_photo'::text; end if;
+  -- صورتين مختلفتين (وش وضهر) في فولدر صاحب الحساب
+  if p_path is null or p_back is null or p_path = p_back
+    or (select count(*) from storage.objects where bucket_id = 'id-cards' and name in (p_path, p_back) and (storage.foldername(name))[1] = auth.uid()::text) < 2
+    then missing := missing || 'id_photo'::text; end if;
   if array_length(missing, 1) is null then
-    insert into shop_verifications (shop_id, owner_id, full_name, id_number, id_path, approved)
-    values (s.id, auth.uid(), trim(p_name), p_id, p_path, true)
-    on conflict (shop_id) do update set full_name = excluded.full_name, id_number = excluded.id_number, id_path = excluded.id_path, approved = true, created_at = now();
+    insert into shop_verifications (shop_id, owner_id, full_name, id_number, id_path, id_back_path, approved)
+    values (s.id, auth.uid(), trim(p_name), p_id, p_path, p_back, true)
+    on conflict (shop_id) do update set full_name = excluded.full_name, id_number = excluded.id_number, id_path = excluded.id_path, id_back_path = excluded.id_back_path, approved = true, created_at = now();
     update shops set approved = true where id = s.id;
   end if;
   return missing;
 end $$;
 create or replace function verify_ready() returns boolean language sql immutable as $$ select true $$;
-revoke execute on function submit_verification(uuid, text, text, text) from anon, public;
-grant execute on function submit_verification(uuid, text, text, text) to authenticated;
+revoke execute on function submit_verification(uuid, text, text, text, text) from anon, public;
+grant execute on function submit_verification(uuid, text, text, text, text) to authenticated;
 grant execute on function shop_team(uuid), verify_ready() to anon, authenticated;
