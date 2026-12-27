@@ -525,3 +525,17 @@ html{background:#f7f1e8}
 #welcome select{display:block;width:100%;padding:13px 16px;border:1.5px solid var(--line);border-radius:16px;background-color:#fff;font-size:16px}
 #welcome .go{display:block;width:100%;margin-top:12px;padding:12px;border:0;border-radius:99px;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:700;cursor:pointer}
 #welcome .alt{margin-top:12px;border:0;background:none;color:var(--primary);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer}
+/* زجاج شفاف: الهوية تبان من ورا المساحات البيضا. النوافذ المنبثقة سايبينها مصمتة عشان القراية */
+:root{--mut:#3d524d}
+.card,.stat,.steps li,.grid>.card,.hero .filters,.govs button,.cats div button,.cats .tabs button,.tabs a,.demo,.foot{background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25)}
+.card,.grid>.card,.hero .filters,.govs button,.cats div button,.tabs a{border:1px solid rgba(255,255,255,.6)}
+.grid>.card .card-body{background:none}
+.card .card,.card .check,.card .stats .stat,.card .slots button:not(.on),.card .days button:not(.on),.card .segs button:not(.on),.card .chipbox{background:rgba(255,255,255,.55)}
+.hero .filters input,.hero .filters select,.card input:not([type=checkbox]):not([type=radio]),.card select,.card textarea{background-color:rgba(255,255,255,.66)}
+.finder .btn.line,.card .btn.line{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.top{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+.cats div button.on,.cats .tabs button.on{background:rgba(255,255,255,.8)}
+/* على الموبايل التمويه على طبقة ورا الشريط، عشان القايمة السفلية (fixed) تفضل في مكانها */
+@media(max-width:640px){.top{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}.top::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}.top nav{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
+/* متصفح مابيدعمش التمويه: نزود البياض عشان الكلام يفضل واضح */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card,.stat,.steps li,.grid>.card,.hero .filters,.foot,.top,.top nav{background:rgba(255,255,255,.88)}}
