@@ -23,8 +23,8 @@
 #splash svg{width:185px;height:185px;fill:none;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(0 0 7px rgba(244,169,64,.55))}
 #splash .track{stroke:rgba(255,213,138,.15);stroke-width:4}
 #splash .run{stroke:#ffd58a;stroke-width:5;stroke-dasharray:28 72;animation:run 1.6s linear infinite}
-#splash .tick{stroke:#f4a940;stroke-width:13;stroke-dasharray:105;animation:draw 2.4s ease-in-out infinite}
-#splash .dot{fill:#fff;animation:drop 2.4s ease-in-out infinite}
+#splash .tick{stroke:#f4a940;stroke-width:13;stroke-dasharray:105;animation:draw 1.8s ease-in-out infinite}
+#splash .dot{fill:#fff;animation:drop 1.8s ease-in-out infinite}
 #splash.done{opacity:0;pointer-events:none}
 @keyframes run{to{stroke-dashoffset:-100}}
 @keyframes draw{0%{stroke-dashoffset:105}28%,86%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
@@ -105,7 +105,7 @@ const endSplash = () => { const el = document.getElementById('splash'); if (!el)
 setTimeout(endSplash, 12000); // لو النت واقف، ماتفضلش الشاشة معلقة
 const tagline = document.querySelector('#splash p');
 try { if ((localStorage.getItem('miaadak.lang') || 'ar') !== 'ar') tagline.textContent = 'Book anything'; } catch (e) { /* التخزين مقفول */ }
-start().finally(() => setTimeout(endSplash, Math.max(0, 1200 - performance.now())));
+start().finally(() => setTimeout(endSplash, Math.max(0, 650 - performance.now())));
 </script>
 </body>
 </html>
