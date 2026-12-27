@@ -517,3 +517,15 @@ html{background:#f7f1e8}
 @media(min-width:800px){.hero:has(.filters){padding-bottom:300px}}
 /* على الموبايل: اللوجو على اليمين والقلب والقايمة على الشمال (خانة اللوجو اتجاهها ltr) */
 @media(max-width:640px){[dir=rtl] .top .logo{margin:0 0 0 auto}}
+/* شاشة اختيار الدولة */
+#welcome{width:min(400px,92vw);border:0;border-radius:26px;padding:22px 20px;text-align:center;background:#fffdf9;color:var(--ink)}
+#welcome::backdrop{background:rgba(8,48,43,.55);backdrop-filter:blur(4px)}
+#welcome img{height:34px}
+#welcome h2{margin:10px 0 14px;font-size:1.35rem}
+#welcome div{display:grid;gap:8px}
+#welcome div button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;border:1.5px solid var(--line);border-radius:16px;background:#fff;color:inherit;font:inherit;font-size:.95rem;cursor:pointer;text-align:start}
+#welcome div button span{font-size:1.35rem}
+#welcome div button b{flex:1;font-weight:600}
+#welcome div button small{color:var(--mut)}
+#welcome div button.on{border-color:var(--acc);background:#fff6e6}
+#welcome .alt{margin-top:12px;border:0;background:none;color:var(--primary);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer}
