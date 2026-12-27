@@ -43,7 +43,7 @@ function insights(s, f, prev) {
 
 function plan(s, f, from, to) {
   const lost = clientList(s).filter(c => SEGMENTS.lost.test(c, s)).length, vip = clientList(s).filter(c => c.visits >= 3).length;
-  const ticket = f.ticket || Math.min(...s.services.map(x => x.price).filter(p => p > 0), Infinity) || 0;
+  const ticket = f.ticket || Math.min(...mainServices(s).map(x => x.price).filter(p => p > 0), Infinity) || 0;
   const open = [0, 1, 2, 3, 4, 5, 6].filter(d => !s.offDays.includes(d)), quiet = open.sort((a, b) => (f.week[a] || 0) - (f.week[b] || 0))[0] ?? 0;
   const best = top(f.svcMoney)[0], service = best ? dn(s, best[0]) : s.services[0] ? dn(s, s.services[0].name) : '';
   const monthly = Math.round(f.revenue / Math.max(1, daysBetween(from, to)) * 30);

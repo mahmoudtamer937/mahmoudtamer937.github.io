@@ -125,24 +125,28 @@ const shopHead = s => `<div class="card shop-head" ${color(typeOf(s).group)}><h1
    <button class="btn line sm" data-act="share" data-id="${esc(s.id)}">${t('Share')}</button></div></div>`;
 const bindInput = (label, name, on, value, extra) => `<label>${t(label)}<input name="${name}" data-on="${on}" value="${esc(value)}" ${extra || ''}></label>`;
 /* حجز بالأيام أو بالمقاعد */
+/* إضافات الإيجار والرحلات: سعرها لكل يوم أو لكل فرد */
+const pickedAddons = (s, main) => addonsOf(s, main).filter(x => wiz.services.includes(x.id));
+const addonSum = (s, main) => sum(pickedAddons(s, main), x => x.price);
+const addonRows = (s, main, unit) => { const list = addonsOf(s, main); return !list.length ? '' : `<div class="addons"><p class="mut">${t('Add to it?')}</p>${list.map(x => `<label class="check"><span><input type="checkbox" data-on="svc" value="${esc(x.id)}" ${wiz.services.includes(x.id) ? 'checked' : ''}>${esc(dn(s, x.name))} <span class="mut">${unit}</span></span><b>${money(x.price, s)}</b></label>`).join('')}</div>`; };
 function otherPage(s) {
-  if (!wiz || wiz.shopId !== s.id) wiz = { shopId: s.id, date: '', days: 1, pick: '', seats: 1, name: null, phone: null };
+  if (!wiz || wiz.shopId !== s.id) wiz = { shopId: s.id, date: '', days: 1, pick: '', services: [], seats: 1, name: null, phone: null };
   const last = db.bookings.find(b => db.mine.includes(b.id)), today = now(s).date;
   wiz.date ||= addDays(today, 1);
   let choose, total = 0, ok = false;
   if (modeOf(s) === 'daily') {
-    const list = s.services.map(x => ({ x, free: unitsFree(s, x, wiz.date, wiz.days) }));
+    const list = mainServices(s).map(x => ({ x, free: unitsFree(s, x, wiz.date, wiz.days) }));
     const chosen = list.find(o => o.x.id === wiz.pick && o.free > 0);
-    if (chosen) { total = chosen.x.price * wiz.days; ok = true; }
+    if (chosen) { total = (chosen.x.price + addonSum(s, chosen.x)) * wiz.days; ok = true; }
     choose = `<div class="filters">${bindInput('Start date', 'date', 'wdate', wiz.date, `type="date" min="${today}" max="${addDays(today, 365)}"`)}
       <label>${t('Number of days or nights')}<select data-on="wdays">${Array.from({ length: 30 }, (_, i) => opt(String(i + 1), String(i + 1), String(wiz.days))).join('')}</select></label></div>
-      ${list.map(o => `<label class="check"><span><input type="radio" name="pick" data-on="wpick" value="${esc(o.x.id)}" ${o === chosen ? 'checked' : ''} ${o.free > 0 ? '' : 'disabled'}>${esc(dn(s, o.x.name))} <span class="mut">${o.free > 0 ? t('Available: {n}', { n: o.free }) : t('Fully booked')}</span></span><b>${money(o.x.price, s)} / ${t('day')}</b></label>`).join('')}`;
+      ${list.map(o => `<label class="check"><span><input type="radio" name="pick" data-on="wpick" value="${esc(o.x.id)}" ${o === chosen ? 'checked' : ''} ${o.free > 0 ? '' : 'disabled'}>${esc(dn(s, o.x.name))} <span class="mut">${o.free > 0 ? t('Available: {n}', { n: o.free }) : t('Fully booked')}</span></span><b>${money(o.x.price, s)} / ${t('day')}</b></label>${o === chosen ? addonRows(s, o.x, t('per day')) : ''}`).join('')}`;
   } else {
     const list = s.trips.filter(x => x.date > today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map(x => ({ x, left: seatsLeft(s, x), sv: s.services.find(v => v.id === x.serviceId) })).filter(o => o.sv);
     const chosen = list.find(o => o.x.id === wiz.pick && o.left >= wiz.seats);
-    if (chosen) { total = chosen.x.price * wiz.seats; ok = true; }
+    if (chosen) { total = (chosen.x.price + addonSum(s, chosen.sv)) * wiz.seats; ok = true; }
     choose = `<label>${t('Number of seats')}<select data-on="wseats">${Array.from({ length: 10 }, (_, i) => opt(String(i + 1), String(i + 1), String(wiz.seats))).join('')}</select></label>
-      ${list.map(o => `<label class="check"><span><input type="radio" name="pick" data-on="wpick" value="${esc(o.x.id)}" ${o === chosen ? 'checked' : ''} ${o.left >= wiz.seats ? '' : 'disabled'}>${esc(dn(s, o.sv.name))}<br><span class="mut">${dayName(o.x.date)} · ${time12(toMin(o.x.time))} · ${t('Seats left: {n}', { n: o.left })}</span></span><b>${money(o.x.price, s)}</b></label>`).join('') || `<p class="mut">${t('No upcoming dates yet.')}</p>`}`;
+      ${list.map(o => `<label class="check"><span><input type="radio" name="pick" data-on="wpick" value="${esc(o.x.id)}" ${o === chosen ? 'checked' : ''} ${o.left >= wiz.seats ? '' : 'disabled'}>${esc(dn(s, o.sv.name))}<br><span class="mut">${dayName(o.x.date)} · ${time12(toMin(o.x.time))} · ${t('Seats left: {n}', { n: o.left })}</span></span><b>${money(o.x.price, s)}</b></label>${o === chosen ? addonRows(s, o.sv, t('per person')) : ''}`).join('') || `<p class="mut">${t('No upcoming dates yet.')}</p>`}`;
   }
   return `${shopHead(s)}<div class="card">${choose}</div>
    <div class="card"><h2>${t('Total: {total}', { total: money(total, s) })}</h2><form data-form="other">
@@ -164,11 +168,11 @@ FORM.other = f => {
   if (mode === 'daily') {
     const x = s.services.find(v => v.id === wiz.pick);
     if (!x || wiz.date < today || unitsFree(s, x, wiz.date, wiz.days) < 1) { render(true); return toast(t('No longer available, pick another')); }
-    Object.assign(b, { date: wiz.date, start: toMin(s.open), days: wiz.days, dur: wiz.days * 1440, services: [{ ...x }], total: x.price * wiz.days });
+    Object.assign(b, { date: wiz.date, start: toMin(s.open), days: wiz.days, dur: wiz.days * 1440, services: [x, ...pickedAddons(s, x)].map(v => ({ ...v })), total: (x.price + addonSum(s, x)) * wiz.days });
   } else {
     const trip = s.trips.find(v => v.id === wiz.pick), x = trip && s.services.find(v => v.id === trip.serviceId);
     if (!x || trip.date <= today || seatsLeft(s, trip) < wiz.seats) { render(true); return toast(t('No longer available, pick another')); }
-    Object.assign(b, { date: trip.date, start: toMin(trip.time), dur: 60, tripId: trip.id, seats: wiz.seats, services: [{ ...x }], total: trip.price * wiz.seats });
+    Object.assign(b, { date: trip.date, start: toMin(trip.time), dur: 60, tripId: trip.id, seats: wiz.seats, services: [x, ...pickedAddons(s, x)].map(v => ({ ...v })), total: (trip.price + addonSum(s, x)) * wiz.seats });
   }
   const way = f.elements.pay.value, ref = (wiz.ref || '').trim();
   if (needDeposit(s, b.total, phone, way)) return;

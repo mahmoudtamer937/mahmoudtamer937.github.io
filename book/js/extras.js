@@ -41,7 +41,7 @@ function withWaitlist(html, s) {
     return html.includes(end) ? html.replace(end, () => end + waitBox(s, wiz.date)) : html;
   }
   let day = null;
-  if (mode === 'daily') { if (s.services.length && s.services.every(x => unitsFree(s, x, wiz.date, wiz.days) < 1)) day = wiz.date; }
+  if (mode === 'daily') { if (s.services.length && mainServices(s).every(x => unitsFree(s, x, wiz.date, wiz.days) < 1)) day = wiz.date; }
   else { const next = s.trips.filter(x => x.date > now(s).date).sort((a, b) => a.date.localeCompare(b.date));
     if (next.length && next.every(x => seatsLeft(s, x) < wiz.seats)) day = next[0].date; }
   return day ? html + `<div class="card">${waitBox(s, day)}</div>` : html;

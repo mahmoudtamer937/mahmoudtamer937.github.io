@@ -110,7 +110,7 @@ const closeKey = (shopId, date) => shopId + '|' + date;
 const isClosed = (shopId, date) => !!db.closes[closeKey(shopId, date)]?.locked;
 
 /* ---------- بيانات تجريبية ---------- */
-const demoExtras = s => { if (modeOf(s) === 'time') s.services.push(...(EXTRAS[s.type] || []).slice(0, 3).map(([n, d, p]) => ({ id: uid(), name: LANGS.ar.dict[n] || n, dur: d, price: p, addonOf: s.services[0].id }))); };
+const demoExtras = s => { const time = modeOf(s) === 'time', first = s.services[0].id; s.services.push(...(EXTRAS[s.type] || []).slice(0, 3).map(([n, d, p]) => ({ id: uid(), name: LANGS.ar.dict[n] || n, dur: time ? d : 0, price: p, addonOf: first, ...(time ? {} : { qty: 1 }) }))); };
 async function makeShop(o) {
   const id = uid(), mode = TYPES[o.type || 'barber'].mode || 'time';
   return {
@@ -168,7 +168,7 @@ async function seedTypes() {
 function demoTrips() {
   let added = false;
   db.shops.filter(s => s.demo && modeOf(s) === 'seats' && !s.trips.some(x => x.date > now(s).date)).forEach(s => {
-    for (let d = 2; d <= 14; d += 4) s.services.forEach(x => s.trips.push({ id: uid(), serviceId: x.id, date: addDays(now(s).date, d), time: '09:00', seats: x.qty, price: x.price }));
+    for (let d = 2; d <= 14; d += 4) mainServices(s).forEach(x => s.trips.push({ id: uid(), serviceId: x.id, date: addDays(now(s).date, d), time: '09:00', seats: x.qty, price: x.price }));
     added = true;
   });
   if (added) save();

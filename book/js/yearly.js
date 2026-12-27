@@ -13,7 +13,7 @@ function occupancy(s, from, to) {
   if (modeOf(s) === 'seats') return percent(sum(list, b => b.seats || 0), sum(s.trips.filter(x => inRange(x.date, start, to)), x => x.seats));
   let open = 0;
   for (let d = start; d <= to; d = addDays(d, 1)) if (!s.offDays.includes(weekday(d))) open++;
-  if (modeOf(s) === 'daily') return percent(sum(list, b => b.days || 0), sum(s.services, x => x.qty) * daysBetween(start, to));
+  if (modeOf(s) === 'daily') return percent(sum(list, b => b.days || 0), sum(mainServices(s), x => x.qty) * daysBetween(start, to));
   const { open: o, close } = hours(s);
   return percent(sum(list, b => b.dur), open * (close - o) * Math.max(1, s.barbers.filter(b => b.active).length));
 }

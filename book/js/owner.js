@@ -184,11 +184,12 @@ function addonPicker(s) {
   if (!addonsReady || !mainServices(s).length) return '';
   const have = new Set(s.services.map(x => dn(s, x.name))), ideas = (EXTRAS[s.type] || []).filter(([n]) => !have.has(t(n)));
   return `<label>${t('Extra on a service?')}<select name="addon">${opt('', t('No, a main service'))}${mainServices(s).map(x => opt(x.id, t('Extra on: {name}', { name: esc(dn(s, x.name)) }))).join('')}</select></label>
-    ${ideas.length ? `<p class="mut">${t('Popular extras, tap one and set your price')}</p><div class="ideas">${ideas.map(([n, d, p]) => `<button type="button" data-act="idea" data-v="${esc(t(n))}" data-d="${d}" data-p="${p}">+ ${esc(t(n))}</button>`).join('')}</div>` : ''}`;
+    ${modeOf(s) === 'time' ? '' : `<p class="mut">${t(modeOf(s) === 'seats' ? 'The extra price is per person.' : 'The extra price is per day.')}</p>`}${ideas.length ? `<p class="mut">${t('Popular extras, tap one and set your price')}</p><div class="ideas">${ideas.map(([n, d, p]) => `<button type="button" data-act="idea" data-v="${esc(t(n))}" data-d="${d}" data-p="${p}">+ ${esc(t(n))}</button>`).join('')}</div>` : ''}`;
 }
 ACT.idea = el => {
   const f = el.closest('form'), e = f.elements;
-  e.name.value = el.dataset.v; e.dur.value = el.dataset.d; e.price.value = el.dataset.p;
+  e.name.value = el.dataset.v; e.price.value = el.dataset.p;
+  if (e.dur) e.dur.value = el.dataset.d;
   if (!e.addon.value) e.addon.value = mainServices(me())[0].id;
   e.price.focus();
 };
@@ -197,15 +198,16 @@ ACT.idea = el => {
 function otherSettings(s) {
   const seats = modeOf(s) === 'seats';
   const trips = seats ? `<div class="card"><h3>${t('Upcoming dates')}</h3>${table([t('Service'), t('Day'), t('Seats')], s.trips.filter(x => x.date >= bizToday(s)).sort((a, b) => a.date.localeCompare(b.date)).map(x => [esc(dn(s, s.services.find(v => v.id === x.serviceId)?.name || '')), `${x.date} ${esc(x.time)}`, `${x.seats - seatsLeft(s, x)} / ${x.seats}`]))}
-    <form data-form="trip"><label>${t('Service')}<select name="sv">${s.services.map(x => opt(x.id, dn(s, x.name))).join('')}</select></label>${field('Day', `type="date" name="date" min="${bizToday(s)}" required`)}${field('Time', 'type="time" name="time" value="09:00" required')}<button class="btn">${t('Add date')}</button></form></div>` : '';
-  return `<div class="card"><h3>${t('Services and prices')}</h3>${table([t('Service'), t('Price'), t(seats ? 'Seats' : 'Units')], s.services.map(x => [esc(dn(s, x.name)), cash(x.price), x.qty]))}
-    <form data-form="unit">${field('Service name (an existing one is updated)', 'name="name" required maxlength="40"')}${field('Price', 'name="price" inputmode="decimal" required')}${field(seats ? 'Seats' : 'Units', 'name="qty" inputmode="numeric" required')}<button class="btn">${t('Save service')}</button></form></div>${trips}`;
+    <form data-form="trip"><label>${t('Service')}<select name="sv">${mainServices(s).map(x => opt(x.id, dn(s, x.name))).join('')}</select></label>${field('Day', `type="date" name="date" min="${bizToday(s)}" required`)}${field('Time', 'type="time" name="time" value="09:00" required')}<button class="btn">${t('Add date')}</button></form></div>` : '';
+  return `<div class="card"><h3>${t('Services and prices')}</h3>${table([t('Service'), t('Price'), t(seats ? 'Seats' : 'Units')], mainServices(s).flatMap(x => [x, ...addonsOf(s, x)]).map(x => [(isAddon(s, x) ? '↳ ' : '') + esc(dn(s, x.name)), cash(x.price), isAddon(s, x) ? '' : x.qty]))}
+    <form data-form="unit">${addonPicker(s)}${field('Service name (an existing one is updated)', 'name="name" required maxlength="40"')}${field('Price', 'name="price" inputmode="decimal" required')}${field(seats ? 'Seats' : 'Units', 'name="qty" inputmode="numeric"')}<button class="btn">${t('Save service')}</button></form></div>${trips}`;
 }
 FORM.unit = f => {
   const s = me(), name = f.elements.name.value.trim(), price = num(f.elements.price.value), qty = num(f.elements.qty.value);
-  if (!name || Number.isNaN(price) || !Number.isInteger(qty) || qty < 1) return toast(t('Check the details'));
-  const x = s.services.find(v => v.name === name || dn(s, v.name) === name);
-  if (x) Object.assign(x, { price, qty }); else s.services.push({ id: uid(), name, price, qty, dur: 0 });
+  const addonOf = f.elements.addon?.value || '', units = addonOf ? 1 : qty;
+  if (!name || Number.isNaN(price) || !Number.isInteger(units) || units < 1) return toast(t('Check the details'));
+  const x = s.services.find(v => (v.name === name || dn(s, v.name) === name) && (!addonsReady || (v.addonOf || '') === addonOf));
+  if (x) Object.assign(x, { price, qty: units }); else s.services.push({ id: uid(), name, price, qty: units, dur: 0, addonOf });
   done('Saved');
 };
 FORM.trip = f => {

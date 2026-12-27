@@ -304,18 +304,18 @@ if (cloudOn) (() => {
     if (!name) return toast(t('Enter your name'));
     if (!countryOf(s).phone.test(phone)) return toast(t('That mobile number is not valid'));
     const trip0 = s.trips.find(v => v.id === wiz.pick), x0 = s.services.find(v => v.id === (daily ? wiz.pick : trip0?.serviceId));
-    const total = !x0 ? 0 : daily ? x0.price * wiz.days : trip0.price * wiz.seats;
+    const total = !x0 ? 0 : daily ? (x0.price + addonSum(s, x0)) * wiz.days : (trip0.price + addonSum(s, x0)) * wiz.seats;
     if (needDeposit(s, total, phone, way)) return;
     if (way && !ref) return toast(t('Enter the transfer reference'));
     const trip = s.trips.find(v => v.id === wiz.pick), x = s.services.find(v => v.id === (daily ? wiz.pick : trip?.serviceId));
     if (!x || sending) return;
     sending = true;
-    const common = { p_name: name, p_phone: phone, p_note: note, p_prepay_method: way || null, p_prepay_ref: way ? ref : null };
+    const picked = pickedAddons(s, x), common = { ...(addonsReady ? { p_extras: picked.map(v => v.id) } : {}), p_name: name, p_phone: phone, p_note: note, p_prepay_method: way || null, p_prepay_ref: way ? ref : null };
     try {
       const [r] = daily ? await rpc('create_stay', { p_shop: s.id, p_service: x.id, p_date: wiz.date, p_days: wiz.days, ...common }, !!session)
         : await rpc('create_seats', { p_trip: trip.id, p_seats: wiz.seats, ...common }, !!session);
-      await booked(r, s, daily ? { date: wiz.date, start: toMin(s.open), days: wiz.days, dur: wiz.days * 1440, services: [{ ...x }], total: x.price * wiz.days, name, phone }
-        : { date: trip.date, start: toMin(trip.time), dur: 60, tripId: trip.id, seats: wiz.seats, services: [{ ...x }], total: trip.price * wiz.seats, name, phone });
+      await booked(r, s, daily ? { date: wiz.date, start: toMin(s.open), days: wiz.days, dur: wiz.days * 1440, services: [x, ...picked].map(v => ({ ...v })), total, name, phone }
+        : { date: trip.date, start: toMin(trip.time), dur: 60, tripId: trip.id, seats: wiz.seats, services: [x, ...picked].map(v => ({ ...v })), total, name, phone });
     } catch (e) { if (String(e.message).includes('deposit_required')) wiz.flagged = true; fail(e); await loadBusy(true).catch(() => {}); render(true); } finally { sending = false; }
   };
   FORM.book = async f => {
