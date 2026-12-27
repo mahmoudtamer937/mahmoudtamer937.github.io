@@ -449,3 +449,12 @@ textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);
 .foot .logo{display:inline-block}
 .foot-cols{grid-template-columns:repeat(2,1fr)}
 @media(min-width:720px){.foot-cols{grid-template-columns:repeat(4,1fr)}}
+/* إشعارات بتظهر وتختفي */
+.notice-pop{position:fixed;z-index:60;top:66px;inset-inline:12px;margin-inline:auto;max-width:420px;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:.85rem;box-shadow:0 10px 30px rgba(8,48,43,.16);animation:popin .3s ease-out}
+.notice-pop>div,.notice-pop>span,.notice-pop>b{flex:1}
+.notice-pop>.ic{width:22px;height:22px;color:#c2740e;flex:none}
+.notice-pop .x{border:0;background:none;font-size:1.3rem;line-height:1;color:var(--ink);opacity:.5;cursor:pointer;padding:0 2px}
+.notice-pop.out{opacity:0;transform:translateY(-12px);transition:.3s}
+@keyframes popin{from{opacity:0;transform:translateY(-12px)}}
+.missing{margin:8px 0;padding-inline-start:18px}
+.missing:empty{display:none}

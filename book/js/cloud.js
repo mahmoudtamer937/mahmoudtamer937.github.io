@@ -8,7 +8,7 @@ const cloudOn = urlFlags.get('cloud') === '1' || (!urlFlags.has('demo') && locat
 
 if (cloudOn) (() => {
   const LS = 'bookvo.cloud';
-  let geo = false, admin = false, session = null, snap = {}, mine = { list: [], favs: [] }, queue = Promise.resolve();
+  let verifyReady = false, geo = false, admin = false, session = null, snap = {}, mine = { list: [], favs: [] }, queue = Promise.resolve();
   try { const x = JSON.parse(localStorage.getItem(LS)); session = x?.session || null; mine = x?.mine || mine; } catch (e) { /* أول مرة */ }
   const persist = () => { try { localStorage.setItem(LS, JSON.stringify({ session, mine })); } catch (e) { /* التخزين مقفول */ } };
   uid = () => crypto.randomUUID();
@@ -62,7 +62,7 @@ if (cloudOn) (() => {
   /* ---------- تحويل الصفوف ---------- */
   const shopIn = r => ({ id: r.id, type: r.type, country: r.country, name: r.name, gov: r.gov, city: r.city, address: r.address, phone: r.phone, open: r.opens.slice(0, 5), close: r.closes.slice(0, 5),
     step: TYPES[r.type]?.step || 15, approved: r.approved !== false, offDays: r.off_days, loyalty: r.loyalty, coupons: [], deposit: +(r.deposit || 0), pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, owner: r.owner_id, photos: [], lat: r.lat ?? null, lng: r.lng ?? null,
-    barbers: (r.barbers || []).map(b => ({ id: b.id, name: b.name, commission: +b.commission, active: b.active })),
+    barbers: (r.barbers || []).map(b => ({ id: b.id, name: b.name, commission: +(b.commission || 0), active: b.active })),
     services: (r.services || []).filter(x => x.active).map(x => ({ id: x.id, name: x.name, dur: x.minutes, price: +x.price, qty: x.qty })),
     trips: (r.trips || []).map(x => { const at = local(Date.parse(x.starts_at), countryOf(r).tz); return { id: x.id, serviceId: x.service_id, date: at.date, time: hhmm(at.min), seats: x.seats, price: +x.price }; }) });
   const extras = r => r.days ? { days: r.days, dur: r.days * 1440 } : r.trip_id ? { tripId: r.trip_id, seats: r.seats } : {};
@@ -134,7 +134,7 @@ if (cloudOn) (() => {
     // ملف update-1.sql ممكن لسه ماتشغلش على القاعدة: ساعتها الخريطة والدليفري بيستنوا
     geo = await rest('shops?select=lat&limit=1', { auth: false }).then(() => true, () => false);
     TYPES.delivery.live = (await rest('business_types?select=code', { auth: false })).some(x => x.code === 'delivery');
-    const [shops, reviews] = await Promise.all([rest('shops?select=*,barbers(*),services(*),trips(*)&order=created_at', { auth: !!session }), rest('reviews?select=*', { auth: false })]);
+    const [shops, reviews] = await Promise.all([rest('shops?select=*,barbers(id,shop_id,name,active),services(*),trips(*)&order=created_at', { auth: !!session }), rest('reviews?select=*', { auth: false })]);
     admin = !!session && await rpc('is_admin', {}, true).catch(() => false);
     /* حالة حجوزات العميل بتتغير عند صاحب المكان: بنسأل عنها عشان يقدر يقيّم */
     await Promise.all(mine.list.filter(b => b.token && b.status === 'booked').slice(0, 15).map(async b => { b.status = await rpc('booking_state', { p_id: b.id, p_token: b.token }).catch(() => null) || b.status; }));
@@ -153,6 +153,13 @@ if (cloudOn) (() => {
       s.waitlist = await all(`waitlist?shop_id=eq.${s.id}&order=created_at`);
       s.views = Object.fromEntries((await all(`shop_views?shop_id=eq.${s.id}&order=day`)).map(v => [v.day, v.views]));
     }
+    /* العمولات لصاحب المكان بس (قبل update-7 الدالة مش موجودة فبنقرا العمود) */
+    for (const s of owned()) {
+      const team = await rpc('shop_team', { p_shop: s.id }, true).catch(() => rest(`barbers?select=id,commission&shop_id=eq.${s.id}`));
+      for (const b of s.barbers) b.commission = +(team.find(x => x.id === b.id)?.commission || 0);
+    }
+    verifyReady = await rpc('verify_ready', {}).then(() => true, () => false);
+    if (verifyReady && admin) db.checks = await rest('shop_verifications?select=*', { auth: true });
     for (const s of owned()) {
       const q = `shop_id=eq.${s.id}`;
       if (couponsReady) s.coupons = await all(`coupons?${q}&order=id`);
@@ -216,6 +223,45 @@ if (cloudOn) (() => {
   ACT['del-feedback'] = el => { if (confirm(t('Delete this note?'))) manage('feedback?id=eq.' + el.dataset.id, { method: 'DELETE' }); };
 
   gameCards = () => extrasReady ? rpc('game_cards', {}) : Promise.resolve([]);
+
+  /* ---------- التحقق من صاحب المكان: البطاقة بتتحفظ في مكان خاص ---------- */
+  const MISSING = { shop_name: 'Business name (3 letters or more)', phone: 'A valid mobile number for the business', address: 'The full address', services: 'At least one service with a price',
+    full_name: 'Your full name as on the ID (three names)', id_number: 'A correct national ID number (age 18 or more)', id_used: 'This ID is already used by another account', id_photo: 'A clear photo of the ID card',
+    blocked: 'This account was suspended. Send us a note from the bottom of the page.' };
+  async function idFile(path, method, body) {
+    if (session.expires_at * 1000 < Date.now() + 60000) await refresh();
+    const r = await fetch(`${CLOUD.url}/storage/v1/object/${method === 'GET' ? 'authenticated/' : ''}id-cards/${path}`, { method, body, headers: { apikey: CLOUD.key, authorization: 'Bearer ' + session.access_token, ...(body ? { 'content-type': 'image/jpeg' } : {}) } });
+    if (!r.ok) throw new Error(r.status);
+    return r;
+  }
+  ACT.verify = () => { const s = owned()[0]; modal(`<h2>${t('Verify my place')}</h2><form data-form="verify">
+    <label>${t('Address')}<input name="address" maxlength="100" required value="${esc(s.address)}"></label>
+    ${field('Your full name as on the ID', 'name="full" maxlength="80" required autocomplete="name"')}
+    ${field('National ID number', 'name="nid" inputmode="numeric" dir="ltr" maxlength="14" required autocomplete="off"')}
+    ${field('Photo of the ID card (front)', 'name="card" type="file" accept="image/*" required')}
+    <label class="check"><span><input type="checkbox" name="agree" required> ${t('These details are mine and correct, and I agree to them being kept for verification.')}</span></label>
+    <ul class="missing bad-t"></ul><button class="btn acc">${t('Send')}</button></form>`); };
+  let verifying = false;
+  FORM.verify = async f => {
+    const s = owned()[0], file = f.elements.card.files[0], list = f.querySelector('.missing');
+    if (verifying || !file || !f.elements.agree.checked) return;
+    verifying = true; list.innerHTML = '';
+    try {
+      const address = f.elements.address.value.trim();
+      if (address !== s.address) { await rest('shops?id=eq.' + s.id, { method: 'PATCH', body: { address } }); s.address = address; snapshot(); }
+      const img = await createImageBitmap(file), small = Math.max(img.width, img.height) < 600; img.close();
+      if (small) { list.innerHTML = `<li>${t(MISSING.id_photo)}</li>`; return; }
+      const blob = await (await fetch(await shrink(file, 1600, .85))).blob(), path = `${session.user.id}/${uid()}.jpg`;
+      await idFile(path, 'POST', blob);
+      const missing = await rpc('submit_verification', { p_shop: s.id, p_name: f.elements.full.value.trim(), p_id: digits(f.elements.nid.value).replace(/\s/g, ''), p_path: path }, true);
+      if (missing.length) list.innerHTML = missing.map(k => `<li>${t(MISSING[k] || k)}</li>`).join('');
+      else { await pull(); closeModal(); render(); toast(t('Approved! Your place is now visible to clients')); }
+    } catch (e) { fail(e); } finally { verifying = false; }
+  };
+  ACT['see-id'] = async el => {
+    try { const url = URL.createObjectURL(await (await idFile(el.dataset.v, 'GET')).blob()); modal(`<img class="big-photo" src="${url}" alt="">`); }
+    catch (e) { fail(e); }
+  };
 
   /* ---------- حجز العميل ---------- */
   findCoupon = async (s, code) => await rpc('check_coupon', { p_shop: s.id, p_code: code }) || 0;
@@ -297,6 +343,7 @@ if (cloudOn) (() => {
       <p class="mut">${where(s)}${s.address ? ' · ' + esc(s.address) : ''}</p><p><a href="tel:${esc(s.phone)}" dir="ltr">${esc(s.phone)}</a></p>
       <p class="mut">${s.services.map(x => `${esc(x.name)} (${money(x.price, s)})`).join(' · ')}</p>
       <div class="thumbs">${s.photos.map(p => `<figure><img src="${esc(p.url)}" alt="" loading="lazy"><button class="btn bad sm" data-act="drop-photo" data-id="${esc(s.id)}" data-v="${esc(p.id)}">${t('Delete')}</button></figure>`).join('')}</div>
+      ${(db.checks || []).filter(v => v.shop_id === s.id).map(v => `<p class="mut">${esc(v.full_name)} · <bdi>${esc(v.id_number)}</bdi></p><p><button class="btn line sm" data-act="see-id" data-v="${esc(v.id_path)}">${t('See the ID card')}</button></p>`).join('')}
       <button class="btn sm ${s.approved ? 'bad' : 'acc'}" data-act="approve" data-v="${s.approved ? '' : '1'}" data-id="${esc(s.id)}">${t(s.approved ? 'Suspend' : 'Approve')}</button></div>`;
     return `<h1>${t('Site management')}</h1><div class="stats">${stat(t('Waiting for review'), waiting.length)}${stat(t('Live places'), live.length)}${stat(t('Reviews'), db.reviews.length)}</div>
       <h2>${t('Waiting for review')}</h2>${waiting.map(card).join('') || `<div class="card">${t('Nothing waiting.')}</div>`}
@@ -312,7 +359,7 @@ if (cloudOn) (() => {
   ownerPage = tab => {
     const html = basePage(tab), s = owned()[0];
     return (admin ? `<p class="row"><a class="btn sm" href="#/admin">${t('Site management')}</a></p>` : '')
-      + (s && !s.approved ? `<div class="card notice">${t('Your place is under review. It will appear to clients once approved.')}</div>` : '') + html;
+      + (s && !s.approved ? `<div class="card notice">${verifyReady ? `<p>${t('Verify your place to show it to clients. Approval is instant when everything is complete.')}</p><button class="btn acc" data-act="verify">${t('Verify my place')}</button>` : t('Your place is under review. It will appear to clients once approved.')}</div>` : '') + html;
   };
 
   /* ---------- حساب صاحب النشاط ---------- */

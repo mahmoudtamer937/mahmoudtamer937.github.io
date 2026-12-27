@@ -39,11 +39,15 @@ ACT['use-prize'] = () => {
     return html;
   };
 }
+const wonNow = () => { const w = gameState().won, s = w && w.until >= today() && shopById(w.shop_id); return s ? { w, s } : null; };
+const wonText = ({ w, s }) => `<span>${t('Your code at {shop}', { shop: esc(dn(s, s.name)) })}: <bdi><b>${esc(w.code)}</b></bdi> (${w.percent}%)</span>`;
 function gameStrip() {
-  const won = gameState().won, s = won && shopById(won.shop_id);
-  if (s && won.until >= today()) return `<div class="game-strip"><span>${t('Your code at {shop}', { shop: esc(dn(s, s.name)) })}: <bdi><b>${esc(won.code)}</b></bdi> (${won.percent}%)</span><a class="btn acc sm" href="#/shop/${esc(s.id)}">${t('Book')}</a></div>`;
-  return prizes.length && !playedToday() ? `<div class="game-strip"><span>🎁 ${t('Pick a card and win')}</span><button class="btn acc sm" data-act="game">${t('Play')}</button></div>` : '';
+  const won = wonNow();
+  if (won) pop('won' + won.w.code, `🎁 ${wonText(won)}<a class="btn acc sm" href="#/shop/${esc(won.s.id)}">${t('Book')}</a>`);
+  else if (prizes.length && !playedToday() && gameState().asked === today()) pop('play' + today(), `🎁 <b>${t('Pick a card and win')}</b><button class="btn acc sm" data-act="game">${t('Play')}</button>`);
+  return '';
 }
+{ const base = myBookings; myBookings = () => { const won = wonNow(); return base() + (won ? `<div class="game-strip">${wonText(won)}<a class="btn acc sm" href="#/shop/${esc(won.s.id)}">${t('Book')}</a></div>` : ''); }; }
 /* بتتفتح لوحدها مرة في اليوم، أول ما الرئيسية تظهر */
 async function loadGame() {
   prizes = (await gameCards().catch(() => [])).filter(p => shopById(p.shop_id));

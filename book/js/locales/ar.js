@@ -926,5 +926,22 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "About us": "من إحنا",
  "Need help?": "محتاج مساعدة؟",
  "Own a business?": "عندك مكان؟",
- "Switch language": "English"
+ "Switch language": "English",
+ "Verify your place to show it to clients. Approval is instant when everything is complete.": "فعّل مكانك عشان يظهر للعملاء. القبول فوري لو كل حاجة كاملة.",
+ "Verify my place": "فعّل مكاني",
+ "Your full name as on the ID": "اسمك الكامل زي البطاقة",
+ "National ID number": "الرقم القومي",
+ "Photo of the ID card (front)": "صورة البطاقة (الوش)",
+ "These details are mine and correct, and I agree to them being kept for verification.": "البيانات دي بتاعتي وصحيحة، وموافق إنها تتحفظ للتحقق.",
+ "Approved! Your place is now visible to clients": "مبروك! مكانك اتقبل وبقى ظاهر للعملاء",
+ "See the ID card": "شوف البطاقة",
+ "Business name (3 letters or more)": "اسم المكان (3 حروف على الأقل)",
+ "A valid mobile number for the business": "رقم موبايل صحيح للمكان",
+ "The full address": "العنوان بالتفصيل",
+ "At least one service with a price": "خدمة واحدة على الأقل بسعر",
+ "Your full name as on the ID (three names)": "اسمك تلاتي زي البطاقة",
+ "A correct national ID number (age 18 or more)": "رقم قومي صحيح (18 سنة أو أكتر)",
+ "This ID is already used by another account": "الرقم القومي ده مستخدم في حساب تاني",
+ "A clear photo of the ID card": "صورة واضحة للبطاقة",
+ "This account was suspended. Send us a note from the bottom of the page.": "الحساب ده متوقف. ابعتلنا ملاحظة من آخر الصفحة."
 } };
