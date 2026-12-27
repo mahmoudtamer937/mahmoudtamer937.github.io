@@ -500,7 +500,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea,#land,#lang,.hero .
 .grid>.card .card-body .price{margin:0;padding:0}
 .grid>.card .card-body .btn{flex-basis:100%;margin-top:6px;padding-block:6px;text-align:center}
 /* خلفية الهوية: الصحرا ورا الصفحة كلها، وبتتحرك مع السكرول */
-#desert{display:block;position:fixed;inset:0 0 auto;height:100vh;height:100lvh;overflow:hidden;z-index:-1;pointer-events:none;background:#f3e3cc}
+#desert{direction:ltr;display:block;position:fixed;inset:0 0 auto;height:100vh;height:100lvh;overflow:hidden;z-index:-1;pointer-events:none;background:#f3e3cc}
 #desert img{display:block;width:100%;min-height:100%;object-fit:cover;object-position:50% 0;opacity:.88;will-change:transform}
 body{background:transparent}
 html{background:#f7f1e8}
@@ -522,10 +522,6 @@ html{background:#f7f1e8}
 #welcome::backdrop{background:rgba(8,48,43,.55);backdrop-filter:blur(4px)}
 #welcome img{height:34px}
 #welcome h2{margin:10px 0 14px;font-size:1.35rem}
-#welcome div{display:grid;gap:8px}
-#welcome div button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;border:1.5px solid var(--line);border-radius:16px;background:#fff;color:inherit;font:inherit;font-size:.95rem;cursor:pointer;text-align:start}
-#welcome div button span{font-size:1.35rem}
-#welcome div button b{flex:1;font-weight:600}
-#welcome div button small{color:var(--mut)}
-#welcome div button.on{border-color:var(--acc);background:#fff6e6}
+#welcome select{display:block;width:100%;padding:13px 16px;border:1.5px solid var(--line);border-radius:16px;background-color:#fff;font-size:16px}
+#welcome .go{display:block;width:100%;margin-top:12px;padding:12px;border:0;border-radius:99px;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:700;cursor:pointer}
 #welcome .alt{margin-top:12px;border:0;background:none;color:var(--primary);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer}

@@ -102,7 +102,7 @@ CUBE_F = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), 
 
 # ---------- الأرض ----------
 def height(x, y):
-    dunes = noise.noise(Vector((x * .022, y * .03, 0))) * 2.6 + noise.noise(Vector((x * .09, y * .09, 3))) * .4
+    dunes = noise.noise(Vector((x * .03, y * .045, 0))) * 3.4 * min(max((y + 18) / 30, .35), 1)
     far = min(max((y - 55) / 90, 0), 1)
     drift = 0
     for px_, py_, r in [(-42, 312, 46), (52, 290, 38), (96, 250, 17)]:
@@ -113,12 +113,12 @@ def grid(x0, x1, y0, y1, nx, ny, m):
     vs = [(x, y, height(x, y)) for j in range(ny + 1) for y in [y0 + (y1 - y0) * j / ny] for i in range(nx + 1) for x in [x0 + (x1 - x0) * i / nx]]
     fs = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
     obj('ground', vs, fs, m, smooth=True)
-sand = mat('sand', 'b67c46', 'd6a066', .09, .92, .35, bscale=3.0)
+sand = mat('sand', 'b67c46', 'd6a066', .045, .96, .08, bscale=3.0)
 nt = sand.node_tree; bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); nn = N.__new__(N); nn.t = nt
 geo = nn.node('ShaderNodeNewGeometry').outputs['Position']
 wv = nn.node('ShaderNodeTexWave', Vector=nn.node('ShaderNodeMapping', Vector=geo, Scale=(.35, 1.0, 1.0), Rotation=(0, 0, .5)).outputs[0], Scale=.55, Distortion=5.0, Detail=2.0)
 old = bsdf.inputs['Normal'].links[0].from_socket
-nt.links.new(nn.node('ShaderNodeBump', Height=wv.outputs['Fac'], Strength=.4, Distance=.3, Normal=old).outputs[0], bsdf.inputs['Normal'])
+nt.links.new(nn.node('ShaderNodeBump', Height=wv.outputs['Fac'], Strength=.12, Distance=.3, Normal=old).outputs[0], bsdf.inputs['Normal'])
 grid(-90, 90, -16, 60, 360, 152, sand); grid(-320, -90, -16, 60, 60, 40, sand); grid(90, 320, -16, 60, 60, 40, sand); grid(-320, 320, 60, 160, 480, 76, sand); grid(-700, 700, 160, 760, 200, 90, sand)
 
 # ---------- الأهرامات: حجر حجر ----------
@@ -198,10 +198,10 @@ def camel(cx, cy, cz, k, turn=0.0, step=1.0):
     for s_ in (-1, 1):
         for i in range(9):
             x = -.72 + i * .15; tube([tuple(drape(x, 1.74 * s_, 1.06)), tuple(drape(x, 1.74 * s_, 1.06) + Vector((0, 0, -.28 * k)))], [.012 * k, .035 * k], gold_)
-# ---------- معالم الصحرا: مسلة وأعمدة، خيمة بدوية، صخور الصحرا البيضا ----------
+# ---------- معالم الصحرا: مسلة وأعمدة، خيمة بدوية، صخور طينية ----------
 granite = mat('granite', 'a4664c', 'c4896a', 1.6, .6, .35, haze=False, bscale=9.0)
 ruin = mat('ruin', 'c2a176', 'dcc095', 1.2, .85, .6, haze=False, bscale=6.0)
-chalk = mat('chalk', 'e6ddcb', 'faf4e8', .9, .9, .7, haze=False, bscale=5.0)
+mudrock = mat('mudrock', '7a4a2c', 'a8704a', .9, .95, .9, haze=False, bscale=5.0)
 tentm = mat('tent', '3a2418', '5a3a24', 2.5, .9, .4, haze=False); stripe = mat('stripe', '8e2a20', 'b23a28', 3.0, .8, .3, haze=False)
 rug = mat('rug', '7c1f1c', '9e2f26', 4.0, .85, .5, haze=False); cream = mat('cream', 'd8c39a', 'ecdbb4', 3.0, .85, .3, haze=False)
 clay = mat('clay', '8c4c2a', 'ab6436', 3.0, .6, .25, haze=False)
@@ -238,7 +238,7 @@ def tent(x, d, k):
         obj('band', [W_(-1.9, off, .07), W_(1.9, off, .07), W_(1.9, off + .14, .07), W_(-1.9, off + .14, .07)], [(0, 1, 2, 3)], m)
     for u, v, q in [(2.75, -1.9, 1.0), (3.35, -1.4, .72)]:  # قلل فخار
         tube([W_(u, v, w * q) for w in (0, .15, .45, .72, .86, 1.02)], [r * q * k for r in (.2, .34, .42, .2, .13, .19)], clay, sides=18)
-def whiterock(x, d, k, tilt):
+def mud_rock(x, d, k, tilt):
     cx, cy, z = ground(x, d)
     import bmesh
     def lump(c, r, seed):
@@ -246,24 +246,41 @@ def whiterock(x, d, k, tilt):
         for v in bm.verts:
             q = v.co.copy(); n1 = 1 + noise.noise(q * 1.6 + Vector((seed, 0, 0))) * .38 + noise.noise(q * 5.0) * .09
             v.co = Vector((c[0] + q.x * r[0] * n1, c[1] + q.y * r[1] * n1, c[2] + q.z * r[2] * n1))
-        me = bpy.data.meshes.new('wr'); bm.to_mesh(me); bm.free(); me.materials.append(chalk)
+        me = bpy.data.meshes.new('wr'); bm.to_mesh(me); bm.free(); me.materials.append(mudrock)
         o = bpy.data.objects.new('wr', me); sc.collection.objects.link(o); groups.setdefault('base', []).append(o)
-    tube([(cx, cy, z - .2), (cx, cy, z + .45 * k), (cx + .1 * tilt * k, cy, z + 1.0 * k), (cx + .25 * tilt * k, cy, z + 1.5 * k)], [r * k for r in (.95, .55, .34, .42)], chalk, sides=26)
+    tube([(cx, cy, z - .2), (cx, cy, z + .45 * k), (cx + .1 * tilt * k, cy, z + 1.0 * k), (cx + .25 * tilt * k, cy, z + 1.5 * k)], [r * k for r in (.95, .55, .34, .42)], mudrock, sides=26)
     lump((cx + .35 * tilt * k, cy, z + 1.95 * k), (1.25 * k, .9 * k, .62 * k), x)
     lump((cx - 1.9 * k, cy + .8 * k, z + .2), (.8 * k, .7 * k, .55 * k), x + 3)
     lump((cx + 1.7 * k, cy - .5 * k, z + .1), (.45 * k, .4 * k, .3 * k), x + 7)
 
 # (يمين/شمال، البعد عن الكاميرا، الحجم، الاتجاه، خطوة الرجل)
 if LAND:
-    CAMELS = [(-26, 100, 1.2, 0, 1), (-31, 104, 1.0, 0, -.8), (-11, 33, 1.1, 0, 1), (6.0, 16.5, 1.0, 1, -.9)]
-    ruins(19, 56, 1.15); tent(9.5, 26, 1.0); whiterock(-7.5, 20, 1.05, 1)
+    CAMELS = [(-11, 33, 1.05, 0, 1), (5.0, 17, .9, 1, -.9)]
+    ruins(19, 56, 1.1); tent(9.5, 27, .95); mud_rock(-7.5, 21, .75, 1)
+    BALLOONS = [(-48, 175, 6.5, 'c0462c'), (40, 240, 6.0, '1d6b60'), (20, 300, 9.5, 'd9902a')]
 else:
-    CAMELS = [(-13, 95, 1.2, 0, 1), (-18, 99, 1.0, 0, -.8), (-4.4, 27, 1.1, 0, 1), (1.5, 10.2, .9, 1, -.9)]
-    ruins(8.0, 46, 1.0); tent(2.4, 18.5, .78); whiterock(-2.2, 13.2, .8, 1)
+    CAMELS = [(-4.2, 29, 1.0, 0, 1), (-1.5, 14, .8, 0, -.9)]
+    ruins(8.0, 48, .95); tent(2.4, 20, .72); mud_rock(1.7, 11.2, .42, -1)
+    BALLOONS = [(-27, 150, 6.0, 'c0462c'), (30, 215, 6.2, '1d6b60'), (9, 290, 9.5, 'd9902a')]
+# بالونات الأقصر في السما
+def balloon(x, d_, r, colour):
+    a_ = mat('bal' + colour, colour, colour, 1.0, .55, .02, haze=False); b_ = mat('balw' + colour, 'f2e3c4', 'f7ecd2', 1.0, .55, .02, haze=False)
+    v_h, f_, H_ = (.27, W * 34 / 36, W * 1.5) if LAND else (.26, W * 44 / 36, W * 3.0)
+    v = .19 if d_ < 200 else (.17 if d_ < 280 else .215)
+    y, z = d_ - 18, 16.7 + (v_h - v) * H_ * d_ / f_
+    prof = [(-1.45, .2), (-1.1, .46), (-.6, .78), (0, 1.0), (.5, .95), (.85, .7), (1.05, .35), (1.12, .02)]
+    n_ = 24
+    for i in range(n_):
+        t0, t1 = 2 * math.pi * i / n_, 2 * math.pi * (i + 1) / n_
+        vs = [(x + r * q * math.cos(t), y + r * q * math.sin(t), z + r * h) for h, q in prof for t in (t0, t1)]
+        obj('balloon', vs, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(prof) - 1)], a_ if i % 4 < 2 else b_, smooth=True)
+    for s_ in (-1, 1): tube([(x + s_ * r * .18, y, z - r * 1.42), (x + s_ * r * .14, y, z - r * 1.9)], [r * .012, r * .012], clay)
+    tube([(x, y, z - r * 2.15), (x, y, z - r * 1.88)], [r * .17, r * .19], clay, sides=10)
+for b_ in BALLOONS: balloon(*b_)
 for x_, d_, k_, left, step_ in CAMELS:
     camel(x_, d_ - 18, height(x_, d_ - 18) - .1, k_, math.pi if left else 0.0, step_)
 
-sun = bpy.data.lights.new('s', 'SUN'); sun.energy = 6.2; sun.color = (1, .72, .46); sun.angle = math.radians(2.5)
+sun = bpy.data.lights.new('s', 'SUN'); sun.energy = 6.2; sun.color = (1, .72, .46); sun.angle = math.radians(9)
 so = bpy.data.objects.new('s', sun); sc.collection.objects.link(so)
 so.rotation_euler = Vector((-.8, -.25, .42)).normalized().to_track_quat('Z', 'Y').to_euler()
 

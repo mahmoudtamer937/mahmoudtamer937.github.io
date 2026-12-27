@@ -388,11 +388,20 @@ function applyShell() {
   if (where_) where_.textContent = place(COUNTRIES[view.country || DEFAULT_COUNTRY].name);
   const land = $('#land');
   land.setAttribute('aria-label', t('Country'));
-  land.innerHTML = Object.entries(COUNTRIES).map(([k, c]) => opt(k, place(c.name), view.country || DEFAULT_COUNTRY)).join('') +
-    SOON.map(n => `<option disabled>${t(n)} (${t('Soon')})</option>`).join('');
+  land.innerHTML = worldOptions(view.country || DEFAULT_COUNTRY);
   const sel = $('#lang');
   sel.setAttribute('aria-label', t('Language'));
   sel.innerHTML = Object.entries(LANGS).map(([k, v]) => opt(k, v.label, lang)).join('');
+}
+/* مصر الأول، وبعدها كل الدول بالترتيب الأبجدي */
+function worldOptions(selected) {
+  const names = new Intl.DisplayNames([document.documentElement.lang || 'ar'], { type: 'region' }), name = code => COUNTRIES[code] ? place(COUNTRIES[code].name) : names.of(code);
+  const rest = WORLD.filter(c => !COUNTRIES[c]).map(c => [c, name(c)]).sort((a, b) => a[1].localeCompare(b[1], document.documentElement.lang));
+  return [...Object.keys(COUNTRIES).map(c => [c, name(c)]), ...rest].map(([c, n]) => opt(c, `${flagOf(c)} ${n}`, selected)).join('');
+}
+/* دولة لسه مافيهاش أماكن: نقول للعميل بوضوح ونفضل على مصر */
+function noPlacesYet(code) {
+  toast(t('No places in {name} yet. You will see places in Egypt.', { name: new Intl.DisplayNames([document.documentElement.lang || 'ar'], { type: 'region' }).of(code) }));
 }
 function render(keepScroll) {
   const [, page, arg] = location.hash.split('/');
@@ -425,7 +434,7 @@ async function start() {
     else if (k === 'wseats') { wiz.seats = +v; render(true); }
     else if (k === 'wpick') { wiz.pick = v; render(true); }
     else if (k === 'remind') { db.remind = [...document.querySelectorAll('[data-on=remind]:checked')].map(x => x.value); save(); }
-    else if (k === 'land') { view.country = v; view.gov = view.city = ''; location.hash = '#/'; render(); }
+    else if (k === 'land') { if (COUNTRIES[v]) { view.country = v; view.gov = view.city = ''; location.hash = '#/'; render(); } else { noPlacesYet(v); document.querySelectorAll('[data-on=land]').forEach(x => x.value = view.country || DEFAULT_COUNTRY); } }
     else if (k === 'lang') { setLang(v); closeModal(); applyShell(); render(true); }
     else if (k === 'svc') { wiz.services = e.target.checked ? [...wiz.services, v] : wiz.services.filter(x => x !== v); render(true); }
     else if (k === 'barber') { wiz.barberId = v; render(true); }
