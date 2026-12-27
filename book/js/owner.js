@@ -172,7 +172,7 @@ const PAGES = {
     <div class="card"><h3>${t('Opening hours')}</h3><form data-form="hours"><div class="filters">${field('Opens', `type="time" name="open" value="${esc(s.open)}" required`)}${field('Closes', `type="time" name="close" value="${esc(s.close)}" required`)}</div>
       <p>${t('Days off')}</p><div class="row">${days.map((d, i) => `<label><input type="checkbox" name="off" value="${i}" style="width:auto" ${s.offDays.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div><button class="btn">${t('Save')}</button></form></div>
     ${modeOf(s) === 'time' ? '' : otherSettings(s)}<div class="card" ${modeOf(s) === 'time' ? '' : 'hidden'}><h3>${t('Services and prices')}</h3>${table([t('Service'), t('Minutes'), t('Price'), ''], mainServices(s).flatMap(x => [x, ...addonsOf(s, x)]).map(x => [(isAddon(s, x) ? '↳ ' : '') + esc(dn(s, x.name)), x.dur, cash(x.price), `<button class="btn line sm" data-act="del-svc" data-id="${esc(x.id)}">${t('Delete')}</button>`]))}
-      <form data-form="service">${addonPicker(s)}<div class="filters"><input name="name" placeholder="${t('Service name (an existing one is updated)')}" required maxlength="40"><input name="dur" inputmode="numeric" placeholder="${t('Duration in minutes')}" required><input name="price" inputmode="decimal" placeholder="${t('Price')}" required></div><p><button class="btn">${t('Save service')}</button></p></form></div>
+      ${moreServices(s)}<form data-form="service">${addonPicker(s)}<div class="filters"><input name="name" placeholder="${t('Service name (an existing one is updated)')}" required maxlength="40"><input name="dur" inputmode="numeric" placeholder="${t('Duration in minutes (optional)')}"><input name="price" inputmode="decimal" placeholder="${t('Price')}" required></div><p><button class="btn">${t('Save service')}</button></p></form></div>
     <div class="card" ${modeOf(s) === 'time' ? '' : 'hidden'}><h3>${t(typeOf(s).staffMany)}</h3>${table([t('Name'), t('Rate %'), t('Status'), ''], s.barbers.map(b => [esc(dn(s, b.name)), b.commission + '%', t(b.active ? 'Active' : 'Paused'), `<button class="btn line sm" data-act="toggle-barber" data-id="${esc(b.id)}">${t(b.active ? 'Pause' : 'Activate')}</button>`]))}
       <form data-form="barber"><div class="filters"><input name="name" placeholder="${ts(s, '{Staff} name (an existing one gets the new rate)')}" required maxlength="30"><input name="commission" inputmode="numeric" placeholder="${t('Commission %')}" required></div><p><button class="btn">${t('Save')}</button></p></form></div>
     <div class="card"><h3>${t('Backup')}</h3><p class="mut">${t("Includes all site data on this device. Keep it somewhere safe, it contains clients' numbers.")}</p><div class="row"><button class="btn sm" data-act="backup">${t('Download backup')}</button><label>${t('Restore')}<input type="file" accept=".json" data-on="restore"></label></div></div>`;
@@ -180,6 +180,17 @@ const PAGES = {
 };
 
 let addonsReady = true; // false لو القاعدة لسه من غير update-8.sql
+/* "أضف خدمة تانية": المنتشر بضغطة، أو اكتب اسمها وسعرها */
+function moreServices(s) {
+  const have = new Set(s.services.map(x => dn(s, x.name))), list = (MORE[s.type] || []).filter(([n]) => !have.has(t(n)));
+  return `<h4>+ ${t('Add another service')}</h4><p class="mut">${t('Tap a ready one, or type its name and price yourself.')}</p>${list.length ? `<div class="ideas">${list.map(([n, d, p]) => `<button type="button" data-act="idea-main" data-v="${esc(t(n))}" data-d="${d}" data-p="${p}">+ ${esc(t(n))}</button>`).join('')}</div>` : ''}`;
+}
+ACT['idea-main'] = el => {
+  const f = el.closest('.card').querySelector('[data-form=service]'), e = f.elements;
+  e.name.value = el.dataset.v; e.dur.value = el.dataset.d; e.price.value = el.dataset.p;
+  if (e.addon) e.addon.value = '';
+  e.price.scrollIntoView({ block: 'center' }); e.price.focus();
+};
 function addonPicker(s) {
   if (!addonsReady || !mainServices(s).length) return '';
   const have = new Set(s.services.map(x => dn(s, x.name))), ideas = (EXTRAS[s.type] || []).filter(([n]) => !have.has(t(n)));
@@ -345,7 +356,7 @@ FORM.hours = f => {
   Object.assign(me(), { open: f.elements.open.value, close: f.elements.close.value, offDays }); done('Saved');
 };
 FORM.service = f => {
-  const s = me(), name = f.elements.name.value.trim(), dur = num(f.elements.dur.value), price = num(f.elements.price.value);
+  const s = me(), name = f.elements.name.value.trim(), dur = f.elements.dur.value.trim() ? num(f.elements.dur.value) : 30, price = num(f.elements.price.value);
   if (!name || !Number.isInteger(dur) || dur < 5 || dur > 480 || Number.isNaN(price)) return toast(t('Check the duration and price'));
   const addonOf = f.elements.addon?.value || '';
   const x = s.services.find(v => (v.name === name || dn(s, v.name) === name) && (!addonsReady || (v.addonOf || '') === addonOf));

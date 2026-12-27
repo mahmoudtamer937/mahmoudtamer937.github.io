@@ -333,7 +333,6 @@ h1,h2,.hero h1{font-family:var(--display);font-weight:700;letter-spacing:0}
 html,body{overflow-x:clip}
 @media(min-width:900px){
   .wrap{max-width:1360px;padding:0 32px}
-  main.wrap:not(:has(.hero)){max-width:1080px}
   main.wrap:has(>.hero:first-child){padding-top:0}
   .hero:has(.scene-slot){margin-inline:calc(50% - 50vw);border-radius:0;height:clamp(600px,calc(100vh - 90px),940px);height:clamp(600px,calc(100svh - 90px),940px);padding:22px 24px}
   .hero .scene-slot{position:absolute;inset:0;margin:0;z-index:0}
@@ -463,3 +462,5 @@ textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);
 .addons>p{margin:4px 0}
 .ideas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .ideas button{border:1px dashed var(--line);background:#fff;border-radius:999px;padding:6px 10px;font:inherit;font-size:.82rem;cursor:pointer;color:var(--ink)}
+/* أقل من 16px الآيفون بيعمل زوم لوحده لما تلمس الخانة */
+input:not([type=checkbox]):not([type=radio]),select,textarea,#land,#lang,.hero .filters input,.hero .filters select{font-size:16px!important}
