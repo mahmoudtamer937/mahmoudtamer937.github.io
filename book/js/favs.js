@@ -23,7 +23,7 @@ ACT.menu = () => {
   d.innerHTML = `<div class="menu-head"><h2>${t('Menu')}</h2><button data-act="menu-close" aria-label="${t('Close')}">✕</button></div>
   <h4>${t('Yours')}</h4>${link('#/favs', 'heart', 'Favourites')}${link('#/my', 'calendar', 'My bookings')}
   <h4>${t('Preferences')}</h4><div class="menu-picks">${copy('land')}${copy('lang')}</div>
-  <h4>${t('Need help?')}</h4><button data-act="menu-feedback">${icon('message')}<span>${t('Send feedback')}</span></button>${link('#/faq', 'message', 'Common questions')}${link('#/quote', 'book', 'Ask for a quote')}${link('guides/', 'book', 'Guides')}${link('#/trust', 'users', 'Trust and safety')}${link('#/about', 'users', 'About us')}${link('#/terms', 'book', 'Terms of use')}${link('#/privacy', 'lock', 'Privacy policy')}
+  <h4>${t('Need help?')}</h4><button data-act="menu-feedback">${icon('message')}<span>${t('Send feedback')}</span></button>${link('#/faq', 'message', 'Common questions')}${link('#/quote', 'book', 'Ask for a quote')}${link(guidesUrl(), 'book', 'Guides')}${link('#/trust', 'users', 'Trust and safety')}${link('#/about', 'users', 'About us')}${link('#/terms', 'book', 'Terms of use')}${link('#/privacy', 'lock', 'Privacy policy')}
   <h4>${t('Own a business?')}</h4>${link('#/owner', 'store', 'Sign in or register your place')}`;
   d.querySelectorAll('select').forEach(s => { s.value = $('#' + s.dataset.on).value; s.addEventListener('change', () => d.close()); });
   d.showModal();

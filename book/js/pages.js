@@ -45,5 +45,10 @@ ROUTES.quote = () => `<article class="legal"><h1>${t('Ask for a quote')}</h1><di
   ? 'للفنادق والرحلات والقاعات اللي سعرها بيختلف حسب طلبك. الخدمة دي لسه مش بتستقبل طلبات. دلوقتي افتح صفحة المكان واحجز أو اتصل بيه.'
   : 'For hotels, trips and halls where the price depends on what you need. This service does not take requests yet. For now, open the place page to book or call it.'}</p><a class="btn acc" href="#/">${t('Find a place')}</a></div></article>`;
 
+/* لينك الدلائل بيروح لنسخة لغة الموقع. لغة جديدة = فولدر guides/<lang>/ ونضيفها هنا */
+const guidesUrl = () => (lang === 'en' ? 'guides/en/' : 'guides/');
+window.guidesUrl = guidesUrl;
+const drawBefore = render;
+render = keepScroll => { drawBefore(keepScroll); document.querySelectorAll('.foot a[href^="guides/"]').forEach(a => a.setAttribute('href', guidesUrl())); };
 if (CONTACT_INFO.whatsapp) document.body.insertAdjacentHTML('beforeend', `<a id="wa" href="https://wa.me/${CONTACT_INFO.whatsapp}" target="_blank" rel="noopener" aria-label="WhatsApp">${icon('message')}</a>`);
 })();
