@@ -1225,5 +1225,13 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Video filming": "تصوير فيديو",
  "Add another service": "أضف خدمة تانية",
  "Tap a ready one, or type its name and price yourself.": "دوس على خدمة جاهزة، أو اكتب اسمها وسعرها بنفسك.",
- "Duration in minutes (optional)": "المدة بالدقايق (اختياري)"
+ "Duration in minutes (optional)": "المدة بالدقايق (اختياري)",
+ "Favourites": "المفضلة",
+ "Menu": "القايمة",
+ "Recently viewed": "شفتهم قريب",
+ "Tap the heart on any place to keep it here.": "دوس على القلب في أي مكان وهتلاقيه هنا.",
+ "Find a place": "دوّر على مكان",
+ "Yours": "بتاعك",
+ "Preferences": "التفضيلات",
+ "Sign in or register your place": "ادخل أو سجّل مكانك"
 } };

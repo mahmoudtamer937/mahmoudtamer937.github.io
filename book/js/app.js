@@ -80,15 +80,16 @@ function shopCards() {
     list.splice(0, list.length, ...list.filter(s => db.favs.includes(s.id)), ...first.filter(s => !db.favs.includes(s.id)).sort(view.sort === 'price' ? (a, b) => minPrice(a) - minPrice(b) : byRating));
   }
   if (!list.length) return `<div class="card">${t('No shops here yet.')} <a href="#/owner">${t('Register the first shop in your area')}</a></div>`;
-  return `<div class="grid">${list.map(s => `<article class="card" ${color(typeOf(s).group)}>
-    <div class="cover">${coverArt(s.type)}${icon3d(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${!!fav(s)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
+  return `<div class="grid">${list.map(shopCard).join('')}</div>`;
+}
+const shopCard = s => `<article class="card" ${color(typeOf(s).group)}>
+    <div class="cover">${coverArt(s.type)}${icon3d(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${db.favs.includes(s.id)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
     <div class="card-body"><h3>${esc(dn(s, s.name))}</h3>
     <div class="stars">${stars(rating(s.id))}</div>
     <div class="mut">${t(typeOf(s).label)}</div>
     <div class="mut meta">${where(s)}${distanceText(s)}</div>
     <div class="price">${minPrice(s) ? t('From {price}', { price: money(minPrice(s), s) }) : t('Free booking')}</div>
-    <a class="btn acc" href="#/shop/${esc(s.id)}">${t('Book')}</a></div></article>`).join('')}</div>`;
-}
+    <a class="btn acc" href="#/shop/${esc(s.id)}">${t('Book')}</a></div></article>`;
 function home() {
   const countries = Object.keys(COUNTRIES), types = liveTypes();
   return `${upcomingBanner()}<section class="hero"><h1>${t('Book anything')}</h1>
@@ -122,7 +123,8 @@ const shopHead = s => `<div class="card shop-head" ${color(typeOf(s).group)}><h1
    <div>${stars(rating(s.id))} · ${where(s)}${s.address ? ' · ' + esc(dn(s, s.address)) : ''}</div>
    <div class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(s))}">${t('Map')}</a>
    ${s.phone ? `<a class="btn line sm" href="tel:${esc(s.phone)}">${t('Call')}</a><a class="btn line sm" target="_blank" rel="noopener" href="${waLink(s, s.phone)}">${t('WhatsApp')}</a>` : ''}
-   <button class="btn line sm" data-act="share" data-id="${esc(s.id)}">${t('Share')}</button></div></div>`;
+   <button class="btn line sm" data-act="share" data-id="${esc(s.id)}">${t('Share')}</button>
+   <button class="btn line sm heart" data-act="fav" data-id="${esc(s.id)}" aria-pressed="${db.favs.includes(s.id)}">${icon('heart')} ${t('Favourite')}</button></div></div>`;
 const bindInput = (label, name, on, value, extra) => `<label>${t(label)}<input name="${name}" data-on="${on}" value="${esc(value)}" ${extra || ''}></label>`;
 /* حجز بالأيام أو بالمقاعد */
 /* إضافات الإيجار والرحلات: سعرها لكل يوم أو لكل فرد */
@@ -229,7 +231,8 @@ function shopPage(id) {
    <div class="mut">${t('Open {from} to {to}', { from: time12(toMin(s.open)), to: time12(toMin(s.close)) })}</div>
    <div class="row"><a class="btn line sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(s))}">${t('Map')}</a>
    ${s.phone ? `<a class="btn line sm" href="tel:${esc(s.phone)}">${t('Call')}</a><a class="btn line sm" target="_blank" rel="noopener" href="${waLink(s, s.phone)}">${t('WhatsApp')}</a>` : ''}
-   <button class="btn line sm" data-act="share" data-id="${esc(id)}">${t('Share')}</button></div></div>
+   <button class="btn line sm" data-act="share" data-id="${esc(id)}">${t('Share')}</button>
+   <button class="btn line sm heart" data-act="fav" data-id="${esc(id)}" aria-pressed="${db.favs.includes(id)}">${icon('heart')} ${t('Favourite')}</button></div></div>
   ${wiz.moveId ? `<div class="card">${t('You are moving your booking: pick a new day and time, then confirm.')}</div>` : ''}
   <div class="card"><h2>${t('1. Services')}</h2>${mainServices(s).map(x => { const extra = addonsOf(s, x), on = wiz.services.includes(x.id);
     return svcRow(s, x, extra.length && !on ? t('{n} extras available', { n: extra.length }) : '') + (on && extra.length ? `<div class="addons"><p class="mut">${t('Add to it?')}</p>${extra.map(e => svcRow(s, e)).join('')}</div>` : ''); }).join('')}</div>

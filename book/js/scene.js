@@ -1,9 +1,8 @@
-/* مشهد الدولة الحي: خلفية مرندرة بـ Blender، وفوقها طبقات بتتحرك (فلوكة، نخل، طيور، شمس) ومية بتتموج على canvas.
+/* مشهد الدولة الحي: خلفية مرندرة بـ Blender، وفوقها طيور وشمس (ولو الدولة محتاجة: طبقات بتتحرك ومية على canvas).
    دولة جديدة = فولدر brand/countries/<code> وسطر هنا. المقاسات نسبة مئوية من الخلفية [يسار، فوق، عرض، ارتفاع]. */
 (() => {
 const SCENES = {
-  eg: { water: 88.5, sun: [10.9, 23.5], boat: [27, 60, 13.95, 35.3],
-    palms: [['palm-left', [0.5, 26.5, 25.65, 73.5], '32% 100%'], ['palm-right', [75.9, 41.7, 24.1, 58.3], '74% 100%']] }
+  eg: { sun: [10.9, 31] }
 };
 
 const sceneCache = {};
@@ -17,16 +16,16 @@ function buildScene(code) {
   el.className = 'scene'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = `<div class="stage">${img('base', 'base')}<span class="sun-glow" style="left:${c.sun[0]}%;top:${c.sun[1]}%"></span>
     ${bird(14, 1.5, 75, 0)}${bird(18, 1.1, 75, 2.2)}
-    <canvas style="top:${c.water}%;height:${100 - c.water}%"></canvas>
-    <div class="boat" style="${place(c.boat)}">${img('boat', '')}</div>
-    ${c.palms.map(([n, box, origin]) => img(n, 'palm', `${place(box)};transform-origin:${origin}`)).join('')}</div>`;
+    ${c.water ? `<canvas style="top:${c.water}%;height:${100 - c.water}%"></canvas>` : ''}
+    ${c.boat ? `<div class="boat" style="${place(c.boat)}">${img('boat', '')}</div>` : ''}
+    ${(c.palms || []).map(([n, box, origin]) => img(n, 'palm', `${place(box)};transform-origin:${origin}`)).join('')}</div>`;
   return el;
 }
 
 /* المية: كل سطر من الخلفية بيتزاح موجة صغيرة، ومعاه انعكاس الفلوكة ولمعة الشمس */
 function drawWater(el, c, t) {
-  const cv = el.querySelector('canvas'), base = el.querySelector('.base'), boat = el.querySelector('.boat'), bi = boat.firstElementChild;
-  if (!base.complete || !base.naturalWidth || !cv.clientWidth) return;
+  const cv = el.querySelector('canvas'), base = el.querySelector('.base'), boat = el.querySelector('.boat'), bi = boat?.firstElementChild;
+  if (!c.water || !base.complete || !base.naturalWidth || !cv.clientWidth) return;
   const W = Math.min(1600, Math.round(cv.clientWidth * (devicePixelRatio || 1))), H = Math.round(W * cv.clientHeight / cv.clientWidth);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const g = cv.getContext('2d'), sy = base.naturalHeight * c.water / 100, sh = base.naturalHeight - sy, wave = (y, k) => Math.sin(y * k - t * 1.1) + Math.sin(y * k * .47 + t * .7);
@@ -34,7 +33,7 @@ function drawWater(el, c, t) {
     const near = y / H, dx = wave(y, .42) * (.35 + near * 1.5) * W / 900;
     g.drawImage(base, 0, sy + sh * y / H, base.naturalWidth, sh * 2 / H, dx - 5, y, W + 10, 2);
   }
-  if (bi.complete && bi.naturalWidth) {  // انعكاس الفلوكة تحتها
+  if (bi?.complete && bi.naturalWidth) {  // انعكاس الفلوكة تحتها
     const s = boat.offsetParent, k = W / cv.clientWidth, m = new DOMMatrixReadOnly(getComputedStyle(boat).transform);
     const x = (boat.offsetLeft + m.m41) * k, w = boat.offsetWidth * k, h = boat.offsetHeight * k, top = (boat.offsetTop + boat.offsetHeight * .97 + m.m42 - s.offsetHeight * c.water / 100) * k;
     g.globalAlpha = .2;
@@ -55,7 +54,7 @@ function tickScene(now) {
   const el = document.querySelector('.scene');
   if (!el) { sceneLoop = 0; return; }
   const r = el.getBoundingClientRect();
-  if (r.bottom > 0 && r.top < innerHeight && !document.hidden) drawWater(el, SCENES[el.dataset.code], still() ? 0 : now / 1000);
+  if (SCENES[el.dataset.code].water && r.bottom > 0 && r.top < innerHeight && !document.hidden) drawWater(el, SCENES[el.dataset.code], still() ? 0 : now / 1000);
   sceneLoop = requestAnimationFrame(tickScene);
 }
 

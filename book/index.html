@@ -46,6 +46,8 @@
 <a href="#/my"><span data-ic="calendar"></span><span data-t="My bookings">حجوزاتي</span></a>
 <a href="#/owner" class="pill"><span data-ic="store"></span><span data-t="For shop owners">لصاحب المحل</span></a>
 </nav>
+<a class="hbtn" id="favbtn" href="#/favs"><b hidden></b></a>
+<button class="hbtn" id="menubtn" data-act="menu"></button>
 <select id="land" data-on="land"></select>
 <select id="lang" data-on="lang"></select>
 </div></header>
@@ -64,6 +66,7 @@
 <p class="foot-lang"><span data-land></span><button class="btn line sm" data-act="flip-lang" data-t="Switch language"></button></p>
 </div></footer>
 <dialog id="modal"></dialog>
+<dialog id="menu"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:20px">الموقع محتاج JavaScript. / This site needs JavaScript.</p></noscript>
 <script src="js/icons.js"></script>
@@ -100,6 +103,7 @@
 <script src="js/password.js"></script>
 <script src="js/install.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/favs.js"></script>
 <script>
 const endSplash = () => { const el = document.getElementById('splash'); if (!el) return; el.classList.add('done'); setTimeout(() => el.remove(), 400); };
 setTimeout(endSplash, 12000); // لو النت واقف، ماتفضلش الشاشة معلقة

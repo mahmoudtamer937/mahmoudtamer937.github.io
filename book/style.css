@@ -337,7 +337,7 @@ html,body{overflow-x:clip}
   .hero:has(.scene-slot){margin-inline:calc(50% - 50vw);border-radius:0;height:clamp(600px,calc(100vh - 90px),940px);height:clamp(600px,calc(100svh - 90px),940px);padding:22px 24px}
   .hero .scene-slot{position:absolute;inset:0;margin:0;z-index:0}
   .hero .scene{width:100%;height:100%;aspect-ratio:auto;container-type:size;-webkit-mask-image:none;mask-image:none}
-  .hero .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,#08302b 0,#08302bd9 16%,#08302b59 30%,transparent 42%)}
+  .hero .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,#08302b 0,#08302bc7 14%,#08302b38 27%,transparent 36%)}
   .hero .scene .stage{width:max(100cqw,200cqh);height:auto;aspect-ratio:2/1;left:50%;right:auto;top:auto;bottom:0;transform:translateX(-50%)}
   .hero .filters{max-width:900px}
 }
@@ -464,3 +464,30 @@ textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);
 .ideas button{border:1px dashed var(--line);background:#fff;border-radius:999px;padding:6px 10px;font:inherit;font-size:.82rem;cursor:pointer;color:var(--ink)}
 /* أقل من 16px الآيفون بيعمل زوم لوحده لما تلمس الخانة */
 input:not([type=checkbox]):not([type=radio]),select,textarea,#land,#lang,.hero .filters input,.hero .filters select{font-size:16px!important}
+
+/* اختيارات البحث صغيرة وهادية (الخط 16px مصغّر بالشكل بس، عشان الآيفون مايعملش زووم) */
+.hero .filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px;border-radius:20px;max-width:540px;margin-inline:auto}
+.hero .filters input{grid-column:1/-1;padding-block:8px}
+.hero .filters select{width:133.33%;justify-self:start;min-width:0;padding-block:8px;padding-inline:6px 2px;transform:scale(.75);transform-origin:left center;margin-block:-4px}
+[dir=rtl] .hero .filters select{transform-origin:right center}
+/* القلب والقايمة */
+.hbtn{display:grid;place-items:center;position:relative;width:36px;height:36px;padding:0;border:0;border-radius:99px;background:none;color:var(--brand);cursor:pointer;flex:none}
+.hbtn:hover{background:var(--soft)}
+.hbtn .ic{width:21px;height:21px}
+.hbtn b{position:absolute;top:0;inset-inline-end:0;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--acc);color:var(--acc-ink);font-size:.62rem;line-height:16px;text-align:center}
+.hbtn b[hidden]{display:none}
+.sec{display:flex;align-items:center;gap:8px;margin:18px 4px 10px;font-size:1.25rem}
+.sec .ic{width:22px;height:22px}
+.btn.heart .ic{width:16px;height:16px;vertical-align:-3px}
+.btn.heart[aria-pressed=true] .ic{fill:currentColor}
+#menu{margin:0;margin-inline-start:auto;height:100%;max-height:100%;width:min(340px,86vw);border:0;padding:18px 20px calc(24px + env(safe-area-inset-bottom));background:#fff;color:var(--ink);overflow:auto}
+#menu::backdrop{background:rgba(6,31,28,.45)}
+.menu-head{display:flex;align-items:center;justify-content:space-between}
+.menu-head h2{margin:0;font-size:1.3rem}
+.menu-head button{border:0;background:none;font-size:1.1rem;cursor:pointer;color:inherit;padding:6px 10px}
+#menu h4{margin:20px 0 4px;font-size:.8rem;color:var(--mut)}
+#menu>a,#menu>button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 2px;border:0;background:none;color:inherit;font:inherit;font-size:.95rem;text-align:start;text-decoration:none;cursor:pointer}
+#menu>a .ic,#menu>button .ic{width:20px;height:20px}
+.menu-picks{display:flex;gap:8px}
+.menu-picks select{flex:1;min-width:0}
+@media(max-width:640px){#land,#lang{display:none}.top .logo{margin-inline-end:auto}}
