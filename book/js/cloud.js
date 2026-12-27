@@ -131,22 +131,30 @@ if (cloudOn) (() => {
     for (;;) { const page = await rest(`${path}&limit=1000&offset=${out.length}`); out.push(...page); if (page.length < 1000) return out; }
   }
   async function pull() {
-    // ملف update-1.sql ممكن لسه ماتشغلش على القاعدة: ساعتها الخريطة والدليفري بيستنوا
-    geo = await rest('shops?select=lat&limit=1', { auth: false }).then(() => true, () => false);
-    TYPES.delivery.live = (await rest('business_types?select=code', { auth: false })).some(x => x.code === 'delivery');
-    const [shops, reviews] = await Promise.all([rest('shops?select=*,barbers(id,shop_id,name,active),services(*),trips(*)&order=created_at', { auth: !!session }), rest('reviews?select=*', { auth: false })]);
+    /* سؤال المدير الأول (وهو اللي بيجدد الدخول لو قرب يخلص)، وبعده كل الأسئلة مع بعض عشان التحميل يبقى سريع */
     admin = !!session && await rpc('is_admin', {}, true).catch(() => false);
+    const probe = p => p.then(() => true, () => false); // ملف تحديث لسه ماتشغلش على القاعدة = الميزة بتستنى
+    const [hasGeo, kinds, shops, reviews, hasCoupons, photos, hasExtras, hasVerify, hasAddons] = await Promise.all([
+      probe(rest('shops?select=lat&limit=1', { auth: false })),
+      rest('business_types?select=code', { auth: false }),
+      rest('shops?select=*,barbers(id,shop_id,name,active),services(*),trips(*)&order=created_at', { auth: !!session }),
+      rest('reviews?select=*', { auth: false }),
+      probe(rpc('check_coupon', { p_shop: '00000000-0000-0000-0000-000000000000', p_code: 'x' })),
+      all('shop_photos?select=*&order=created_at').catch(() => null),
+      probe(rpc('extras_ready', {})), probe(rpc('verify_ready', {})), probe(rpc('addons_ready', {}))
+    ]);
+    geo = hasGeo;
+    TYPES.delivery.live = kinds.some(x => x.code === 'delivery');
     /* حالة حجوزات العميل بتتغير عند صاحب المكان: بنسأل عنها عشان يقدر يقيّم */
     await Promise.all(mine.list.filter(b => b.token && b.status === 'booked').slice(0, 15).map(async b => { b.status = await rpc('booking_state', { p_id: b.id, p_token: b.token }).catch(() => null) || b.status; }));
     await Promise.all(mine.list.filter(b => b.token && b.deposit && !b.depositOk && b.status === 'booked').slice(0, 15).map(async b => { b.depositOk = await rpc('booking_deposit', { p_id: b.id, p_token: b.token }).catch(() => false); }));
     persist();
     db = { v: 1, shops: shops.map(shopIn), bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: mine.list.map(b => b.id), favs: mine.favs, remind: mine.remind, sent: mine.sent };
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: r.shop_id, name: r.name || t('Client'), stars: r.stars, text: r.body }));
-    couponsReady = await rpc('check_coupon', { p_shop: '00000000-0000-0000-0000-000000000000', p_code: 'x' }).then(() => true, () => false);
-    const photos = await all('shop_photos?select=*&order=created_at').catch(() => null);
+    couponsReady = hasCoupons;
     photosReady = !!photos;
     for (const p of photos || []) db.shops.find(s => s.id === p.shop_id)?.photos.push({ id: p.id, path: p.path, url: `${CLOUD.url}/storage/v1/object/public/shop-photos/${p.path}` });
-    extrasReady = await rpc('extras_ready', {}).then(() => true, () => false);
+    extrasReady = hasExtras;
     document.querySelector('#feedback').hidden = !extrasReady;
     if (extrasReady && admin) db.feedback = await rest('feedback?select=*&order=created_at', { auth: true });
     if (extrasReady) for (const s of owned()) {
@@ -158,9 +166,9 @@ if (cloudOn) (() => {
       const team = await rpc('shop_team', { p_shop: s.id }, true).catch(() => rest(`barbers?select=id,commission&shop_id=eq.${s.id}`));
       for (const b of s.barbers) b.commission = +(team.find(x => x.id === b.id)?.commission || 0);
     }
-    verifyReady = await rpc('verify_ready', {}).then(() => true, () => false);
+    verifyReady = hasVerify;
     reportsReady = verifyReady;
-    addonsReady = await rpc('addons_ready', {}).then(() => true, () => false);
+    addonsReady = hasAddons;
     for (const k of WORLD_TYPES) TYPES[k].live = addonsReady; // الأنواع الجديدة محتاجة القاعدة تعرفها
     if (verifyReady && admin) db.reports = await rest('reports?select=*&order=created_at', { auth: true });
     if (verifyReady && admin) db.checks = await rest('shop_verifications?select=*', { auth: true });
