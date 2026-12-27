@@ -944,5 +944,21 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Clear photos of both sides of the ID card": "صورة واضحة للبطاقة وش وضهر",
  "ID card: front": "صورة البطاقة: الوش",
  "ID card: back": "صورة البطاقة: الضهر",
- "See the back": "شوف الضهر"
+ "See the back": "شوف الضهر",
+ "Report this place": "بلّغ عن المكان",
+ "What is wrong?": "إيه المشكلة؟",
+ "Details (optional)": "تفاصيل (لو حابب)",
+ "We got your report and will look into it": "بلاغك وصل وهنراجعه",
+ "The place does not exist": "المكان مش موجود",
+ "Asked for money and did not deliver": "أخد فلوس وماقدمش الخدمة",
+ "Wrong details or prices": "بيانات أو أسعار غلط",
+ "Bad or unsafe behaviour": "معاملة وحشة أو مش أمان",
+ "Something else": "حاجة تانية",
+ "No reports.": "مفيش بلاغات.",
+ "Delete this report?": "تمسح البلاغ ده؟",
+ "At least two photos of your place": "صورتين على الأقل للمكان",
+ "Photos of your place (at least 2)": "صور المكان (صورتين على الأقل)",
+ "Press it while you are at your place.": "دوس عليه وإنت واقف في المكان.",
+ "Your mobile number": "رقم موبايلك",
+ "A valid mobile number for you": "رقم موبايل صحيح ليك"
 } };

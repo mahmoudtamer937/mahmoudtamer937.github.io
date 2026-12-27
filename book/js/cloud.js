@@ -159,6 +159,8 @@ if (cloudOn) (() => {
       for (const b of s.barbers) b.commission = +(team.find(x => x.id === b.id)?.commission || 0);
     }
     verifyReady = await rpc('verify_ready', {}).then(() => true, () => false);
+    reportsReady = verifyReady;
+    if (verifyReady && admin) db.reports = await rest('reports?select=*&order=created_at', { auth: true });
     if (verifyReady && admin) db.checks = await rest('shop_verifications?select=*', { auth: true });
     for (const s of owned()) {
       const q = `shop_id=eq.${s.id}`;
@@ -205,7 +207,7 @@ if (cloudOn) (() => {
     const blob = await (await fetch(await shrink(file, 1280, .8))).blob(), id = uid(), path = `${s.id}/${uid()}.jpg`;
     await storage(path, 'POST', blob);
     await rest('shop_photos', { method: 'POST', body: { id, shop_id: s.id, path } }).catch(async e => { await storage(path, 'DELETE').catch(() => {}); throw e; });
-    s.photos.push({ id, path, url: `${CLOUD.url}/storage/v1/object/public/shop-photos/${path}` });
+    (s.photos ||= []).push({ id, path, url: `${CLOUD.url}/storage/v1/object/public/shop-photos/${path}` });
   };
   removePhoto = async (s, id) => {
     const p = s.photos.find(x => x.id === id);
@@ -226,7 +228,7 @@ if (cloudOn) (() => {
 
   /* ---------- التحقق من صاحب المكان: البطاقة بتتحفظ في مكان خاص ---------- */
   const MISSING = { shop_name: 'Business name (3 letters or more)', phone: 'A valid mobile number for the business', address: 'The full address', services: 'At least one service with a price',
-    full_name: 'Your three-part name as on the ID', id_number: 'A correct national ID number (age 18 or more)', id_used: 'This ID is already used by another account', id_photo: 'Clear photos of both sides of the ID card',
+    full_name: 'Your three-part name as on the ID', id_number: 'A correct national ID number (age 18 or more)', id_used: 'This ID is already used by another account', id_photo: 'Clear photos of both sides of the ID card', mobile: 'A valid mobile number for you', location: 'Your place on the map', photos: 'At least two photos of your place',
     blocked: 'This account was suspended. Send us a note from the bottom of the page.' };
   async function idFile(path, method, body) {
     if (session.expires_at * 1000 < Date.now() + 60000) await refresh();
@@ -237,11 +239,19 @@ if (cloudOn) (() => {
   ACT.verify = () => { const s = owned()[0]; modal(`<h2>${t('Verify my place')}</h2><form data-form="verify">
     <label>${t('Address')}<input name="address" maxlength="100" required value="${esc(s.address)}"></label>
     ${field('Your three-part name as on the ID', 'name="full" maxlength="80" required autocomplete="name"')}
+    ${field('Your mobile number', `name="mobile" type="tel" inputmode="tel" dir="ltr" maxlength="15" required autocomplete="tel" value="${esc(s.phone)}"`)}
     ${field('National ID number', 'name="nid" inputmode="numeric" dir="ltr" maxlength="14" required autocomplete="off"')}
     ${field('ID card: front', 'name="card" type="file" accept="image/*" required')}
     ${field('ID card: back', 'name="back" type="file" accept="image/*" required')}
+    ${s.lat == null ? `<p><button type="button" class="btn line" data-act="verify-locate">${icon('pin')} ${t('Use my current location')}</button> <span class="mut">${t('Press it while you are at your place.')}</span></p>` : `<p class="good">${t('Location set')} ✓</p>`}
+    ${(s.photos?.length || 0) < 2 ? field('Photos of your place (at least 2)', 'name="photos" type="file" accept="image/*" multiple') : ''}
     <label class="check"><span><input type="checkbox" name="agree" required> ${t('These details are mine and correct, and I agree to them being kept for verification.')}</span></label>
     <ul class="missing bad-t"></ul><button class="btn acc">${t('Send')}</button></form>`); };
+  ACT['verify-locate'] = el => navigator.geolocation?.getCurrentPosition(async pos => {
+    const s = owned()[0], at = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) };
+    try { await rest('shops?id=eq.' + s.id, { method: 'PATCH', body: at }); Object.assign(s, at); snapshot(); el.parentElement.innerHTML = `<span class="good">${t('Location set')} ✓</span>`; }
+    catch (e) { fail(e); }
+  }, () => toast(t('Could not get your location, allow it in your browser')), { enableHighAccuracy: true, timeout: 15000 });
   let verifying = false;
   FORM.verify = async f => {
     const s = owned()[0], files = [f.elements.card.files[0], f.elements.back.files[0]], list = f.querySelector('.missing');
@@ -250,6 +260,7 @@ if (cloudOn) (() => {
     try {
       const address = f.elements.address.value.trim();
       if (address !== s.address) { await rest('shops?id=eq.' + s.id, { method: 'PATCH', body: { address } }); s.address = address; snapshot(); }
+      for (const file of [...(f.elements.photos?.files || [])].slice(0, PHOTO_MAX - (s.photos?.length || 0))) await addPhoto(s, file);
       const paths = [];
       for (const file of files) {
         const img = await createImageBitmap(file), small = Math.max(img.width, img.height) < 600; img.close();
@@ -259,7 +270,7 @@ if (cloudOn) (() => {
         const blob = await (await fetch(await shrink(file, 1600, .85))).blob(), path = `${session.user.id}/${uid()}.jpg`;
         await idFile(path, 'POST', blob); paths.push(path);
       }
-      const missing = await rpc('submit_verification', { p_shop: s.id, p_name: f.elements.full.value.trim(), p_id: digits(f.elements.nid.value).replace(/\s/g, ''), p_path: paths[0], p_back: paths[1] }, true);
+      const missing = await rpc('submit_verification', { p_shop: s.id, p_name: f.elements.full.value.trim(), p_id: digits(f.elements.nid.value).replace(/\s/g, ''), p_path: paths[0], p_back: paths[1], p_mobile: digits(f.elements.mobile.value).replace(/\s/g, '') }, true);
       if (missing.length) list.innerHTML = missing.map(k => `<li>${t(MISSING[k] || k)}</li>`).join('');
       else { await pull(); closeModal(); render(); toast(t('Approved! Your place is now visible to clients')); }
     } catch (e) { fail(e); } finally { verifying = false; }
@@ -268,6 +279,9 @@ if (cloudOn) (() => {
     try { const url = URL.createObjectURL(await (await idFile(el.dataset.v, 'GET')).blob()); modal(`<img class="big-photo" src="${url}" alt="">`); }
     catch (e) { fail(e); }
   };
+
+  sendReport = (id, reason, body) => rpc('report_shop', { p_shop: id, p_reason: reason, p_body: body });
+  ACT['del-report'] = el => { if (confirm(t('Delete this report?'))) manage('reports?id=eq.' + el.dataset.id, { method: 'DELETE' }); };
 
   /* ---------- حجز العميل ---------- */
   findCoupon = async (s, code) => await rpc('check_coupon', { p_shop: s.id, p_code: code }) || 0;
@@ -349,11 +363,13 @@ if (cloudOn) (() => {
       <p class="mut">${where(s)}${s.address ? ' · ' + esc(s.address) : ''}</p><p><a href="tel:${esc(s.phone)}" dir="ltr">${esc(s.phone)}</a></p>
       <p class="mut">${s.services.map(x => `${esc(x.name)} (${money(x.price, s)})`).join(' · ')}</p>
       <div class="thumbs">${s.photos.map(p => `<figure><img src="${esc(p.url)}" alt="" loading="lazy"><button class="btn bad sm" data-act="drop-photo" data-id="${esc(s.id)}" data-v="${esc(p.id)}">${t('Delete')}</button></figure>`).join('')}</div>
-      ${(db.checks || []).filter(v => v.shop_id === s.id).map(v => `<p class="mut">${esc(v.full_name)} · <bdi>${esc(v.id_number)}</bdi></p><p class="row"><button class="btn line sm" data-act="see-id" data-v="${esc(v.id_path)}">${t('See the ID card')}</button><button class="btn line sm" data-act="see-id" data-v="${esc(v.id_back_path)}">${t('See the back')}</button></p>`).join('')}
+      ${(db.checks || []).filter(v => v.shop_id === s.id).map(v => `<p class="mut">${esc(v.full_name)} · <bdi>${esc(v.id_number)}</bdi> · <a href="tel:${esc(v.mobile)}"><bdi>${esc(v.mobile)}</bdi></a></p><p class="row"><button class="btn line sm" data-act="see-id" data-v="${esc(v.id_path)}">${t('See the ID card')}</button><button class="btn line sm" data-act="see-id" data-v="${esc(v.id_back_path)}">${t('See the back')}</button></p>`).join('')}
       <button class="btn sm ${s.approved ? 'bad' : 'acc'}" data-act="approve" data-v="${s.approved ? '' : '1'}" data-id="${esc(s.id)}">${t(s.approved ? 'Suspend' : 'Approve')}</button></div>`;
     return `<h1>${t('Site management')}</h1><div class="stats">${stat(t('Waiting for review'), waiting.length)}${stat(t('Live places'), live.length)}${stat(t('Reviews'), db.reviews.length)}</div>
       <h2>${t('Waiting for review')}</h2>${waiting.map(card).join('') || `<div class="card">${t('Nothing waiting.')}</div>`}
       <h2>${t('Live places')}</h2>${live.map(card).join('')}
+      <h2>${t('Reports')}</h2>${(db.reports || []).slice(-30).reverse().map(x => { const s = shopById(x.shop_id); return `<div class="card"><b>${esc(s?.name || '')}</b> <span class="tag">${t(REPORT_REASONS[x.reason])}</span><p>${esc(x.body)}</p>
+        <div class="row">${s?.approved ? `<button class="btn bad sm" data-act="approve" data-v="" data-id="${esc(s.id)}">${t('Suspend')}</button>` : ''}<button class="btn line sm" data-act="del-report" data-id="${esc(x.id)}">${t('Delete')}</button></div></div>`; }).join('') || `<div class="card">${t('No reports.')}</div>`}
       <h2>${t('Feedback')}</h2>${(db.feedback || []).slice(-30).reverse().map(x => `<div class="card"><p>${esc(x.body)}</p><p class="mut"><bdi>${esc(x.contact)}</bdi> ${esc(x.created_at.slice(0, 10))}</p><button class="btn bad sm" data-act="del-feedback" data-id="${esc(x.id)}">${t('Delete')}</button></div>`).join('') || `<div class="card">${t('No notes yet.')}</div>`}
       <h2>${t('Reviews')}</h2>${db.reviews.slice(-30).reverse().map(r => `<div class="card"><b>${esc(r.name)}</b> ${'★'.repeat(r.stars)} <span class="mut">${esc(shopById(r.shopId)?.name || '')}</span><p>${esc(r.text)}</p><button class="btn bad sm" data-act="del-review" data-id="${esc(r.id)}">${t('Delete')}</button></div>`).join('')}`;
   };
