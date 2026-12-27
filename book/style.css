@@ -513,7 +513,7 @@ html{background:#f7f1e8}
 /* مساحة مفتوحة تبان منها الأهرامات، وعلى الموبايل اللوحة أعرض شوية عشان السكرول يدخل جوه الصحرا */
 .finder .btn.line{background:rgba(255,255,255,.94)}
 .steps li,.cats button,.govs h2{text-shadow:0 0 8px #fff,0 0 3px #fff}
-@media(max-width:799px){#desert img{width:145%;max-width:none;margin-left:-22.5%}.hero p{margin-bottom:262px}}
+@media(max-width:799px){#desert img{width:145%;max-width:none;margin-left:-22.5%}.hero p{margin-bottom:14px}.hero:has(.filters){padding-bottom:250px}}
 @media(min-width:800px){.hero:has(.filters){padding-bottom:300px}}
 /* على الموبايل: اللوجو على اليمين والقلب والقايمة على الشمال (خانة اللوجو اتجاهها ltr) */
 @media(max-width:640px){[dir=rtl] .top .logo{margin:0 0 0 auto}}
