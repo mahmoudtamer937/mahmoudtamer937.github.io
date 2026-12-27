@@ -15,11 +15,26 @@ ACT['all-services'] = () => {
   modal(`<h2>${t('All services')}</h2><input type="search" data-find placeholder="${t('Search for a service')}" aria-label="${t('Search for a service')}">
     <div class="picker">${Object.entries(GROUPS).map(([g, name]) => { const of = live.filter(k => TYPES[k].group === g);
       return !of.length ? '' : `<section><h3>${t(name)}</h3><div>${of.map(k => `<button data-act="pick-service" data-id="${k}">${icon3d(k)}<span>${t(TYPES[k].label)}</span></button>`).join('')}</div></section>`; }).join('')}
-    <p class="mut none" hidden>${t('Nothing by that name.')}</p></div>`);
+    <p class="mut none" hidden>${t('Nothing by that name.')}</p></div>
+    <p><button class="btn line" data-act="suggest-service">${t('Missing a service? Suggest it')}</button></p>`);
 };
 ACT['pick-service'] = el => {
   closeModal(); view.type = el.dataset.id; render(true);
   $('#results').scrollIntoView({ behavior: 'smooth' });
+};
+/* الاقتراح بيوصل لمدير الموقع مع الملاحظات */
+ACT['suggest-service'] = () => {
+  const typed = document.querySelector('[data-find]')?.value.trim() || '';
+  modal(`<h2>${t('Suggest a service')}</h2><form data-form="suggest">
+    <label>${t('Name of the service')}<input name="service" required minlength="3" maxlength="60" value="${esc(typed)}"></label>
+    <label>${t('Details (optional)')}<textarea name="body" rows="3" maxlength="400"></textarea></label>
+    <label>${t('Phone or email (optional)')}<input name="contact" maxlength="100"></label><button class="btn acc">${t('Send')}</button></form>`);
+};
+FORM.suggest = async f => {
+  const e = f.elements, name = e.service.value.trim();
+  if (name.length < 3) return;
+  try { await sendFeedback(`💡 ${t('Service suggestion')}: ${name}\n${e.body.value.trim()}`.trim(), e.contact.value.trim()); closeModal(); toast(t('Thanks! We will review it')); }
+  catch (err) { toast(t('Could not reach the server, try again')); }
 };
 document.addEventListener('input', e => {
   if (!e.target.matches('[data-find]')) return;

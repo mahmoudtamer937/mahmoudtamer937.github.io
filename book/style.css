@@ -458,3 +458,8 @@ textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);
 @keyframes popin{from{opacity:0;transform:translateY(-12px)}}
 .missing{margin:8px 0;padding-inline-start:18px}
 .missing:empty{display:none}
+/* إضافات الخدمة */
+.addons{margin:-2px 0 10px;padding-inline-start:18px;border-inline-start:3px solid #f4a940}
+.addons>p{margin:4px 0}
+.ideas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ideas button{border:1px dashed var(--line);background:#fff;border-radius:999px;padding:6px 10px;font:inherit;font-size:.82rem;cursor:pointer;color:var(--ink)}

@@ -110,6 +110,7 @@ const closeKey = (shopId, date) => shopId + '|' + date;
 const isClosed = (shopId, date) => !!db.closes[closeKey(shopId, date)]?.locked;
 
 /* ---------- بيانات تجريبية ---------- */
+const demoExtras = s => { if (modeOf(s) === 'time') s.services.push(...(EXTRAS[s.type] || []).slice(0, 3).map(([n, d, p]) => ({ id: uid(), name: LANGS.ar.dict[n] || n, dur: d, price: p, addonOf: s.services[0].id }))); };
 async function makeShop(o) {
   const id = uid(), mode = TYPES[o.type || 'barber'].mode || 'time';
   return {
@@ -135,7 +136,7 @@ async function seed() {
     s.services.forEach(x => x.name = ar(x.name) || x.name);
     s.barbers.forEach(x => x.name = ar(x.name) || x.name);
     s.services.forEach(x => x.price = Math.round(x.price * k / 5) * 5);
-    db.shops.push(s);
+    demoExtras(s); db.shops.push(s);
     db.products.push({ id: uid(), shopId: s.id, name: 'واكس شعر', price: 120, cost: 70, qty: 12 },
       { id: uid(), shopId: s.id, name: 'زيت دقن', price: 150, cost: 90, qty: 6 });
     db.reviews.push({ id: uid(), shopId: s.id, name: 'تقييم تجريبي', stars: k >= 1 ? 5 : 4, text: 'مثال لشكل التقييم', date: now().date });
@@ -159,7 +160,7 @@ async function seedTypes() {
     const s = await makeShop({ type, name: ar(TYPES[type].label), gov: 'القاهرة', city: areas[i++ % areas.length], pin: '1234', demo: true, address: ar('Demo address') });
     s.services.forEach(x => x.name = ar(x.name));
     s.barbers.forEach(x => x.name = ar(x.name));
-    db.shops.push(s);
+    demoExtras(s); db.shops.push(s);
   }
   db.typed = Object.keys(TYPES).length; demoTrips(); save();
 }

@@ -49,7 +49,11 @@ const byRating = (a, b) => score(b.id) - score(a.id) || rating(b.id).n - rating(
 /* صفحات بتضيفها ملفات تانية (السياسات، الإدارة) */
 const ROUTES = {};
 const demoName = s => esc(dn(s, s.name));
-const minPrice = s => s.services.length ? Math.min(...s.services.map(x => x.price)) : 0;
+/* الإضافة خدمة مربوطة بخدمة أساسية، وبتظهر لما العميل يختارها */
+const isAddon = (s, x) => !!x.addonOf && s.services.some(v => v.id === x.addonOf && !v.addonOf);
+const mainServices = s => s.services.filter(x => !isAddon(s, x));
+const addonsOf = (s, x) => s.services.filter(v => v.addonOf === x.id && isAddon(s, v));
+const minPrice = s => s.services.length ? Math.min(...mainServices(s).map(x => x.price)) : 0;
 let group = 'all';
 /* ترتيب الأقسام في عرض "الكل": مكان واحد من كل قسم */
 const FEATURED = ['health', 'travel', 'food', 'fun', 'cars', 'home', 'beauty', 'events', 'services'];
@@ -197,7 +201,9 @@ function payChoice(s, total) {
   return `<p><b>${t(due ? 'Deposit to confirm your booking' : 'Payment')}</b></p>${due ? `<p>${t('Pay {amount} now, the rest at the place.', { amount: money(due, s) })}${wiz.flagged ? ' ' + t('This number missed appointments before.') : ''}</p>` : radio('', t('Pay at the shop'))}${ways.map(m => radio(m, t('Transfer now by {method}', { method: t(TRANSFER[m]) }))).join('')}
    ${wiz.pay ? `<div class="card"><p>${t('Send {amount} to:', { amount: money(due || total, s) })} <b dir="ltr">${esc(s.pay[wiz.pay])}</b></p><label>${t('Transfer reference or sender number')}<input name="ref" data-on="wref" maxlength="40" value="${esc(wiz.ref)}"></label><p class="mut">${t(due ? 'Your booking is confirmed once the place receives the deposit.' : 'The shop checks the transfer and confirms it when you arrive.')}</p></div>` : ''}`;
 }
+const svcRow = (s, x, note) => `<label class="check"><span><input type="checkbox" data-on="svc" value="${esc(x.id)}" ${wiz.services.includes(x.id) ? 'checked' : ''} ${wiz.moveId ? 'disabled' : ''}>${esc(dn(s, x.name))} <span class="mut">${t('{n} min', { n: x.dur })}${note ? ' · ' + note : ''}</span></span><b>${money(x.price, s)}</b></label>`;
 function wizTotals(shop) {
+  wiz.services = wiz.services.filter(id => { const x = shop.services.find(v => v.id === id); return !x || !isAddon(shop, x) || wiz.services.includes(x.addonOf); });
   const sv = shop.services.filter(s => wiz.services.includes(s.id));
   return { sv, dur: sum(sv, s => s.dur), total: sum(sv, s => s.price) };
 }
@@ -221,7 +227,8 @@ function shopPage(id) {
    ${s.phone ? `<a class="btn line sm" href="tel:${esc(s.phone)}">${t('Call')}</a><a class="btn line sm" target="_blank" rel="noopener" href="${waLink(s, s.phone)}">${t('WhatsApp')}</a>` : ''}
    <button class="btn line sm" data-act="share" data-id="${esc(id)}">${t('Share')}</button></div></div>
   ${wiz.moveId ? `<div class="card">${t('You are moving your booking: pick a new day and time, then confirm.')}</div>` : ''}
-  <div class="card"><h2>${t('1. Services')}</h2>${s.services.map(x => `<label class="check"><span><input type="checkbox" data-on="svc" value="${esc(x.id)}" ${wiz.services.includes(x.id) ? 'checked' : ''} ${wiz.moveId ? 'disabled' : ''}>${esc(dn(s, x.name))} <span class="mut">${t('{n} min', { n: x.dur })}</span></span><b>${money(x.price, s)}</b></label>`).join('')}</div>
+  <div class="card"><h2>${t('1. Services')}</h2>${mainServices(s).map(x => { const extra = addonsOf(s, x), on = wiz.services.includes(x.id);
+    return svcRow(s, x, extra.length && !on ? t('{n} extras available', { n: extra.length }) : '') + (on && extra.length ? `<div class="addons"><p class="mut">${t('Add to it?')}</p>${extra.map(e => svcRow(s, e)).join('')}</div>` : ''); }).join('')}</div>
   <div class="card"><h2>${ts(s, '2. {Staff}')}</h2><select data-on="barber" aria-label="${ts(s, '{Staff}')}">${opt('', ts(s, 'Any free {staff}'), wiz.barberId)}${s.barbers.filter(b => b.active).map(b => opt(b.id, dn(s, b.name), wiz.barberId)).join('')}</select></div>
   <div class="card"><h2>${t('3. Time')}</h2><div class="days">${days.map(d => `<button data-act="day" data-d="${d}" class="${d === wiz.date ? 'on' : ''}" ${s.offDays.includes(weekday(d)) ? 'disabled' : ''}>${dayName(d)}</button>`).join('')}</div>
    ${!tot.dur ? `<p class="mut">${t('Pick a service first.')}</p>` : !free.length ? `<p class="mut">${t('No free times on this day, try another one.')}</p>` :

@@ -63,7 +63,7 @@ if (cloudOn) (() => {
   const shopIn = r => ({ id: r.id, type: r.type, country: r.country, name: r.name, gov: r.gov, city: r.city, address: r.address, phone: r.phone, open: r.opens.slice(0, 5), close: r.closes.slice(0, 5),
     step: TYPES[r.type]?.step || 15, approved: r.approved !== false, offDays: r.off_days, loyalty: r.loyalty, coupons: [], deposit: +(r.deposit || 0), pay: { instapay: r.instapay, wallet: r.wallet }, demo: false, owner: r.owner_id, photos: [], lat: r.lat ?? null, lng: r.lng ?? null,
     barbers: (r.barbers || []).map(b => ({ id: b.id, name: b.name, commission: +(b.commission || 0), active: b.active })),
-    services: (r.services || []).filter(x => x.active).map(x => ({ id: x.id, name: x.name, dur: x.minutes, price: +x.price, qty: x.qty })),
+    services: (r.services || []).filter(x => x.active).map(x => ({ id: x.id, name: x.name, dur: x.minutes, price: +x.price, qty: x.qty, addonOf: x.addon_of || '' })),
     trips: (r.trips || []).map(x => { const at = local(Date.parse(x.starts_at), countryOf(r).tz); return { id: x.id, serviceId: x.service_id, date: at.date, time: hhmm(at.min), seats: x.seats, price: +x.price }; }) });
   const extras = r => r.days ? { days: r.days, dur: r.days * 1440 } : r.trip_id ? { tripId: r.trip_id, seats: r.seats } : {};
   const bookingIn = (r, s) => ({ id: r.id, code: r.id.slice(-5).toUpperCase(), shopId: r.shop_id, barberId: r.barber_id || '', ...fromRange(r.during, s), ...extras(r), services: r.services.map((x, i) => ({ ...x, dur: x.minutes, ...(r.service_id && !i ? { id: r.service_id } : {}) })), total: +r.total,
@@ -75,7 +75,7 @@ if (cloudOn) (() => {
   const TABLES = {
     shops: s => [{ id: s.id, type: s.type, country: s.country, name: s.name, gov: s.gov, city: s.city, address: s.address, phone: s.phone, opens: s.open, closes: s.close, off_days: s.offDays, loyalty: s.loyalty, deposit: s.deposit || 0, instapay: s.pay.instapay, wallet: s.pay.wallet, ...(geo ? { lat: s.lat ?? null, lng: s.lng ?? null } : {}) }],
     barbers: s => s.barbers.map(b => ({ id: b.id, shop_id: s.id, name: b.name, commission: b.commission, active: b.active })),
-    services: s => s.services.map(x => ({ id: x.id, shop_id: s.id, name: x.name, minutes: x.dur || 60, qty: x.qty || 1, price: x.price, active: true })),
+    services: s => s.services.map(x => ({ id: x.id, shop_id: s.id, name: x.name, minutes: x.dur || 60, qty: x.qty || 1, price: x.price, active: true, ...(addonsReady ? { addon_of: x.addonOf || null } : {}) })),
     trips: s => s.trips.map(x => ({ id: x.id, shop_id: s.id, service_id: x.serviceId, starts_at: toUtc(x.date, toMin(x.time), countryOf(s).tz), seats: x.seats, price: x.price })),
     products: s => db.products.filter(p => p.shopId === s.id).map(p => ({ id: p.id, shop_id: s.id, name: p.name, price: p.price, cost: p.cost, qty: p.qty })),
     bookings: s => db.bookings.filter(b => b.shopId === s.id && !b.busy).map(b => ({ id: b.id, shop_id: s.id, barber_id: b.barberId || null, service_id: b.days ? b.services[0].id : null, days: b.days || null, trip_id: b.tripId || null, seats: b.seats || null, client_name: b.name, client_phone: b.phone, during: range(b, s),
@@ -160,6 +160,8 @@ if (cloudOn) (() => {
     }
     verifyReady = await rpc('verify_ready', {}).then(() => true, () => false);
     reportsReady = verifyReady;
+    addonsReady = await rpc('addons_ready', {}).then(() => true, () => false);
+    for (const k of WORLD_TYPES) TYPES[k].live = addonsReady; // الأنواع الجديدة محتاجة القاعدة تعرفها
     if (verifyReady && admin) db.reports = await rest('reports?select=*&order=created_at', { auth: true });
     if (verifyReady && admin) db.checks = await rest('shop_verifications?select=*', { auth: true });
     for (const s of owned()) {
