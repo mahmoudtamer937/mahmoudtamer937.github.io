@@ -501,7 +501,8 @@ input:not([type=checkbox]):not([type=radio]),select,textarea,#land,#lang,.hero .
 .grid>.card .card-body .btn{flex-basis:100%;margin-top:6px;padding-block:6px;text-align:center}
 /* خلفية الهوية: الصحرا ورا الصفحة كلها، وبتتحرك مع السكرول */
 #desert{direction:ltr;display:block;position:fixed;inset:0 0 auto;height:100vh;height:100lvh;overflow:hidden;z-index:-1;pointer-events:none;background:#f3e3cc}
-#desert img{display:block;width:100%;min-height:100%;object-fit:cover;object-position:50% 0;opacity:.88;will-change:transform}
+.pan{position:relative;width:max(100%,66.7lvh);margin-left:min(0px,calc(50% - 33.35lvh));opacity:.88;will-change:transform}
+#desert img{display:block;width:100%;height:auto}
 body{background:transparent}
 html{background:#f7f1e8}
 .hero,.hero:has(.filters){background:none;color:var(--ink);box-shadow:none;height:auto;margin-inline:0;padding:26px 0 8px;border-radius:0;overflow:visible}
@@ -513,7 +514,7 @@ html{background:#f7f1e8}
 /* مساحة مفتوحة تبان منها الأهرامات، وعلى الموبايل اللوحة أعرض شوية عشان السكرول يدخل جوه الصحرا */
 .finder .btn.line{background:rgba(255,255,255,.94)}
 .steps li,.cats button,.govs h2{text-shadow:0 0 8px #fff,0 0 3px #fff}
-@media(max-width:799px){#desert img{width:115%;max-width:none;margin-left:-7.5%}.hero p{margin-bottom:14px}.hero:has(.filters){padding-bottom:250px}}
+@media(max-width:799px){.pan{width:max(115%,34lvh);margin-left:min(-7.5%,calc(50% - 17lvh))}.hero p{margin-bottom:14px}.hero:has(.filters){padding-bottom:250px}}
 @media(min-width:800px){.hero:has(.filters){padding-bottom:300px}}
 /* على الموبايل: اللوجو على اليمين والقلب والقايمة على الشمال (خانة اللوجو اتجاهها ltr) */
 @media(max-width:640px){[dir=rtl] .top .logo{margin:0 0 0 auto}}
@@ -554,3 +555,11 @@ html{background:#f7f1e8}
 /* زرار واتساب (بيظهر لما يتحط رقم في js/pages.js) */
 #wa{position:fixed;left:14px;bottom:150px;z-index:30;width:52px;height:52px;border-radius:50%;background:#1f8f55;color:#fff;display:grid;place-items:center}
 #wa svg{width:26px;height:26px}
+/* المناطيد المتحركة */
+.bal{position:absolute;display:block;will-change:transform;animation:float 9s ease-in-out infinite alternate}
+.bal.b1{animation-duration:11s;animation-delay:-4s}
+.bal.b2{animation-duration:8s;animation-delay:-6s}
+.bal.b0{left:22.711%;top:17.07%;width:10.476%}.bal.b1{left:63.297%;top:15.58%;width:7.546%}.bal.b2{left:49.524%;top:19.927%;width:8.498%}
+@media(min-width:800px){.bal.b0{left:20.26%;top:16.25%;width:7.604%}.bal.b1{left:63.177%;top:15.104%;width:5.156%}.bal.b2{left:53.125%;top:19.132%;width:6.354%}}
+@keyframes float{from{transform:translate3d(-10px,8px,0)}to{transform:translate3d(14px,-18px,0)}}
+@media(prefers-reduced-motion:reduce){.bal{animation:none}}

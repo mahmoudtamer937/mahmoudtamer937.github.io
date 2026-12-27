@@ -160,8 +160,8 @@ co.location = (0, -18, 16.7); co.rotation_euler = (math.radians(90), 0, 0)
 # ---------- قافلة جمال بدل النخل ----------
 import bmesh
 # ---------- الجمل: أجزاء بتتلحم في جسم واحد ناعم ----------
-hide = mat('hide', '8a5a30', 'b98250', 2.0, .85, .5, haze=False, bscale=22.0)
-red = mat('saddle', '7c1f1c', 'a93226', 3.0, .75, .4, haze=False); teal = mat('trim', '0f4a44', '1d6b60', 3.0, .7, .3, haze=False); gold_ = mat('gold', 'b8812c', 'd9a548', 5.0, .5, .3, haze=False)
+hide = mat('hide', '946236', 'b4804e', 1.4, .9, .05, haze=False, bscale=8.0)
+red = mat('saddle', '7c1f1c', 'a93226', 3.0, .8, .06, haze=False); teal = mat('trim', '0f4a44', '1d6b60', 3.0, .75, .05, haze=False); gold_ = mat('gold', 'b8812c', 'd9a548', 5.0, .55, .05, haze=False)
 def camel(cx, cy, cz, k, turn=0.0, step=1.0):
     ct, st = math.cos(turn), math.sin(turn)
     def W(p): x, y, z = p; return Vector((cx + (x * ct - y * st) * k, cy + (x * st + y * ct) * k, cz + z * k))
@@ -184,8 +184,8 @@ def camel(cx, cy, cz, k, turn=0.0, step=1.0):
     limb([(-1.5, 0, 2.85), (-1.78, 0, 2.3), (-1.74, 0, 1.7)], [.08, .04, .035]); ball((-1.74, 0, 1.62), (.09, .08, .18))
     me = bpy.data.meshes.new('camel'); bm.to_mesh(me); bm.free(); me.materials.append(hide)
     o = bpy.data.objects.new('camel', me); sc.collection.objects.link(o); groups.setdefault('base', []).append(o)
-    md = o.modifiers.new('r', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = .055 * k; md.use_smooth_shade = True
-    sm = o.modifiers.new('s', 'SMOOTH'); sm.iterations = 6; sm.factor = .6
+    md = o.modifiers.new('r', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = .042 * k; md.use_smooth_shade = True
+    sm = o.modifiers.new('s', 'SMOOTH'); sm.iterations = 16; sm.factor = .65
     # بردعة ملونة فوق السنام
     nx, na = 26, 30
     def drape(x, a, lift):
@@ -263,7 +263,7 @@ else:
     ruins(8.0, 48, .95); tent(2.4, 20, .72); mud_rock(1.7, 11.2, .42, -1)
     BALLOONS = [(-27, 150, 6.0, 'c0462c'), (30, 215, 6.2, '1d6b60'), (9, 290, 9.5, 'd9902a')]
 # بالونات الأقصر في السما
-def balloon(x, d_, r, colour):
+def balloon(x, d_, r, colour, g):
     a_ = mat('bal' + colour, colour, colour, 1.0, .55, .02, haze=False); b_ = mat('balw' + colour, 'f2e3c4', 'f7ecd2', 1.0, .55, .02, haze=False)
     v_h, f_, H_ = (.27, W * 34 / 36, W * 1.5) if LAND else (.26, W * 44 / 36, W * 3.0)
     v = .19 if d_ < 200 else (.17 if d_ < 280 else .215)
@@ -273,10 +273,10 @@ def balloon(x, d_, r, colour):
     for i in range(n_):
         t0, t1 = 2 * math.pi * i / n_, 2 * math.pi * (i + 1) / n_
         vs = [(x + r * q * math.cos(t), y + r * q * math.sin(t), z + r * h) for h, q in prof for t in (t0, t1)]
-        obj('balloon', vs, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(prof) - 1)], a_ if i % 4 < 2 else b_, smooth=True)
-    for s_ in (-1, 1): tube([(x + s_ * r * .18, y, z - r * 1.42), (x + s_ * r * .14, y, z - r * 1.9)], [r * .012, r * .012], clay)
-    tube([(x, y, z - r * 2.15), (x, y, z - r * 1.88)], [r * .17, r * .19], clay, sides=10)
-for b_ in BALLOONS: balloon(*b_)
+        obj('balloon', vs, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(prof) - 1)], a_ if i % 4 < 2 else b_, group=g, smooth=True)
+    for s_ in (-1, 1): tube([(x + s_ * r * .18, y, z - r * 1.42), (x + s_ * r * .14, y, z - r * 1.9)], [r * .012, r * .012], clay, g)
+    tube([(x, y, z - r * 2.15), (x, y, z - r * 1.88)], [r * .17, r * .19], clay, g, sides=10)
+for i_, b_ in enumerate(BALLOONS): balloon(*b_, 'bal%d' % i_)
 for x_, d_, k_, left, step_ in CAMELS:
     camel(x_, d_ - 18, height(x_, d_ - 18) - .1, k_, math.pi if left else 0.0, step_)
 
@@ -284,5 +284,29 @@ sun = bpy.data.lights.new('s', 'SUN'); sun.energy = 6.2; sun.color = (1, .72, .4
 so = bpy.data.objects.new('s', sun); sc.collection.objects.link(so)
 so.rotation_euler = Vector((-.8, -.25, .42)).normalized().to_track_quat('Z', 'Y').to_euler()
 
-# ---------- الرندر ----------
-sc.render.filepath = f'{OUT}/tall-{"land" if LAND else "port"}.png'; bpy.ops.render.render(write_still=True)
+# ---------- الرندر: الخلفية من غير مناطيد، وكل منطاد طبقة شفافة لوحده عشان يتحرك في المتصفح ----------
+import json
+from bpy_extras.object_utils import world_to_camera_view
+name = "land" if LAND else "port"
+balls = [groups['bal%d' % i] for i in range(len(BALLOONS))]
+ONLY = '--balloons' in sys.argv
+for g in balls:
+    for o in g: o.hide_render = True
+if not ONLY:
+    sc.render.filepath = f'{OUT}/tall-{name}.png'; bpy.ops.render.render(write_still=True)
+bpy.context.view_layer.update()
+for o in sc.collection.objects:
+    if o.type == 'MESH': o.hide_render = True
+r = sc.render; r.film_transparent = True; r.image_settings.color_mode = 'RGBA'; r.use_border = True; r.use_crop_to_border = True
+RW, RH = r.resolution_x, r.resolution_y
+boxes = []
+for i, g in enumerate(balls):
+    pts = [world_to_camera_view(sc, co, o.matrix_world @ v.co) for o in g for v in o.data.vertices]
+    x0 = math.floor(min(p.x for p in pts) * RW) - 3; x1 = math.ceil(max(p.x for p in pts) * RW) + 3
+    y0 = math.floor(min(p.y for p in pts) * RH) - 3; y1 = math.ceil(max(p.y for p in pts) * RH) + 3
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / RW, x1 / RW, y0 / RH, y1 / RH
+    for o in g: o.hide_render = False
+    sc.render.filepath = f'{OUT}/bal-{name}-{i}.png'; bpy.ops.render.render(write_still=True)
+    for o in g: o.hide_render = True
+    boxes.append([round(100 * x0 / RW, 3), round(100 * (RH - y1) / RH, 3), round(100 * (x1 - x0) / RW, 3)])
+json.dump(boxes, open(f'{OUT}/bal-{name}.json', 'w'))
