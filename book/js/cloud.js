@@ -19,8 +19,15 @@ if (cloudOn) (() => {
     const headers = { apikey: CLOUD.key, 'content-type': 'application/json' };
     if (auth && session) headers.authorization = 'Bearer ' + session.access_token;
     if (prefer) headers.prefer = prefer;
-    const r = await fetch(CLOUD.url + path, { method, headers, body: body && JSON.stringify(body) });
-    const text = await r.text(), data = text ? JSON.parse(text) : null;
+    /* طلب واقف على نت ضعيف ما يعلّقش الصفحة: القراءة بتتقطع بعد 15 ثانية (الحفظ لأ، عشان ما يتسجلش مرتين) */
+    const stop = method === 'GET' || path.startsWith('/rest/v1/rpc/') && !/create_|cancel_|move_|change_|add_|join_|apply_/.test(path) ? new AbortController() : null;
+    const timer = stop && setTimeout(() => stop.abort(), 15000);
+    let r, text;
+    try {
+      r = await fetch(CLOUD.url + path, { method, headers, body: body && JSON.stringify(body), signal: stop?.signal });
+      text = await r.text();
+    } finally { clearTimeout(timer); }
+    const data = text ? JSON.parse(text) : null;
     if (!r.ok) throw new Error(data?.message || data?.msg || data?.error_description || r.status);
     return data;
   }
