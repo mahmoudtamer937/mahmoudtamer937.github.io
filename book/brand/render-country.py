@@ -1,6 +1,6 @@
-# مشهد مصر الواقعي: طبقات منفصلة (خلفية / فلوكة / نخلتين) عشان تتحرك في المتصفح.
-# الاستخدام: python render-country.py <outdir> [samples] [width] [--only=boat]
-# بيطلع PNG لكل طبقة؛ بعدها تتقص وتتحفظ webp في brand/countries/<code>/ وتتسجل مقاساتها في js/scene.js
+# خلفية مصر: صورة ثابتة واحدة للمنظر كله.
+# الاستخدام: python render-country.py <outdir> [samples] [width] [--land]
+# بيطلع still-port.png / still-land.png وبتتحفظ webp في brand/countries/eg/
 import bpy, math, random, sys
 from mathutils import Vector, noise
 random.seed(11)
@@ -46,7 +46,7 @@ def mat(name, c1, c2, scale=1.0, rough=.85, bump=.3, haze=True, bscale=None):
     bp = n.node('ShaderNodeBump', Height=fine.outputs['Fac'], Strength=bump, Distance=.25)
     if name.startswith('stone') or name in ('sand', 'rock'):
         big = n.node('ShaderNodeTexNoise', Vector=pos, Scale=.045 if name != 'rock' else .2, Detail=7.0, Roughness=.65)
-        col = n.mix(col, lin('7d6450'), n.math('MULTIPLY', n.math('SUBTRACT', big.outputs['Fac'], .47), 2.6, clamp=True))
+        col = n.mix(col, lin('7d6450'), n.math('MULTIPLY', n.math('SUBTRACT', big.outputs['Fac'], .47), (2.6 if name != 'sand' else 1.2), clamp=True))
     b = n.node('ShaderNodeBsdfPrincipled', Base_Color=col, Roughness=rough, Normal=bp.outputs['Normal'])
     shader = b.outputs[0]
     if haze:  # ضباب المسافة
@@ -113,16 +113,16 @@ def grid(x0, x1, y0, y1, nx, ny, m):
     vs = [(x, y, height(x, y)) for j in range(ny + 1) for y in [y0 + (y1 - y0) * j / ny] for i in range(nx + 1) for x in [x0 + (x1 - x0) * i / nx]]
     fs = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
     obj('ground', vs, fs, m, smooth=True)
-sand = mat('sand', 'b67c46', 'd6a066', .045, .96, .08, bscale=3.0)
+sand = mat('sand', 'bd844c', 'd19b62', .045, .97, .025, bscale=1.6)
 nt = sand.node_tree; bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); nn = N.__new__(N); nn.t = nt
 geo = nn.node('ShaderNodeNewGeometry').outputs['Position']
 wv = nn.node('ShaderNodeTexWave', Vector=nn.node('ShaderNodeMapping', Vector=geo, Scale=(.35, 1.0, 1.0), Rotation=(0, 0, .5)).outputs[0], Scale=.55, Distortion=5.0, Detail=2.0)
 old = bsdf.inputs['Normal'].links[0].from_socket
-nt.links.new(nn.node('ShaderNodeBump', Height=wv.outputs['Fac'], Strength=.12, Distance=.3, Normal=old).outputs[0], bsdf.inputs['Normal'])
+nt.links.new(nn.node('ShaderNodeBump', Height=wv.outputs['Fac'], Strength=.055, Distance=.3, Normal=old).outputs[0], bsdf.inputs['Normal'])
 grid(-90, 90, -16, 60, 360, 152, sand); grid(-320, -90, -16, 60, 60, 40, sand); grid(90, 320, -16, 60, 60, 40, sand); grid(-320, 320, 60, 160, 480, 76, sand); grid(-700, 700, 160, 760, 200, 90, sand)
 
 # ---------- الأهرامات: حجر حجر ----------
-stones = [mat('stone%d' % i, a, b, .35, .9, .6, bscale=2.5) for i, (a, b) in enumerate([('b88a58', 'd2a46c'), ('a87c4e', 'c59761'), ('c79a66', 'dcb27c')])]
+stones = [mat('stone%d' % i, a, b, .35, .92, .22, bscale=1.6) for i, (a, b) in enumerate([('b98c5b', 'cda06a'), ('b18556', 'c59964'), ('c19664', 'd4aa76')])]
 casing = mat('casing', 'd9b98a', 'ecd3a6', .12, .75, .15)
 def pyramid(cx, cy, half, h, turn, cap=0.0, course=.82):
     c, s = math.cos(turn), math.sin(turn); soups = [Soup() for _ in stones]
@@ -152,8 +152,12 @@ pyramid(96, 250, 12, 14.5, math.radians(36), course=.62)
 # ---------- الكاميرا ----------
 # لوحة طويلة: السما والأهرامات فوق، ومع النزول الرملة والجمال بتقرب
 cam = bpy.data.cameras.new('c'); cam.sensor_width = 36; cam.sensor_fit = 'HORIZONTAL'
-cam.lens = 34 if LAND else 44; HW = 1.5 if LAND else 3.0; sc.render.resolution_x, sc.render.resolution_y = W, int(W * HW)
-cam.shift_y = ((.27 if LAND else .26) - .5) * HW
+cam.lens = 34 if LAND else 44
+HW = 1080 / 1920 if LAND else 2796 / 1290   # نسبة الطول للعرض: شاشة كمبيوتر / شاشة موبايل
+V_H = .57 if LAND else .49                   # مكان خط الأفق من فوق
+sc.render.resolution_x, sc.render.resolution_y = W, round(W * HW)
+cam.shift_y = (V_H - .5) * (1 if HW > 1 else HW) if not LAND else (V_H - .5) * HW
+if not LAND: cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 36 * HW; cam.shift_y = V_H - .5
 co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
 co.location = (0, -18, 16.7); co.rotation_euler = (math.radians(90), 0, 0)
 
@@ -199,10 +203,10 @@ def camel(cx, cy, cz, k, turn=0.0, step=1.0):
         for i in range(9):
             x = -.72 + i * .15; tube([tuple(drape(x, 1.74 * s_, 1.06)), tuple(drape(x, 1.74 * s_, 1.06) + Vector((0, 0, -.28 * k)))], [.012 * k, .035 * k], gold_)
 # ---------- معالم الصحرا: مسلة وأعمدة، خيمة بدوية، صخور طينية ----------
-granite = mat('granite', 'a4664c', 'c4896a', 1.6, .6, .35, haze=False, bscale=9.0)
-ruin = mat('ruin', 'c2a176', 'dcc095', 1.2, .85, .6, haze=False, bscale=6.0)
-mudrock = mat('mudrock', '7a4a2c', 'a8704a', .9, .95, .9, haze=False, bscale=5.0)
-tentm = mat('tent', '3a2418', '5a3a24', 2.5, .9, .4, haze=False); stripe = mat('stripe', '8e2a20', 'b23a28', 3.0, .8, .3, haze=False)
+granite = mat('granite', 'a4664c', 'c4896a', 1.6, .65, .07, haze=False, bscale=5.0)
+ruin = mat('ruin', 'c2a176', 'dcc095', 1.2, .9, .14, haze=False, bscale=3.0)
+mudrock = mat('mudrock', '7a4a2c', 'a8704a', .9, .96, .28, haze=False, bscale=2.5)
+tentm = mat('tent', '3a2418', '5a3a24', 2.5, .92, .08, haze=False); stripe = mat('stripe', '8e2a20', 'b23a28', 3.0, .8, .3, haze=False)
 rug = mat('rug', '7c1f1c', '9e2f26', 4.0, .85, .5, haze=False); cream = mat('cream', 'd8c39a', 'ecdbb4', 3.0, .85, .3, haze=False)
 clay = mat('clay', '8c4c2a', 'ab6436', 3.0, .6, .25, haze=False)
 def ground(x, d): return (x, d - 18, height(x, d - 18))
@@ -244,7 +248,7 @@ def mud_rock(x, d, k, tilt):
     def lump(c, r, seed):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1.0)
         for v in bm.verts:
-            q = v.co.copy(); n1 = 1 + noise.noise(q * 1.6 + Vector((seed, 0, 0))) * .38 + noise.noise(q * 5.0) * .09
+            q = v.co.copy(); n1 = 1 + noise.noise(q * 1.6 + Vector((seed, 0, 0))) * .28 + noise.noise(q * 5.0) * .025
             v.co = Vector((c[0] + q.x * r[0] * n1, c[1] + q.y * r[1] * n1, c[2] + q.z * r[2] * n1))
         me = bpy.data.meshes.new('wr'); bm.to_mesh(me); bm.free(); me.materials.append(mudrock)
         o = bpy.data.objects.new('wr', me); sc.collection.objects.link(o); groups.setdefault('base', []).append(o)
@@ -255,28 +259,27 @@ def mud_rock(x, d, k, tilt):
 
 # (يمين/شمال، البعد عن الكاميرا، الحجم، الاتجاه، خطوة الرجل)
 if LAND:
-    CAMELS = [(-11, 33, 1.05, 0, 1), (5.0, 17, .9, 1, -.9)]
-    ruins(19, 56, 1.1); tent(9.5, 27, .95); mud_rock(-7.5, 21, .75, 1)
-    BALLOONS = [(-48, 175, 6.5, 'c0462c'), (40, 240, 6.0, '1d6b60'), (20, 300, 9.5, 'd9902a')]
+    CAMELS = [(-36, 125, 2.5, 0, 1), (-16, 92, 2.0, 1, -.9)]
+    ruins(58, 190, 2.5); tent(26, 90, 2.0); mud_rock(36, 76, 1.35, -1)
+    BALLOONS = [(-84, 190, 8.0, 'c0462c', .36), (98, 250, 8.0, '1d6b60', .25), (-64, 270, 8.0, 'd9902a', .47)]
 else:
-    CAMELS = [(-4.2, 29, 1.0, 0, 1), (-1.5, 14, .8, 0, -.9)]
-    ruins(8.0, 48, .95); tent(2.4, 20, .72); mud_rock(1.7, 11.2, .42, -1)
-    BALLOONS = [(-27, 150, 6.0, 'c0462c'), (30, 215, 6.2, '1d6b60'), (9, 290, 9.5, 'd9902a')]
+    CAMELS = [(-11, 66, 2.1, 0, 1), (-3.6, 37, 1.5, 1, -.9)]
+    ruins(19, 105, 1.9); tent(6.4, 50, 1.55); mud_rock(5.6, 29, .85, -1)
+    BALLOONS = [(-45, 170, 6.5, 'c0462c', .43), (57, 230, 7.0, '1d6b60', .41), (7, 275, 7.5, 'd9902a', .452)]
 # بالونات الأقصر في السما
-def balloon(x, d_, r, colour, g):
+def balloon(x, d_, r, colour, v):
     a_ = mat('bal' + colour, colour, colour, 1.0, .55, .02, haze=False); b_ = mat('balw' + colour, 'f2e3c4', 'f7ecd2', 1.0, .55, .02, haze=False)
-    v_h, f_, H_ = (.27, W * 34 / 36, W * 1.5) if LAND else (.26, W * 44 / 36, W * 3.0)
-    v = .19 if d_ < 200 else (.17 if d_ < 280 else .215)
-    y, z = d_ - 18, 16.7 + (v_h - v) * H_ * d_ / f_
+    f_, H_ = W * cam.lens / 36, W * HW
+    y, z = d_ - 18, 16.7 + (V_H - v) * H_ * d_ / f_
     prof = [(-1.45, .2), (-1.1, .46), (-.6, .78), (0, 1.0), (.5, .95), (.85, .7), (1.05, .35), (1.12, .02)]
     n_ = 24
     for i in range(n_):
         t0, t1 = 2 * math.pi * i / n_, 2 * math.pi * (i + 1) / n_
         vs = [(x + r * q * math.cos(t), y + r * q * math.sin(t), z + r * h) for h, q in prof for t in (t0, t1)]
-        obj('balloon', vs, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(prof) - 1)], a_ if i % 4 < 2 else b_, group=g, smooth=True)
-    for s_ in (-1, 1): tube([(x + s_ * r * .18, y, z - r * 1.42), (x + s_ * r * .14, y, z - r * 1.9)], [r * .012, r * .012], clay, g)
-    tube([(x, y, z - r * 2.15), (x, y, z - r * 1.88)], [r * .17, r * .19], clay, g, sides=10)
-for i_, b_ in enumerate(BALLOONS): balloon(*b_, 'bal%d' % i_)
+        obj('balloon', vs, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(prof) - 1)], a_ if i % 4 < 2 else b_, smooth=True)
+    for s_ in (-1, 1): tube([(x + s_ * r * .18, y, z - r * 1.42), (x + s_ * r * .14, y, z - r * 1.9)], [r * .012, r * .012], clay)
+    tube([(x, y, z - r * 2.15), (x, y, z - r * 1.88)], [r * .17, r * .19], clay, sides=10)
+for b_ in BALLOONS: balloon(*b_)
 for x_, d_, k_, left, step_ in CAMELS:
     camel(x_, d_ - 18, height(x_, d_ - 18) - .1, k_, math.pi if left else 0.0, step_)
 
@@ -284,29 +287,5 @@ sun = bpy.data.lights.new('s', 'SUN'); sun.energy = 6.2; sun.color = (1, .72, .4
 so = bpy.data.objects.new('s', sun); sc.collection.objects.link(so)
 so.rotation_euler = Vector((-.8, -.25, .42)).normalized().to_track_quat('Z', 'Y').to_euler()
 
-# ---------- الرندر: الخلفية من غير مناطيد، وكل منطاد طبقة شفافة لوحده عشان يتحرك في المتصفح ----------
-import json
-from bpy_extras.object_utils import world_to_camera_view
-name = "land" if LAND else "port"
-balls = [groups['bal%d' % i] for i in range(len(BALLOONS))]
-ONLY = '--balloons' in sys.argv
-for g in balls:
-    for o in g: o.hide_render = True
-if not ONLY:
-    sc.render.filepath = f'{OUT}/tall-{name}.png'; bpy.ops.render.render(write_still=True)
-bpy.context.view_layer.update()
-for o in sc.collection.objects:
-    if o.type == 'MESH': o.hide_render = True
-r = sc.render; r.film_transparent = True; r.image_settings.color_mode = 'RGBA'; r.use_border = True; r.use_crop_to_border = True
-RW, RH = r.resolution_x, r.resolution_y
-boxes = []
-for i, g in enumerate(balls):
-    pts = [world_to_camera_view(sc, co, o.matrix_world @ v.co) for o in g for v in o.data.vertices]
-    x0 = math.floor(min(p.x for p in pts) * RW) - 3; x1 = math.ceil(max(p.x for p in pts) * RW) + 3
-    y0 = math.floor(min(p.y for p in pts) * RH) - 3; y1 = math.ceil(max(p.y for p in pts) * RH) + 3
-    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / RW, x1 / RW, y0 / RH, y1 / RH
-    for o in g: o.hide_render = False
-    sc.render.filepath = f'{OUT}/bal-{name}-{i}.png'; bpy.ops.render.render(write_still=True)
-    for o in g: o.hide_render = True
-    boxes.append([round(100 * x0 / RW, 3), round(100 * (RH - y1) / RH, 3), round(100 * (x1 - x0) / RW, 3)])
-json.dump(boxes, open(f'{OUT}/bal-{name}.json', 'w'))
+# ---------- الرندر ----------
+sc.render.filepath = f'{OUT}/still-{"land" if LAND else "port"}.png'; bpy.ops.render.render(write_still=True)
