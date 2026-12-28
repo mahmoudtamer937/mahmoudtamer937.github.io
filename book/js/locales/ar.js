@@ -1481,5 +1481,7 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Ask clients for their opinion here:": "اسأل العملاء عن رأيهم من هنا:",
  "Add photos of your place here:": "ضيف صور مكانك من هنا:",
  "Add a branch and compare here:": "ضيف فرع وقارن من هنا:",
- "I did not get that. Try: my profit today, make an offer, add an employee, print a report.": "ما فهمتش دي. جرّب: مكسبي النهارده، اعمل عرض، ضيف موظف، اطبع تقرير."
+ "I did not get that. Try: my profit today, make an offer, add an employee, print a report.": "ما فهمتش دي. جرّب: مكسبي النهارده، اعمل عرض، ضيف موظف، اطبع تقرير.",
+ "Enter {country}": "ادخل {country}",
+ "Another country": "دولة تانية"
 } };
