@@ -20,7 +20,7 @@ function ownerNav(s, tab) {
   const current = SECTIONS.find(x => x[2].includes(tab)) || SECTIONS[0];
   const name = k => k === 'barbers' ? t(typeOf(s).accounts) : t(TABS[k]);
   return `${branchSwitch(s)}<nav class="sections">${SECTIONS.map(([id, label, tabs, art]) => `<a href="#/owner/${tabs[0]}" class="${id === current[0] ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art}</svg><span>${t(label)}</span></a>`).join('')}</nav>
-    <nav class="tabs">${current[2].filter(shown).map(k => `<a href="#/owner/${k}" class="${k === tab ? 'on' : ''}">${name(k)}</a>`).join('')}</nav>`;
+    <nav class="tabs" ${current[2].length < 2 ? 'hidden' : ''}>${current[2].filter(shown).map(k => `<a href="#/owner/${k}" class="${k === tab ? 'on' : ''}">${name(k)}</a>`).join('')}</nav>`;
 }
 
 /* ---------- سجلات صاحب المكان (آجل، مصروفات ثابتة، حضور...) ---------- */

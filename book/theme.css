@@ -151,3 +151,13 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 .svc-grid{max-width:900px;margin:0 auto}
 
 .own-items summary{cursor:pointer;color:#8a6a2f;margin-top:8px}.own-items .att span:last-child{display:flex;gap:6px}
+
+/* ---------- محتاج إيه؟ ---------- */
+.sections>a:nth-child(7){grid-column:1/-1;flex-direction:row;justify-content:center}
+.tabs[hidden]{display:none!important}
+.assist-log{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.assist-log p{margin:0;padding:8px 12px;border-radius:12px;max-width:85%;background:#f3ecde}
+.assist-log p.mine{align-self:flex-end;background:#3a2c20;color:#f6f1e7}
+.assist form{flex-wrap:nowrap}.assist form input{flex:1;min-width:0}
+.assist-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.assist-chips button{font:inherit;font-size:.9rem;background:none;border:1px solid #e3d8c2;border-radius:99px;padding:2px 12px 6px;color:#6d5a46;cursor:pointer}

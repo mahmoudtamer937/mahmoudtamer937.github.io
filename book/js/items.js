@@ -32,7 +32,7 @@ FORM['edit-record'] = f => {
 
 /* خانة "بنود من عندك" تحت كل تبويب */
 function itemsCard(s, tab) {
-  if (!recordsReady || !editsReady) return '';
+  if (!recordsReady || !editsReady || tab === 'help') return '';
   const list = records(s, 'item').filter(r => r.data.tab === tab);
   return `<div class="card own-items"><h3>${t('Your own items')}</h3><p class="mut">${t('Add anything missing here. These notes are for you and do not change the accounts.')}</p>
     ${list.map(({ id, data: d }) => `<div class="row between att"><b>${esc(d.name)}</b>${d.amount === '' || d.amount == null ? '' : `<span>${cash(d.amount)}</span>`}<span class="mut">${esc(d.note || '')}</span><span>${removeButton(id)}</span></div>`).join('')}
