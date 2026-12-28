@@ -102,3 +102,5 @@ dialog{border-radius:4px!important;background:#fffcf6!important}
   #doc-foot{display:flex;justify-content:center;align-items:center;gap:14px;border-top:1px solid #a8823c;margin-top:18px;padding-top:10px;break-inside:avoid;color:#7d6a55;font-size:.85rem}
   #doc-foot>img{width:64px;height:64px}#doc-foot .word{width:130px;height:auto;display:block}#doc-foot p{margin:0}
 }
+@media print{#doc-head .doc-brand{display:flex;justify-content:center;align-items:center;gap:8px;direction:ltr;margin-bottom:6px}#doc-head .doc-brand img{width:42px;height:42px}#doc-head .doc-brand .word{width:112px;height:auto}.doc-twice{display:none!important}}
+@media print{html,body{background:#fff!important;min-height:0!important;padding-bottom:0!important}}

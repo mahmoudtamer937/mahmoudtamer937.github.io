@@ -11,8 +11,9 @@ function docFrame() {
   const app = document.querySelector('#app'), s = docShop();
   if (!app || !s) return;
   const title = document.querySelector('.tabs [aria-current=page], .tabs a.on')?.textContent.trim() || t('Report');
-  app.insertAdjacentHTML('afterbegin', `<header id="doc-head"><h1>${esc(dn(s, s.name))}</h1><p>${docInfo(s).map(esc).join(' · ')}</p><p class="doc-title">${esc(title)}</p></header>`);
+  app.insertAdjacentHTML('afterbegin', `<header id="doc-head"><div class="doc-brand"><img src="brand/seal.webp" alt=""><img class="word" src="brand/word.svg" alt="Bookvo"></div><h1>${esc(dn(s, s.name))}</h1><p>${docInfo(s).map(esc).join(' · ')}</p><p class="doc-title">${esc(title)}</p></header>`);
   app.insertAdjacentHTML('beforeend', `<footer id="doc-foot"><img src="brand/seal.webp" alt=""><div><img class="word" src="brand/word.svg" alt="Bookvo"><p>${esc(docStamp())}</p><p dir="ltr">${esc(location.host + location.pathname)}</p></div></footer>`);
+  app.querySelectorAll('h2, h1').forEach(h => { if (!h.closest('#doc-head') && h.textContent.trim() === dn(s, s.name)) h.classList.add('doc-twice'); });
   oldTitle = document.title; document.title = `${dn(s, s.name)} - ${title} - Bookvo`;
 }
 function docUnframe() {

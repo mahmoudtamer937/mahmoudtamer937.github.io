@@ -130,7 +130,7 @@ ACT.xlsx = () => {
     [t('Marketing'), [[t('Week'), t('What to do'), t('How'), t('Goal')], ...mk.weeks.map((w, i) => [i + 1, w.title, w.how, plain(w.goal)])]],
     [t('Analysis'), [[t('What your numbers say')], ...tips.map(a => [plain(a.text)])]]
   ];
-  download(`report-${from}-${to}.xlsx`, workbook(sheets, document.documentElement.dir === 'rtl'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  download(`report-${from}-${to}.xlsx`, window.workbook(sheets, document.documentElement.dir === 'rtl'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 };
 ACT.pdf = () => print();
 window.workbook = workbook;
