@@ -1261,5 +1261,6 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "{n} more services": "و{n} خدمة تانية",
  "Show all places in this section": "اعرض كل أماكن القسم ده",
  "Issued by Bookvo": "صادر من Bookvo",
- "Report": "تقرير"
+ "Report": "تقرير",
+ "Booking through Bookvo": "الحجز عن طريق Bookvo"
 } };

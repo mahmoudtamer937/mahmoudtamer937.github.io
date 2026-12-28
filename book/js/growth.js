@@ -5,7 +5,7 @@ Object.keys(TABS).forEach(k => delete TABS[k]);
 Object.assign(TABS, Object.fromEntries([first, ['grow', 'Marketing'], ...rest]));
 let seg = 'lost', captions = [];
 
-const waText = text => `https://wa.me/?text=${encodeURIComponent(text)}`;
+const waText = text => `https://wa.me/?text=${encodeURIComponent(bookvoSign(text))}`;
 const dayGap = (a, z) => dayIndex(z) - dayIndex(a);
 
 function clientList(s) {
@@ -76,7 +76,7 @@ function kitCard(s, link) {
 PAGES.grow = (s, today) => { const link = shopLink(s.id); return fillCard(s, today, link) + segmentsCard(s, link) + kitCard(s, link) + busyCard(s); };
 
 ACT.seg = el => { seg = el.dataset.id; render(true); };
-ACT.copy = async el => { try { await navigator.clipboard.writeText(captions[el.dataset.id]); toast(t('Copied')); } catch (e) { toast(t('Could not copy, select the text instead')); } };
+ACT.copy = async el => { try { await navigator.clipboard.writeText(bookvoSign(captions[el.dataset.id])); toast(t('Copied')); } catch (e) { toast(t('Could not copy, select the text instead')); } };
 ACT.poster = async el => {
   const s = me(), story = el.dataset.v === 'story', W = story ? 1080 : 1240, H = story ? 1920 : 1754;
   const c = document.createElement('canvas'); c.width = W; c.height = H;

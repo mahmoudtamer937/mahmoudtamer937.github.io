@@ -98,7 +98,7 @@ const PAGES = {
     <div class="card"><h3>${t('Takings by payment method')}</h3>${table([t('Method'), t('Amount')], Object.entries(l.methods).map(([k, v]) => [t(METHODS[k] || k), cash(v)]))}</div>
     <div class="card"><h3>${t('Cash drawer')}</h3>${table([t('Item'), t('Amount')], [[t('Opening float'), cash(opening)], [t('+ Cash in'), cash(l.cashIn)], [t('− Expenses'), cash(l.expenses)], [t('− Advances'), cash(l.advances)], [t('− Payouts'), cash(l.payouts)], [`<b>${t('Expected in drawer')}</b>`, `<b>${cash(expected)}</b>`]])}
     ${locked ? `<p>${t('✓ Day closed. Counted:')} <b>${cash(c.counted)}</b> · ${t('Difference:')} <b>${signed(c.diff)}</b> ${esc(c.note)}</p>
-      <a class="btn acc sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent([dn(s, s.name) + ' · ' + d, t('Revenue') + ': ' + cash(l.services + l.products), t('Tips') + ': ' + cash(l.tips), t('Expenses') + ': ' + cash(l.expenses), t('Counted') + ': ' + cash(c.counted), t('Difference') + ': ' + cash(c.diff)].join('\n'))}">${t('Send day summary on WhatsApp')}</a>
+      <a class="btn acc sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(bookvoSign([dn(s, s.name) + ' · ' + d, t('Revenue') + ': ' + cash(l.services + l.products), t('Tips') + ': ' + cash(l.tips), t('Expenses') + ': ' + cash(l.expenses), t('Counted') + ': ' + cash(c.counted), t('Difference') + ': ' + cash(c.diff)].join('\n')))}">${t('Send day summary on WhatsApp')}</a>
       <button class="btn line sm" data-act="reopen">${t('Reopen day')}</button> <button class="btn sm" data-act="print">${t('Print')}</button>` :
       `${pending ? `<p class="bad-t">${t('Bookings still without payment or status: {n}', { n: pending })}</p>` : ''}${c?.reopened ? `<p class="mut">${t('Times this day was reopened: {n}', { n: c.reopened })}</p>` : ''}
       <form data-form="close">${field('Opening float (change)', `name="opening" inputmode="decimal" value="${opening}" required`)}
@@ -387,7 +387,7 @@ ACT.csv = () => {
     ...barberStatement(s, ov.from, ov.to).map(r => [dn(s, r.barber.name), r.clients, r.revenue, r.commission, r.tips, r.advances, r.payouts, r.due])];
   download(`barbers-${ov.from}-${ov.to}.csv`, '\ufeff' + rows.map(r => r.map(v => typeof v === 'number' ? v : cell(v)).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
 };
-ACT.backup = () => download(`miaadak-backup-${now(me()).date}.json`, JSON.stringify(db), 'application/json');
+ACT.backup = () => download(`bookvo-backup-${now(me()).date}.json`, JSON.stringify(db), 'application/json');
 document.addEventListener('change', async e => {
   if (e.target.dataset.on !== 'restore' || !e.target.files[0]) return;
   try {

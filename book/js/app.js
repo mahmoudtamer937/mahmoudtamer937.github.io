@@ -307,6 +307,8 @@ function confirmation(id) {
    <p>${b.barberId ? t('{shop} with {barber}', { shop: esc(dn(s, s.name)), barber: esc(barberName(s, b.barberId)) }) : esc(dn(s, s.name))}<br>${dayName(b.date)} · ${time12(b.start)} ${b.start >= 1440 ? t('(after midnight)') : ''}<br>${serviceNames(s, b)} · ${money(b.total, s)}</p>
    <div class="row"><button class="btn" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button><a class="btn line" href="#/my">${t('My bookings')}</a></div></div>`;
 }
+/* توقيعنا في آخر أي رسالة بتطلع من الموقع */
+function bookvoSign(text) { return `${text}\n${t('Booking through Bookvo')}`; }
 function download(name, text, type) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
@@ -316,11 +318,11 @@ ACT.ics = el => {
   const b = db.bookings.find(x => x.id === el.dataset.id), s = shopById(b.shopId), tz = countryOf(s).tz;
   const stamp = m => addDays(b.date, Math.floor(m / 1440)).replace(/-/g, '') + 'T' + hhmm(m).replace(':', '') + '00';
   const x = v => String(v).replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
-  download('miaadak.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//miaadak//EN', 'BEGIN:VEVENT', `UID:${b.id}@miaadak`,
+  download('bookvo.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bookvo//EN', 'BEGIN:VEVENT', `UID:${b.id}@bookvo`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=${tz}:${stamp(b.start)}`, `DTEND;TZID=${tz}:${stamp(b.start + b.dur)}`,
-    `SUMMARY:${x(t('Appointment at {shop}', { shop: dn(s, s.name) }))}`, `LOCATION:${x(place(s.city) + ' ' + dn(s, s.address))}`, ...remindStages().flatMap(k => ['BEGIN:VALARM', 'TRIGGER:' + STAGES[k].ics, 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM']), 'END:VEVENT',
-    'BEGIN:VEVENT', `UID:${b.id}-next@miaadak`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${addDays(b.date, cycleOf(s)).replace(/-/g, '')}`,
-    `SUMMARY:${x(t('Time to book again at {shop}', { shop: dn(s, s.name) }))}`, `DESCRIPTION:${x(shopLink(s.id))}`, 'BEGIN:VALARM', 'TRIGGER:PT10H', 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
+    `SUMMARY:${x(t('Appointment at {shop}', { shop: dn(s, s.name) }))}`, `DESCRIPTION:${x(t('Booking through Bookvo') + ' - ' + shopLink(s.id))}`, `LOCATION:${x(place(s.city) + ' ' + dn(s, s.address))}`, ...remindStages().flatMap(k => ['BEGIN:VALARM', 'TRIGGER:' + STAGES[k].ics, 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM']), 'END:VEVENT',
+    'BEGIN:VEVENT', `UID:${b.id}-next@bookvo`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${addDays(b.date, cycleOf(s)).replace(/-/g, '')}`,
+    `SUMMARY:${x(t('Time to book again at {shop}', { shop: dn(s, s.name) }))}`, `DESCRIPTION:${x(t('Booking through Bookvo') + ' - ' + shopLink(s.id))}`, 'BEGIN:VALARM', 'TRIGGER:PT10H', 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
 };
 function myBookings() {
   const list = db.mine.map(id => db.bookings.find(b => b.id === id)).filter(Boolean);
