@@ -6,7 +6,7 @@ function catButton(k) {
 function catsNav() {
   const live = liveTypes(), list = [...new Set([...POPULAR, ...live])].filter(k => live.includes(k)).slice(0, 7);
   if (view.type && !list.includes(view.type)) list[list.length - 1] = view.type;
-  return `<nav class="cats" aria-label="${t('Business type')}"><div>${list.map(catButton).join('')}<button data-act="all-services"><span class="chip">${icon3d('calendar')}</span>${t('All services')}</button></div></nav>`;
+  return `<nav class="cats" aria-label="${t('Business type')}"><div>${list.map(catButton).join('')}<button data-act="all-services" class="all"><span>${t('All services')}</span><small>${t('{n} more services', { n: live.length - list.length })}</small><b aria-hidden="true">＋</b></button></div></nav>`;
 }
 /* البحث بيتجاهل الفرق بين الهمزات والتاء المربوطة */
 const fold = s => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();

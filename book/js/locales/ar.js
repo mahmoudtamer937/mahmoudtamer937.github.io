@@ -1257,5 +1257,6 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Who is the booking for?": "الحجز لمين؟",
  "+ Family member": "+ حد من العيلة",
  "Write their name below. We will remember it for next time.": "اكتب اسمه تحت، وهنفتكره المرة الجاية.",
- "Remove this name": "امسح الاسم ده"
+ "Remove this name": "امسح الاسم ده",
+ "{n} more services": "و{n} خدمة تانية"
 } };
