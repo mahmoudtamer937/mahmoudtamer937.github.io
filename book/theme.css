@@ -161,3 +161,4 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 .assist form{flex-wrap:nowrap}.assist form input{flex:1;min-width:0}
 .assist-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .assist-chips button{font:inherit;font-size:.9rem;background:none;border:1px solid #e3d8c2;border-radius:99px;padding:2px 12px 6px;color:#6d5a46;cursor:pointer}
+.assist form .btn{width:auto!important;flex:0 0 auto!important;margin:0}
