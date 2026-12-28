@@ -1259,5 +1259,7 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Write their name below. We will remember it for next time.": "اكتب اسمه تحت، وهنفتكره المرة الجاية.",
  "Remove this name": "امسح الاسم ده",
  "{n} more services": "و{n} خدمة تانية",
- "Show all places in this section": "اعرض كل أماكن القسم ده"
+ "Show all places in this section": "اعرض كل أماكن القسم ده",
+ "Issued by Bookvo": "صادر من Bookvo",
+ "Report": "تقرير"
 } };

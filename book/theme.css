@@ -92,3 +92,13 @@ dialog{border-radius:4px!important;background:#fffcf6!important}
 .picker .ic3d{background:#f6f1e7!important;border:1px solid #e6dcc8;border-radius:50%!important}
 .picker .ic3d::before,.picker .ic3d::after{display:none!important}
 .picker .ic3d svg{stroke:#8a6a2f!important;stroke-width:1.2!important;filter:none!important}
+/* رأس وذيل الورقة المطبوعة */
+#doc-head,#doc-foot{display:none}
+@media print{
+  body{background:#fff!important}
+  .print-head,.demo,#helper-fab,.helper,.helper-fab,.notice-pop,.tabs,#wa{display:none!important}
+  #doc-head{display:block;text-align:center;border-bottom:2px solid #a8823c;margin-bottom:14px;padding-bottom:6px;color:#3a2c20}
+  #doc-head h1{margin:0;font-size:2rem}#doc-head p{margin:0;color:#7d6a55}#doc-head .doc-title{color:#3a2c20;font-size:1.25rem;margin-top:4px}
+  #doc-foot{display:flex;justify-content:center;align-items:center;gap:14px;border-top:1px solid #a8823c;margin-top:18px;padding-top:10px;break-inside:avoid;color:#7d6a55;font-size:.85rem}
+  #doc-foot>img{width:64px;height:64px}#doc-foot .word{width:130px;height:auto;display:block}#doc-foot p{margin:0}
+}
