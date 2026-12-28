@@ -13,11 +13,17 @@ function demoOffers() {
 const offersList = () => cloudOffers || (db ? demoOffers() : []);
 function offerOf(s) { return offersReady ? offersList().filter(o => o.shopId === s.id).sort((a, b) => b.percent - a.percent)[0] : null; }
 
-/* الشريط في الصفحة الرئيسية */
+/* خانة واحدة في الصفحة الرئيسية، وكل العروض في صفحة لوحدها عشان الرئيسية ما تتزحمش */
+const offerShops = () => offersReady ? db.shops.filter(s => typeOf(s).live && s.approved !== false && (!view.country || s.country === view.country)).map(s => ({ s, o: offerOf(s) })).filter(x => x.o).sort((a, b) => b.o.percent - a.o.percent) : [];
 function offersStrip() {
-  const list = offersReady && !view.q.trim() ? shownShops().map(s => ({ s, o: offerOf(s) })).filter(x => x.o) : [];
-  return !list.length ? '' : `<section class="offers"><h2>${t('Today’s offers')}</h2><div>${list.map(({ s, o }) => `<a class="offer" href="#/shop/${esc(s.id)}"><b>${t('{n}% off', { n: o.percent })}</b><span>${esc(dn(s, s.name))}</span><small>${where(s)}</small></a>`).join('')}</div></section>`;
+  if (!offersReady) return '';
+  const n = offerShops().length;
+  return `<a class="offers-door" href="#/offers"><b>${t('Today’s offers')}</b><span>${n ? t('Offers now: {n}', { n }) : t('No offers right now')}</span></a>`;
 }
+ROUTES.offers = () => {
+  const list = offerShops();
+  return `<p><a class="btn line sm" href="#/">${t('Back')}</a></p><h2>${t('Today’s offers')}</h2>${list.length ? `<div class="offers-list">${list.map(({ s, o }) => `<a class="offer" href="#/shop/${esc(s.id)}"><b>${t('{n}% off', { n: o.percent })}</b><span>${esc(dn(s, s.name))}</span><small>${t(typeOf(s).label)}</small><small>${where(s)}</small></a>`).join('')}</div>` : `<div class="card">${t('No offers right now')}</div>`}`;
+};
 
 /* الخصم بيتكتب لوحده لما اليوم المختار هو النهارده، وبيتشال لو اتغير */
 function autoOffer(s) {

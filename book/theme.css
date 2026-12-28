@@ -127,3 +127,25 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 .scores label{flex:1;text-align:center;margin:0}.scores input{position:absolute;opacity:0;width:1px}.scores span{display:block;font-size:2rem;border:1px solid #e6dcc8;border-radius:4px;padding:6px 0;cursor:pointer}
 .scores input:checked+span{background:#3a2c20}.scores input:focus-visible+span{outline:2px solid #a8823c}
 .summary .row{padding:6px 0;margin:0}.summary h4{margin:12px 0 4px}
+
+/* ---------- خانة العروض وصفحتها ---------- */
+.offers-door{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:640px;margin:14px auto;padding:12px 18px 15px;background:#3a2c20;color:#f6f1e7;border-radius:3px;text-decoration:none}
+.offers-door b{font-family:'Amiri',serif;font-weight:400;font-size:1.35rem;color:#e6c98a}
+.offers-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px}
+.offers-list .offer{width:auto;min-width:0}
+.pick-hint{text-align:center;color:#7d6a55;margin:26px 0;font-size:1.1rem}
+
+/* ---------- الصفحة الرئيسية في النص ---------- */
+.cats div.groups button{width:auto!important}
+@media(min-width:900px){
+  .hero{text-align:center!important}
+  .hero .filters{max-width:900px!important;margin-inline:auto!important;text-align:start}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(340px,420px))!important;justify-content:center}
+  .govs{text-align:center}.govs>div{justify-content:center}
+}
+
+/* ---------- صفحة الخدمات ---------- */
+.svc-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 16px}
+.svc-tabs button{font:inherit;background:#fffcf6;border:1px solid #e3d8c2;border-radius:99px;padding:3px 14px 7px;color:#6d5a46;cursor:pointer}
+.svc-tabs button.on{background:#3a2c20;border-color:#3a2c20;color:#f6f1e7}
+.svc-grid{max-width:900px;margin:0 auto}

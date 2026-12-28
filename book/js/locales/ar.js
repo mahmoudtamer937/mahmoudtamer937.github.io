@@ -1446,5 +1446,10 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Answers": "عدد الردود",
  "Send the survey": "ابعت الاستبيان",
  "Hi {name}, how was your visit to {shop}? Tell us here: {link}": "أهلاً {name}، إيه رأيك في زيارتك لـ {shop}؟ قولنا من هنا: {link}",
- "Clients you checked out this week show up here.": "العملاء اللي حاسبتهم الأسبوع ده بيظهروا هنا."
+ "Clients you checked out this week show up here.": "العملاء اللي حاسبتهم الأسبوع ده بيظهروا هنا.",
+ "Offers now: {n}": "العروض دلوقتي: {n}",
+ "No offers right now": "مفيش عروض دلوقتي",
+ "Choose a service above to see the places": "اختار خدمة من فوق عشان تشوف الأماكن",
+ "This booking can no longer be changed here": "الحجز ده مينفعش يتغير من هنا",
+ "The services": "الخدمات"
 } };

@@ -329,6 +329,7 @@ ACT.ics = el => {
     'BEGIN:VEVENT', `UID:${b.id}-next@bookvo`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${addDays(b.date, cycleOf(s)).replace(/-/g, '')}`,
     `SUMMARY:${x(t('Time to book again at {shop}', { shop: dn(s, s.name) }))}`, `DESCRIPTION:${x(t('Booking through Bookvo') + ' - ' + shopLink(s.id))}`, 'BEGIN:VALARM', 'TRIGGER:PT10H', 'ACTION:DISPLAY', 'DESCRIPTION:reminder', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
 };
+let moveReady = true; // false في النسخة الحقيقية لحد ما update-11.sql يتشغل
 function myBookings() {
   const list = db.mine.map(id => db.bookings.find(b => b.id === id)).filter(Boolean);
   if (!list.length) return `<div class="card">${t('You have no bookings yet.')} <a href="#/">${t('Find a shop')}</a></div>`;
@@ -339,9 +340,9 @@ function myBookings() {
      <p>${dayName(b.date)} · ${time12(b.start)} · ${serviceNames(s, b)} · ${money(b.total, s)} · ${t('code {code}', { code: esc(b.code) })}</p>${b.status === 'booked' && b.deposit ? `<p class="${b.depositOk ? 'good' : 'bad-t'}">${t(b.depositOk ? 'Deposit received, booking confirmed' : 'Waiting for your deposit to be confirmed')}</p>` : ''}<div class="row">
      ${b.status === 'booked' ? `<button class="btn acc sm" data-act="ticket" data-id="${esc(b.id)}">${t('Ticket')}</button>` : ''}
      ${b.status === 'booked' ? `<button class="btn sm" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button>` : ''}
-     ${b.status === 'booked' ? `${modeOf(s) !== 'time' ? '' : `<button class="btn sm" data-act="move" data-id="${esc(b.id)}">${t('Change time')}</button>`}<button class="btn bad sm" data-act="cancel" data-id="${esc(b.id)}">${t('Cancel')}</button>` : ''}
+     ${b.status === 'booked' ? `${modeOf(s) !== 'time' || !moveReady ? '' : `<button class="btn sm" data-act="move" data-id="${esc(b.id)}">${t('Change time')}</button>`}<button class="btn bad sm" data-act="cancel" data-id="${esc(b.id)}">${t('Cancel')}</button>` : ''}
      ${b.status === 'done' && !db.reviews.some(r => r.bookingId === b.id) ? `<button class="btn acc sm" data-act="review" data-id="${esc(b.id)}">${t('Rate')}</button>` : ''}
-     <button class="btn line sm" data-act="again" data-id="${esc(b.id)}">${t('Book again')}</button></div></div>`;
+     ${b.status === 'booked' ? '' : `<button class="btn line sm" data-act="again" data-id="${esc(b.id)}">${t('Book again')}</button>`}</div></div>`;
   }).join('');
 }
 function rebook(b, move) {
@@ -428,7 +429,7 @@ function noPlacesYet(code) {
 function render(keepScroll) {
   const [, page, arg] = location.hash.split('/');
   const y = scrollY, app = $('#app'), days = $('.days', app)?.scrollLeft;
-  document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href').slice(2) === (['my', 'owner'].includes(page) ? page : '') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href').slice(2) === (['my', 'owner', 'services'].includes(page) ? page : '') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   app.innerHTML = Object.hasOwn(ROUTES, page) ? ROUTES[page](arg) : page === 'shop' ? shopPage(arg) : page === 'ok' ? confirmation(arg) : page === 'my' ? myBookings() : page === 'owner' ? ownerPage(arg) : home();
   if (keepScroll) { scrollTo(0, y); if ($('.days', app)) $('.days', app).scrollLeft = days || 0; }
 }

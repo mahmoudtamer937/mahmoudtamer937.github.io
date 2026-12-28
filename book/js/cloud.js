@@ -37,7 +37,7 @@ if (cloudOn) (() => {
     bad_phone: 'That mobile number is not valid', shop_closed: 'No longer available, pick another', day_closed: 'This day is closed, reopen it from Daily close first',
     'Invalid login': 'Wrong email or password', 'already registered': 'This email already has an account', 'Email not confirmed': 'Confirm your email first',
     'at least 6': 'Password must be at least 6 characters', not_available: 'No longer available, pick another', deposit_required: 'A deposit is needed to confirm this booking', deposit_unavailable: 'This number missed appointments before. Please call the place to book.',
-    shop_not_found: 'This place is not accepting bookings yet', shop_closed: 'The place is closed on this day', not_allowed: 'You can rate after the visit is finished'
+    shop_not_found: 'This place is not accepting bookings yet', shop_closed: 'The place is closed on this day', bookings_barber_id_during_excl: 'That time was just taken, pick another', not_allowed: 'You can rate after the visit is finished'
   };
 
   /* ---------- الوقت: توقيت الدولة <-> UTC ---------- */
@@ -142,11 +142,12 @@ if (cloudOn) (() => {
     /* سؤال المدير الأول (وهو اللي بيجدد الدخول لو قرب يخلص)، وبعده كل الأسئلة مع بعض عشان التحميل يبقى سريع */
     admin = !!session && await rpc('is_admin', {}, true).catch(() => false);
     const probe = p => p.then(() => true, () => false); // ملف تحديث لسه ماتشغلش على القاعدة = الميزة بتستنى
-    const [hasGeo, kinds, shops, reviews, hasCoupons, photos, hasExtras, hasVerify, hasAddons, offers, shared] = await Promise.all([
+    const [hasGeo, kinds, shops, reviews, hasMove, hasCoupons, photos, hasExtras, hasVerify, hasAddons, offers, shared] = await Promise.all([
       probe(rest('shops?select=lat&limit=1', { auth: false })),
       rest('business_types?select=code', { auth: false }),
       rest('shops?select=*,barbers(id,shop_id,name,active),services(*),trips(*)&order=created_at', { auth: !!session }),
       rest('reviews?select=*', { auth: false }),
+      probe(rpc('move_booking', { p_id: '00000000-0000-0000-0000-000000000000', p_token: '00000000-0000-0000-0000-000000000000', p_barber: '00000000-0000-0000-0000-000000000000', p_start: new Date().toISOString() })),
       probe(rpc('check_coupon', { p_shop: '00000000-0000-0000-0000-000000000000', p_code: 'x' })),
       all('shop_photos?select=*&order=created_at').catch(() => null),
       probe(rpc('extras_ready', {})), probe(rpc('verify_ready', {})), probe(rpc('addons_ready', {})), rpc('todays_offers', {}).catch(() => null),
@@ -161,6 +162,7 @@ if (cloudOn) (() => {
     db = { v: 1, shops: shops.map(shopIn), bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: mine.list.map(b => b.id), favs: mine.favs, remind: mine.remind, sent: mine.sent };
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: r.shop_id, name: r.name || t('Client'), stars: r.stars, text: r.body }));
     couponsReady = hasCoupons;
+    moveReady = hasMove;
     offersReady = !!offers;
     recordsReady = !!shared;
     const recordIn = r => ({ id: r.id, shopId: r.shop_id, kind: r.kind, data: r.data });
@@ -224,12 +226,14 @@ if (cloudOn) (() => {
   let busyFor = '';
   async function loadBusy(force) {
     const [, page, id] = location.hash.split('/'), s = page === 'shop' && shopById(id);
-    if (!s || (!force && busyFor === id) || owned().includes(s)) return;
+    if (!s || (!force && busyFor === id && !wiz?.moveId) || owned().includes(s)) return;
     busyFor = id;
     const timed = modeOf(s) === 'time';
     const rows = await (timed ? rpc('busy_times', { p_shop: id, p_from: new Date(Date.now() - 864e5).toISOString(), p_to: new Date(Date.now() + 31 * 864e5).toISOString() }) : rpc('shop_usage', { p_shop: id }));
     db.bookings = db.bookings.filter(b => !b.busy);
-    if (timed) db.bookings.push(...rows.map(r => ({ busy: true, id: uid(), shopId: id, barberId: r.barber_id, status: 'booked', ...fromRange(r.during, s) })));
+    /* وإنت بتغيّر ميعادك، ميعادك القديم ما يتحسبش مشغول */
+    const own = wiz?.moveId && mine.list.find(x => x.id === wiz.moveId);
+    if (timed) db.bookings.push(...rows.map(r => ({ busy: true, id: uid(), shopId: id, barberId: r.barber_id, status: 'booked', ...fromRange(r.during, s) })).filter(x => !own || !(x.barberId === own.barberId && x.date === own.date && x.start === own.start)));
     else db.bookings.push(...rows.filter(r => !db.bookings.some(b => b.id === r.id)).map(r => ({ busy: true, id: r.id, shopId: id, status: 'booked', date: local(Date.parse(r.starts_at), countryOf(s).tz).date, ...extras(r), services: [{ id: r.service_id }] })));
     render(true);
   }
@@ -358,6 +362,7 @@ if (cloudOn) (() => {
   };
   FORM.book = async f => {
     const s = shopById(wiz.shopId), tot = wizTotals(s);
+    if (wiz.moveId) return moveBooking(s);
     const name = f.elements.name.value.trim(), phone = normPhone(f.elements.phone.value, s.country);
     const address = (wiz.address || '').trim(), note = (wiz.note || '').trim(), way = f.elements.pay.value, ref = (wiz.ref || '').trim();
     if (!name) return toast(t('Enter your name'));
@@ -385,7 +390,18 @@ if (cloudOn) (() => {
       b.status = 'cancelled'; const x = db.bookings.find(v => v.id === b.id); if (x) x.status = 'cancelled'; persist(); render();
     } catch (e) { fail(e); }
   };
-  ACT.move = () => toast(t('Cancel this booking and make a new one'));
+  /* تغيير الميعاد: نفس الحجز بميعاد جديد (update-11.sql) */
+  async function moveBooking(s) {
+    const b = mine.list.find(x => x.id === wiz.moveId), slot = slots(s, wiz.barberId, wiz.date, wizTotals(s).dur, wiz.moveId).find(x => x.start === wiz.start);
+    if (!b || !slot || sending) return;
+    sending = true;
+    try {
+      if (!await rpc('move_booking', { p_id: b.id, p_token: b.token, p_barber: slot.barberId, p_start: toUtc(wiz.date, wiz.start, countryOf(s).tz) })) return toast(t('This booking can no longer be changed here'));
+      const next = { barberId: slot.barberId, date: wiz.date, start: wiz.start };
+      Object.assign(b, next); Object.assign(db.bookings.find(x => x.id === b.id) || {}, next); persist();
+      wiz = null; location.hash = '#/ok/' + b.id;
+    } catch (e) { fail(e); await loadBusy(true).catch(() => {}); render(true); } finally { sending = false; }
+  }
   FORM.review = async f => {
     const b = mine.list.find(x => x.id === f.dataset.id);
     if (!b?.token) return;

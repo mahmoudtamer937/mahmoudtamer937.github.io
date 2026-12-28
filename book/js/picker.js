@@ -67,3 +67,23 @@ document.addEventListener('input', e => {
   }
   box.querySelector('.none').hidden = any;
 });
+
+/* الأماكن بتظهر بعد ما العميل يختار خدمة أو يبحث أو يختار محافظة، مش أول ما يفتح */
+function browsing() { return !!(view.type || view.q.trim() || view.gov || view.sort === 'near' || view.map || group !== 'all'); }
+{
+  const cards = shopCards;
+  shopCards = () => browsing() ? cards() : `<p class="pick-hint">${t('Choose a service above to see the places')}</p>`;
+}
+
+/* ---------- صفحة الخدمات: تبويب لكل قسم، وتحته أنشطته بس ---------- */
+let serviceTab = '';
+ROUTES.services = () => {
+  const groups = liveGroups(), on = groups.includes(serviceTab) ? serviceTab : groups[0];
+  return `<h1>${t('The services')}</h1><div class="svc-tabs">${groups.map(g => `<button data-act="svc-tab" data-id="${g}" class="${g === on ? 'on' : ''}">${t(GROUPS[g])}</button>`).join('')}</div>
+    <div class="picker svc-grid"><section><div>${liveTypes().filter(k => TYPES[k].group === on).map(k => `<button data-act="svc-open" data-id="${k}">${icon3d(k)}<span>${t(TYPES[k].label)}</span></button>`).join('')}</div></section></div>`;
+};
+ACT['svc-tab'] = el => { serviceTab = el.dataset.id; render(true); };
+ACT['svc-open'] = el => {
+  view.type = el.dataset.id; location.hash = '#/';
+  setTimeout(() => $('#results')?.scrollIntoView({ behavior: 'smooth' }), 80);
+};
