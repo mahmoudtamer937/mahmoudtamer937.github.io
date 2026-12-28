@@ -83,7 +83,7 @@ function shopCards() {
   return `<div class="grid">${list.map(shopCard).join('')}</div>`;
 }
 const shopCard = s => `<article class="card" ${color(typeOf(s).group)}>
-    <div class="cover">${coverArt(s.type)}${icon3d(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${db.favs.includes(s.id)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
+    <div class="cover">${window.offerOf && offerOf(s) ? `<span class="off">${t('{n}% off', { n: offerOf(s).percent })}</span>` : ''}${coverArt(s.type)}${icon3d(s.type)}${s.demo ? `<span class="tag">${t('Demo')}</span>` : ''}<button data-act="fav" data-id="${esc(s.id)}" aria-pressed="${db.favs.includes(s.id)}" aria-label="${t('Favourite')}">${icon('heart')}</button></div>
     <div class="card-body"><h3>${esc(dn(s, s.name))}</h3>
     <div class="stars">${stars(rating(s.id))}</div>
     <div class="mut">${t(typeOf(s).label)}</div>
@@ -104,6 +104,7 @@ function home() {
   ${view.map ? '<div id="map"></div>' : ''}
   <ol class="steps"><li>${icon3d('tap')}${t('Pick a service')}</li><li>${icon3d('clock')}${t('Pick your time')}</li><li>${icon3d('bell')}${t('We remind you')}</li></ol>
   ${catsNav()}
+  ${window.offersStrip ? offersStrip() : ''}
   <div id="results">${shopCards()}</div>`;
 }
 ACT.fav = el => {
@@ -152,7 +153,7 @@ function otherPage(s) {
   }
   return `${shopHead(s)}<div class="card">${choose}</div>
    <div class="card"><h2>${t('Total: {total}', { total: money(total, s) })}</h2><form data-form="other">
-   ${bindInput('Your name', 'name', 'wname', wiz.name ?? last?.name, 'required maxlength="40" autocomplete="name"')}
+   ${window.familyRow ? familyRow() : ''}${bindInput('Your name', 'name', 'wname', wiz.name ?? last?.name, 'required maxlength="40" autocomplete="name"')}
    ${bindInput(typeOf(s).note || 'Notes (optional)', 'note', 'wnote', wiz.note, 'maxlength="200"')}
    ${bindInput('Mobile number', 'phone', 'wphone', wiz.phone ?? last?.phone, 'required inputmode="tel" dir="ltr" autocomplete="tel"')}
    ${(wiz.total = total, couponField(s))}${payChoice(s, total)}<button class="btn acc" ${ok ? '' : 'disabled'}>${t('Confirm booking')}</button></form></div>`;
@@ -254,7 +255,7 @@ function shopPage(id) {
    ${!tot.dur ? `<p class="mut">${t('Pick a service first.')}</p>` : !free.length ? `<p class="mut">${t('No free times on this day, try another one.')}</p>` :
     `<div class="slots">${free.map(x => `<button data-act="slot" data-t="${x.start}" class="${x.start === wiz.start ? 'on' : ''}">${time12(x.start)}${x.start >= 1440 ? ' 🌙' : ''}</button>`).join('')}</div>`}</div>
   <div class="card"><h2>${t('4. Confirm')}</h2><p><b>${t('Services: {n} · {min} min · {total}', { n: tot.sv.length, min: tot.dur, total: money(tot.total, s) })}</b> </p>
-   <form data-form="book"><label>${t('Your name')}<input name="name" data-on="wname" required maxlength="40" value="${esc(wiz.name ?? last?.name)}" autocomplete="name"></label>
+   <form data-form="book">${window.familyRow ? familyRow() : ''}<label>${t('Your name')}<input name="name" data-on="wname" required maxlength="40" value="${esc(wiz.name ?? last?.name)}" autocomplete="name"></label>
    ${typeOf(s).visit ? `<label>${t(typeOf(s).addressLabel || 'Your address')}<input name="address" data-on="waddress" required maxlength="150" value="${esc(wiz.address)}" autocomplete="street-address"></label>` : ''}
    <label>${t(typeOf(s).note || 'Notes (optional)')}<input name="note" data-on="wnote" maxlength="200" ${typeOf(s).needNote ? 'required' : ''} value="${esc(wiz.note)}"></label>
    <label>${t('Mobile number')}<input name="phone" data-on="wphone" required inputmode="tel" dir="ltr" value="${esc(wiz.phone ?? last?.phone)}" autocomplete="tel"></label>

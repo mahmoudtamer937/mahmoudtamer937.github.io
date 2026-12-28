@@ -21,14 +21,14 @@ ACT.coupon = async () => {
 
 /* كارت الأكواد في الإعدادات */
 const couponCard = s => !couponsReady ? '' : `<div class="card"><h3>${t('Discount codes')}</h3>
-  ${table([t('Code'), t('Discount'), t('Valid until'), ''], (s.coupons || []).filter(c => c.active).map(c => [`<bdi>${esc(c.code)}</bdi>${c.in_game ? ' 🎁' : ''}`, c.percent + '%', c.until, `<button class="btn bad sm" data-act="del-coupon" data-id="${esc(c.id)}">${t('Delete')}</button>`]))}
-  <form data-form="coupon">${field('Code', 'name="code" dir="ltr" maxlength="20" minlength="3" required')}${field('Discount %', 'name="percent" inputmode="numeric" required')}${field('Valid until', `name="until" type="date" min="${bizToday(s)}" required`)}${extrasReady ? `<label class="check"><span><input type="checkbox" name="game"> ${t('Put this code in the card game, so more clients see your place')}</span></label>` : ''}<button class="btn">${t('Add code')}</button></form></div>`;
+  ${table([t('Code'), t('Discount'), t('Valid until'), ''], (s.coupons || []).filter(c => c.active).map(c => [`<bdi>${esc(c.code)}</bdi>${c.in_game ? ' 🎁' : ''}${c.is_offer ? ' 🏷️' : ''}`, c.percent + '%', c.until, `<button class="btn bad sm" data-act="del-coupon" data-id="${esc(c.id)}">${t('Delete')}</button>`]))}
+  <form data-form="coupon">${field('Code', 'name="code" dir="ltr" maxlength="20" minlength="3" required')}${field('Discount %', 'name="percent" inputmode="numeric" required')}${field('Valid until', `name="until" type="date" min="${bizToday(s)}" value="${bizToday(s)}" required`)}${extrasReady ? `<label class="check"><span><input type="checkbox" name="game"> ${t('Put this code in the card game, so more clients see your place')}</span></label>` : ''}${offersReady ? `<label class="check"><span><input type="checkbox" name="offer"> ${t('Show it in Today’s offers (valid for today’s bookings only)')}</span></label>` : ''}<button class="btn">${t('Add code')}</button></form></div>`;
 FORM.coupon = f => {
-  const s = me(), code = couponCode(f.elements.code.value), percent = num(f.elements.percent.value), until = f.elements.until.value;
+  const s = me(), code = couponCode(f.elements.code.value), percent = num(f.elements.percent.value), is_offer = !!f.elements.offer?.checked, until = is_offer ? bizToday(s) : f.elements.until.value;
   if (code.length < 3 || !Number.isInteger(percent) || percent < 1 || percent > 90 || !(until >= bizToday(s))) return toast(t('Check the details'));
   const old = (s.coupons ||= []).find(c => c.code === code);
   const in_game = !!f.elements.game?.checked;
-  if (old) Object.assign(old, { percent, until, active: true, in_game }); else s.coupons.push({ id: uid(), code, percent, until, active: true, in_game });
+  if (old) Object.assign(old, { percent, until, active: true, in_game, is_offer }); else s.coupons.push({ id: uid(), code, percent, until, active: true, in_game, is_offer });
   done('Saved');
 };
 ACT['del-coupon'] = el => { const c = me().coupons.find(x => x.id === el.dataset.id); if (c) { c.active = false; done(); } };

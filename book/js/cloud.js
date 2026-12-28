@@ -81,7 +81,7 @@ if (cloudOn) (() => {
     bookings: s => db.bookings.filter(b => b.shopId === s.id && !b.busy).map(b => ({ id: b.id, shop_id: s.id, barber_id: b.barberId || null, service_id: b.days ? b.services[0].id : null, days: b.days || null, trip_id: b.tripId || null, seats: b.seats || null, client_name: b.name, client_phone: b.phone, during: range(b, s),
       services: b.services.map(x => ({ name: x.name, price: x.price, minutes: x.dur })), total: b.total, status: b.status, deposit_ok: !!b.depositOk, note: b.note || '', address: b.address || '',
       pay_method: b.pay?.method ?? null, discount: b.pay?.discount || 0, tip: b.pay?.tip || 0, commission: b.pay?.commission ?? null, paid_on: b.pay?.date ?? null, r24: !!b.r24, r2: !!b.r2 })),
-    coupons: s => (s.coupons || []).map(c => ({ id: c.id, shop_id: s.id, code: c.code, percent: c.percent, until: c.until, active: c.active, ...(extrasReady ? { in_game: !!c.in_game } : {}) })),
+    coupons: s => (s.coupons || []).map(c => ({ id: c.id, shop_id: s.id, code: c.code, percent: c.percent, until: c.until, active: c.active, ...(extrasReady ? { in_game: !!c.in_game } : {}), ...(offersReady ? { is_offer: !!c.is_offer } : {}) })),
     moves: s => [...db.moves.filter(m => m.shopId === s.id).map(m => ({ id: m.id, shop_id: s.id, day: m.date, type: m.type, amount: m.amount, method: 'cash', barber_id: m.barberId || null, product_id: null, qty: null, note: m.note })),
       ...db.sales.filter(x => x.shopId === s.id).map(x => ({ id: x.id, shop_id: s.id, day: x.date, type: 'sale', amount: x.amount, method: x.method, barber_id: null, product_id: x.productId, qty: x.qty, note: '' }))],
     daily_closes: s => Object.entries(db.closes).filter(([k]) => k.startsWith(s.id + '|')).map(([k, c]) => { const day = k.split('|')[1];
@@ -134,14 +134,14 @@ if (cloudOn) (() => {
     /* سؤال المدير الأول (وهو اللي بيجدد الدخول لو قرب يخلص)، وبعده كل الأسئلة مع بعض عشان التحميل يبقى سريع */
     admin = !!session && await rpc('is_admin', {}, true).catch(() => false);
     const probe = p => p.then(() => true, () => false); // ملف تحديث لسه ماتشغلش على القاعدة = الميزة بتستنى
-    const [hasGeo, kinds, shops, reviews, hasCoupons, photos, hasExtras, hasVerify, hasAddons] = await Promise.all([
+    const [hasGeo, kinds, shops, reviews, hasCoupons, photos, hasExtras, hasVerify, hasAddons, offers] = await Promise.all([
       probe(rest('shops?select=lat&limit=1', { auth: false })),
       rest('business_types?select=code', { auth: false }),
       rest('shops?select=*,barbers(id,shop_id,name,active),services(*),trips(*)&order=created_at', { auth: !!session }),
       rest('reviews?select=*', { auth: false }),
       probe(rpc('check_coupon', { p_shop: '00000000-0000-0000-0000-000000000000', p_code: 'x' })),
       all('shop_photos?select=*&order=created_at').catch(() => null),
-      probe(rpc('extras_ready', {})), probe(rpc('verify_ready', {})), probe(rpc('addons_ready', {}))
+      probe(rpc('extras_ready', {})), probe(rpc('verify_ready', {})), probe(rpc('addons_ready', {})), rpc('todays_offers', {}).catch(() => null)
     ]);
     geo = hasGeo;
     TYPES.delivery.live = kinds.some(x => x.code === 'delivery');
@@ -152,6 +152,8 @@ if (cloudOn) (() => {
     db = { v: 1, shops: shops.map(shopIn), bookings: [], moves: [], sales: [], products: [], reviews: [], closes: {}, mine: mine.list.map(b => b.id), favs: mine.favs, remind: mine.remind, sent: mine.sent };
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: r.shop_id, name: r.name || t('Client'), stars: r.stars, text: r.body }));
     couponsReady = hasCoupons;
+    offersReady = !!offers;
+    cloudOffers = (offers || []).map(o => ({ shopId: o.shop_id, code: o.code, percent: o.percent }));
     photosReady = !!photos;
     for (const p of photos || []) db.shops.find(s => s.id === p.shop_id)?.photos.push({ id: p.id, path: p.path, url: `${CLOUD.url}/storage/v1/object/public/shop-photos/${p.path}` });
     extrasReady = hasExtras;

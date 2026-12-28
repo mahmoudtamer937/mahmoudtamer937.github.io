@@ -1249,5 +1249,13 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Write the service you need": "اكتب الخدمة اللي محتاجها",
  "Add": "ضيف",
  "The place sets the price of the added service.": "سعر الخدمة المضافة بيتحدد في المكان.",
- "Pick at least one service from the list too.": "اختار كمان خدمة واحدة على الأقل من القايمة."
+ "Pick at least one service from the list too.": "اختار كمان خدمة واحدة على الأقل من القايمة.",
+ "Today’s offers": "عروض النهارده",
+ "{n}% off": "خصم {n}%",
+ "Today’s offer: {n}% off if you book for today.": "عرض النهارده: خصم {n}% لو حجزت ميعاد النهارده.",
+ "Show it in Today’s offers (valid for today’s bookings only)": "اعرضه في «عروض النهارده» (لحجز ميعاد النهارده بس)",
+ "Who is the booking for?": "الحجز لمين؟",
+ "+ Family member": "+ حد من العيلة",
+ "Write their name below. We will remember it for next time.": "اكتب اسمه تحت، وهنفتكره المرة الجاية.",
+ "Remove this name": "امسح الاسم ده"
 } };
