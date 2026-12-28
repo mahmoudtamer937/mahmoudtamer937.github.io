@@ -1262,5 +1262,10 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Show all places in this section": "اعرض كل أماكن القسم ده",
  "Issued by Bookvo": "صادر من Bookvo",
  "Report": "تقرير",
- "Booking through Bookvo": "الحجز عن طريق Bookvo"
+ "Booking through Bookvo": "الحجز عن طريق Bookvo",
+ "Your booking ticket": "تيكت الحجز",
+ "Save the ticket": "احفظ التيكت",
+ "Ticket": "التيكت",
+ "Booking code": "كود الحجز",
+ "Show this ticket when you arrive": "ورّي التيكت ده لما توصل"
 } };

@@ -305,7 +305,8 @@ function confirmation(id) {
   if (!s) return `<div class="card">${t('Booking not found.')}</div>`;
   return `<div class="card"><h1>${t(b.deposit && !b.depositOk ? 'Waiting for your deposit to be confirmed' : 'Booked ✓')}</h1><div class="code">${esc(b.code)}</div>
    <p>${b.barberId ? t('{shop} with {barber}', { shop: esc(dn(s, s.name)), barber: esc(barberName(s, b.barberId)) }) : esc(dn(s, s.name))}<br>${dayName(b.date)} · ${time12(b.start)} ${b.start >= 1440 ? t('(after midnight)') : ''}<br>${serviceNames(s, b)} · ${money(b.total, s)}</p>
-   <div class="row"><button class="btn" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button><a class="btn line" href="#/my">${t('My bookings')}</a></div></div>`;
+   <img class="ticket" data-ticket="${esc(b.id)}" alt="${t('Your booking ticket')}">
+   <div class="row"><button class="btn acc" data-act="ticket-save" data-id="${esc(b.id)}">${t('Save the ticket')}</button><button class="btn" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button><a class="btn line" href="#/my">${t('My bookings')}</a></div></div>`;
 }
 /* توقيعنا في آخر أي رسالة بتطلع من الموقع */
 function bookvoSign(text) { return `${text}\n${t('Booking through Bookvo')}`; }
@@ -332,6 +333,7 @@ function myBookings() {
     const s = shopById(b.shopId);
     return `<div class="card"><div class="row between"><h3>${esc(dn(s, s.name))}</h3>${tag(b.status)}</div>
      <p>${dayName(b.date)} · ${time12(b.start)} · ${serviceNames(s, b)} · ${money(b.total, s)} · ${t('code {code}', { code: esc(b.code) })}</p>${b.status === 'booked' && b.deposit ? `<p class="${b.depositOk ? 'good' : 'bad-t'}">${t(b.depositOk ? 'Deposit received, booking confirmed' : 'Waiting for your deposit to be confirmed')}</p>` : ''}<div class="row">
+     ${b.status === 'booked' ? `<button class="btn acc sm" data-act="ticket" data-id="${esc(b.id)}">${t('Ticket')}</button>` : ''}
      ${b.status === 'booked' ? `<button class="btn sm" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button>` : ''}
      ${b.status === 'booked' ? `${modeOf(s) !== 'time' ? '' : `<button class="btn sm" data-act="move" data-id="${esc(b.id)}">${t('Change time')}</button>`}<button class="btn bad sm" data-act="cancel" data-id="${esc(b.id)}">${t('Cancel')}</button>` : ''}
      ${b.status === 'done' && !db.reviews.some(r => r.bookingId === b.id) ? `<button class="btn acc sm" data-act="review" data-id="${esc(b.id)}">${t('Rate')}</button>` : ''}

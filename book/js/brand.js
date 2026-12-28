@@ -72,3 +72,54 @@ ACT.poster = async el => {
   g.direction = 'ltr'; line(BRAND.toUpperCase().split('').join(' '), H - 70, 42, 700, '#3a2c20');
   c.toBlob(blob => download(`${el.dataset.v}-bookvo.png`, blob, 'image/png'));
 };
+
+/* ---------- تيكت الحجز للعميل ---------- */
+const wordArt = new Image(); wordArt.src = 'brand/word.svg';
+async function ticketCanvas(id) {
+  const b = db.bookings.find(x => x.id === id), s = shopById(b.shopId), W = 900, H = 1500;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), plain = h => new DOMParser().parseFromString(h, 'text/html').body.textContent;
+  await Promise.all(['700 60px Amiri', '400 40px Amiri'].map(f => document.fonts.load(f, 'احجز Book'))).catch(() => {});
+  await Promise.all([sealArt.decode(), wordArt.decode()]).catch(() => {});
+  g.fillStyle = '#f6f1e7'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#b79a6b'; g.lineWidth = 3; g.strokeRect(30, 30, W - 60, H - 60);
+  g.textAlign = 'center'; g.direction = LANGS[lang].dir;
+  const line = (text, y, size, weight, fill) => { g.fillStyle = fill; let n = size; do { g.font = `${weight} ${n}px Amiri, serif`; n -= 2; } while (g.measureText(text).width > W - 140 && n > 20); g.fillText(text, W / 2, y); };
+  g.drawImage(sealArt, W / 2 - 70, 62, 140, 140);
+  g.drawImage(wordArt, W / 2 - 150, 214, 300, 54);
+  const waiting = b.deposit && !b.depositOk;
+  line(t(waiting ? 'Waiting for your deposit to be confirmed' : 'Booked ✓'), 350, 44, 700, waiting ? '#a4522a' : '#8a6a2f');
+  line(dn(s, s.name), 450, 80, 700, '#3a2c20');
+  line(t(typeOf(s).label), 505, 36, 400, '#7d6a55');
+  g.fillStyle = '#3a2c20'; g.fillRect(70, 550, W - 140, 290);
+  line(dayName(b.date), 635, 56, 700, '#f6f1e7');
+  line(`${time12(b.start)}${b.start >= 1440 ? ' ' + t('(after midnight)') : ''}`, 730, 76, 700, '#d9b877');
+  line(plain(serviceNames(s, b)), 805, 38, 400, '#f6f1e7');
+  const rows = [b.name, b.barberId && barberName(s, b.barberId), money(b.total, s), [s.address && dn(s, s.address), place(s.city), place(s.gov)].filter(Boolean).join('، ')].filter(Boolean);
+  rows.forEach((v, i) => line(v, 905 + i * 58, 40, 400, '#3a2c20'));
+  /* خط القص زي تيكت حقيقي */
+  g.setLineDash([14, 12]); g.beginPath(); g.moveTo(70, 1140); g.lineTo(W - 70, 1140); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#e4dac6'; for (const x of [30, W - 30]) { g.beginPath(); g.arc(x, 1140, 30, 0, 7); g.fill(); }
+  line(t('Booking code'), 1210, 36, 400, '#7d6a55');
+  g.direction = 'ltr'; line(String(b.code).split('').join(' '), 1315, 100, 700, '#3a2c20'); g.direction = LANGS[lang].dir;
+  line(t('Show this ticket when you arrive'), 1385, 36, 400, '#3a2c20');
+  line(t('Booking through Bookvo'), 1435, 30, 400, '#8a6a2f');
+  return c;
+}
+const ticketBlob = async id => new Promise(async done => (await ticketCanvas(id)).toBlob(done, 'image/png'));
+const ticketName = id => `bookvo-${db.bookings.find(x => x.id === id).code}.png`;
+ACT['ticket-save'] = async el => download(ticketName(el.dataset.id), await ticketBlob(el.dataset.id), 'image/png');
+ACT['ticket-share'] = async el => {
+  const file = new File([await ticketBlob(el.dataset.id)], ticketName(el.dataset.id), { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }).catch(() => {});
+  else download(file.name, file, 'image/png');
+};
+ACT.ticket = el => {
+  const id = esc(el.dataset.id);
+  modal(`<img class="ticket" data-ticket="${id}" alt="${t('Your booking ticket')}"><div class="row"><button class="btn acc" data-act="ticket-save" data-id="${id}">${t('Save the ticket')}</button><button class="btn line" data-act="ticket-share" data-id="${id}">${t('Share')}</button></div>`);
+};
+/* أي مكان فيه خانة تيكت بيترسم جواها */
+new MutationObserver(() => document.querySelectorAll('img[data-ticket]:not([data-drawn])').forEach(async img => {
+  img.dataset.drawn = '1';
+  if (db?.bookings.some(x => x.id === img.dataset.ticket)) img.src = (await ticketCanvas(img.dataset.ticket)).toDataURL('image/png');
+})).observe(document.body, { childList: true, subtree: true });
