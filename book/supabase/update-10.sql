@@ -2,7 +2,7 @@
 create table if not exists owner_records (
   id uuid primary key,
   shop_id uuid not null references shops(id) on delete cascade,
-  kind text not null check (kind in ('debt','fixed','goal','client','att','leave','closed','reply')),
+  kind text not null check (kind in ('debt','fixed','goal','client','att','leave','closed','reply','supplier','asset','package','sub','gift')),
   data jsonb not null default '{}' check (pg_column_size(data) < 2000),
   public boolean not null default false,
   created_at timestamptz not null default now(),

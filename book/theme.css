@@ -120,3 +120,7 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 /* زرار المحادثة: الأيقونة في النص بالظبط */
 .helper-fab{padding:0!important;display:grid!important;place-items:center!important;line-height:0}
 .helper-fab>*{margin:0!important;max-width:100%;max-height:100%}
+/* وضع الموظف: من غير أرقام دخل ولا زرار خروج */
+.staff-mode .stats,.staff-mode [data-act=logout]{display:none!important}
+.staff-bar{display:flex;justify-content:space-between;align-items:center}
+.summary .row{padding:6px 0;margin:0}.summary h4{margin:12px 0 4px}

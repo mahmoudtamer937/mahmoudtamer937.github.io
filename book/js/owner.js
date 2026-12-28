@@ -52,7 +52,7 @@ function ownerChange(k, v) { if (k in ov) { ov[k] = v; render(true); } }
 
 function ownerPage(tab) {
   const s = me(); if (!s) return authPage();
-  if (!Object.hasOwn(TABS, tab)) tab = 'today';
+  if (!Object.hasOwn(TABS, tab) || (staffOnly(s) && !STAFF_TABS.includes(tab))) tab = 'today';
   const today = bizToday(s);
   ov.date ||= today; ov.to ||= today; ov.from ||= today.slice(0, 8) + '01';
   postFixed(s);
