@@ -128,3 +128,11 @@ new MutationObserver(() => document.querySelectorAll('img[data-ticket]:not([data
   img.dataset.drawn = '1';
   if (db?.bookings.some(x => x.id === img.dataset.ticket)) try { img.src = (await ticketCanvas(img.dataset.ticket)).toDataURL('image/png'); } catch (e) { img.remove(); } /* لو الموقع مفتوح كملف، المتصفح بيمنع تصدير الصورة */
 })).observe(document.body, { childList: true, subtree: true });
+
+/* أي رسالة واتساب جاهزة بتطلع من الموقع بيبقى في آخرها توقيعنا */
+document.addEventListener('click', e => {
+  const a = e.target.closest?.('a[href*="wa.me/"]');
+  if (!a) return;
+  const text = new URL(a.href).searchParams.get('text');
+  if (text && !text.includes(t('Booking through Bookvo'))) a.href = a.href.split('?')[0] + '?text=' + encodeURIComponent(bookvoSign(text));
+}, true);

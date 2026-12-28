@@ -1451,5 +1451,13 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "No offers right now": "مفيش عروض دلوقتي",
  "Choose a service above to see the places": "اختار خدمة من فوق عشان تشوف الأماكن",
  "This booking can no longer be changed here": "الحجز ده مينفعش يتغير من هنا",
- "The services": "الخدمات"
+ "The services": "الخدمات",
+ "Edit": "عدّل",
+ "Day of the month": "يوم كام في الشهر",
+ "Your own items": "بنود من عندك",
+ "Add anything missing here. These notes are for you and do not change the accounts.": "ضيف هنا أي حاجة ناقصة. البنود دي للمتابعة ومش بتدخل في الحسابات.",
+ "+ Add an item": "+ ضيف بند",
+ "Amount (optional)": "المبلغ (اختياري)",
+ "Change the services if you like, pick the new day and time, then confirm.": "غيّر أو زوّد خدمة لو حابب، واختار اليوم والميعاد الجديد، وأكّد.",
+ "Only the time can be changed here for now": "دلوقتي تقدر تغيّر الميعاد بس"
 } };

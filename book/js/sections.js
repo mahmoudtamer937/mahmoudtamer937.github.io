@@ -31,7 +31,7 @@ const myRecord = id => db.records.find(r => r.id === id && r.shopId === me()?.id
 const needsUpdate = () => `<div class="card"><p>${t('This feature needs the latest database update.')}</p></div>`;
 const gated = page => (s, today) => recordsReady ? page(s, today) : needsUpdate();
 ACT['del-record'] = el => { if (myRecord(el.dataset.id) && confirm(t('Delete this?'))) { dropRecord(el.dataset.id); done(); } };
-const removeButton = id => `<button class="btn line sm" data-act="del-record" data-id="${esc(id)}" aria-label="${t('Delete')}">✕</button>`;
+let removeButton = id => `<button class="btn line sm" data-act="del-record" data-id="${esc(id)}" aria-label="${t('Delete')}">✕</button>`;
 const staffName = (s, id) => esc(barberName(s, id));
 const phoneField = (name = 'phone') => field('Mobile', `name="${name}" inputmode="tel" dir="ltr" maxlength="15"`);
 const waButton = (s, phone, text, label) => !phone ? '' : `<a class="btn line sm" target="_blank" rel="noopener" href="${waLink(s, phone)}?text=${encodeURIComponent(bookvoSign(text))}">${t(label)}</a>`;

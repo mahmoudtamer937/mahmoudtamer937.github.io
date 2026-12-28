@@ -142,12 +142,13 @@ if (cloudOn) (() => {
     /* سؤال المدير الأول (وهو اللي بيجدد الدخول لو قرب يخلص)، وبعده كل الأسئلة مع بعض عشان التحميل يبقى سريع */
     admin = !!session && await rpc('is_admin', {}, true).catch(() => false);
     const probe = p => p.then(() => true, () => false); // ملف تحديث لسه ماتشغلش على القاعدة = الميزة بتستنى
-    const [hasGeo, kinds, shops, reviews, hasMove, hasCoupons, photos, hasExtras, hasVerify, hasAddons, offers, shared] = await Promise.all([
+    const [hasGeo, kinds, shops, reviews, hasMove, hasEdits, hasCoupons, photos, hasExtras, hasVerify, hasAddons, offers, shared] = await Promise.all([
       probe(rest('shops?select=lat&limit=1', { auth: false })),
       rest('business_types?select=code', { auth: false }),
       rest('shops?select=*,barbers(id,shop_id,name,active),services(*),trips(*)&order=created_at', { auth: !!session }),
       rest('reviews?select=*', { auth: false }),
       probe(rpc('move_booking', { p_id: '00000000-0000-0000-0000-000000000000', p_token: '00000000-0000-0000-0000-000000000000', p_barber: '00000000-0000-0000-0000-000000000000', p_start: new Date().toISOString() })),
+      probe(rpc('change_booking', { p_id: '00000000-0000-0000-0000-000000000000', p_token: '00000000-0000-0000-0000-000000000000', p_barber: '00000000-0000-0000-0000-000000000000', p_start: new Date().toISOString(), p_services: null, p_note: null })),
       probe(rpc('check_coupon', { p_shop: '00000000-0000-0000-0000-000000000000', p_code: 'x' })),
       all('shop_photos?select=*&order=created_at').catch(() => null),
       probe(rpc('extras_ready', {})), probe(rpc('verify_ready', {})), probe(rpc('addons_ready', {})), rpc('todays_offers', {}).catch(() => null),
@@ -163,6 +164,7 @@ if (cloudOn) (() => {
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: r.shop_id, name: r.name || t('Client'), stars: r.stars, text: r.body }));
     couponsReady = hasCoupons;
     moveReady = hasMove;
+    editsReady = hasEdits;
     offersReady = !!offers;
     recordsReady = !!shared;
     const recordIn = r => ({ id: r.id, shopId: r.shop_id, kind: r.kind, data: r.data });
@@ -390,14 +392,18 @@ if (cloudOn) (() => {
       b.status = 'cancelled'; const x = db.bookings.find(v => v.id === b.id); if (x) x.status = 'cancelled'; persist(); render();
     } catch (e) { fail(e); }
   };
-  /* تغيير الميعاد: نفس الحجز بميعاد جديد (update-11.sql) */
+  /* تغيير الميعاد والخدمات: نفس الحجز (update-12.sql، ولو لسه: الميعاد بس من update-11.sql) */
   async function moveBooking(s) {
-    const b = mine.list.find(x => x.id === wiz.moveId), slot = slots(s, wiz.barberId, wiz.date, wizTotals(s).dur, wiz.moveId).find(x => x.start === wiz.start);
-    if (!b || !slot || sending) return;
+    const b = mine.list.find(x => x.id === wiz.moveId), tot = wizTotals(s), slot = slots(s, wiz.barberId, wiz.date, tot.dur, wiz.moveId).find(x => x.start === wiz.start);
+    if (!b || !slot || !tot.dur || sending) return;
+    const ids = tot.sv.map(x => x.id).sort().join(), changed = ids !== b.services.map(x => x.id || s.services.find(v => v.name === x.name)?.id).sort().join();
+    if (!editsReady && (changed || wiz.custom?.length)) return toast(t('Only the time can be changed here for now'));
     sending = true;
+    const at = { p_id: b.id, p_token: b.token, p_barber: slot.barberId, p_start: toUtc(wiz.date, wiz.start, countryOf(s).tz) }, note = wiz.custom?.length ? movedNote(b.note) : null;
     try {
-      if (!await rpc('move_booking', { p_id: b.id, p_token: b.token, p_barber: slot.barberId, p_start: toUtc(wiz.date, wiz.start, countryOf(s).tz) })) return toast(t('This booking can no longer be changed here'));
-      const next = { barberId: slot.barberId, date: wiz.date, start: wiz.start };
+      const ok = await (editsReady ? rpc('change_booking', { ...at, p_services: changed ? tot.sv.map(x => x.id) : null, p_note: note }) : rpc('move_booking', at));
+      if (!ok) return toast(t('This booking can no longer be changed here'));
+      const next = { barberId: slot.barberId, date: wiz.date, start: wiz.start, ...(changed ? movedServices(b, tot) : {}), ...(note ? { note } : {}) };
       Object.assign(b, next); Object.assign(db.bookings.find(x => x.id === b.id) || {}, next); persist();
       wiz = null; location.hash = '#/ok/' + b.id;
     } catch (e) { fail(e); await loadBusy(true).catch(() => {}); render(true); } finally { sending = false; }

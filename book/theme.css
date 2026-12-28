@@ -149,3 +149,5 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 .svc-tabs button{font:inherit;background:#fffcf6;border:1px solid #e3d8c2;border-radius:99px;padding:3px 14px 7px;color:#6d5a46;cursor:pointer}
 .svc-tabs button.on{background:#3a2c20;border-color:#3a2c20;color:#f6f1e7}
 .svc-grid{max-width:900px;margin:0 auto}
+
+.own-items summary{cursor:pointer;color:#8a6a2f;margin-top:8px}.own-items .att span:last-child{display:flex;gap:6px}
