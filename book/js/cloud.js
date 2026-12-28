@@ -89,7 +89,13 @@ if (cloudOn) (() => {
     owner_records: s => !recordsReady ? [] : (db.records || []).filter(r => r.shopId === s.id).map(r => ({ id: r.id, shop_id: s.id, kind: r.kind, data: r.data, public: ['closed', 'reply', 'leave'].includes(r.kind) }))
   };
   const owned = () => db.shops.filter(s => session && s.owner === session.user.id);
-  const snapshot = () => { snap = {}; for (const s of owned()) for (const k in TABLES) for (const row of TABLES[k](s)) snap[`${k}|${s.id}|${row.id}`] = JSON.stringify(row); };
+  /* الموظف بيكتب في الحجوزات بس، وصاحب المكان في كل جداوله */
+  let staffMe = null;
+  currentStaff = () => staffMe;
+  myShops = owned;
+  const writable = () => [...owned(), ...db.shops.filter(s => s.id === staffMe?.shopId && !owned().includes(s))];
+  const tablesFor = s => owned().includes(s) ? Object.keys(TABLES) : ['bookings'];
+  const snapshot = () => { snap = {}; for (const s of writable()) for (const k of tablesFor(s)) for (const row of TABLES[k](s)) snap[`${k}|${s.id}|${row.id}`] = JSON.stringify(row); };
   /* r24/r2 أعمدة وقت في القاعدة */
   const wire = (table, row, old) => {
     const x = { ...row };
@@ -99,7 +105,7 @@ if (cloudOn) (() => {
   };
   async function push() {
     const seen = new Set(), ops = [];
-    for (const s of owned()) for (const table in TABLES) for (const row of TABLES[table](s)) {
+    for (const s of writable()) for (const table of tablesFor(s)) for (const row of TABLES[table](s)) {
       const key = `${table}|${s.id}|${row.id}`, now_ = JSON.stringify(row); seen.add(key);
       if (snap[key] === now_) continue;
       ops.push({ table, s, row, old: snap[key] && JSON.parse(snap[key]), key, json: now_ });
@@ -193,6 +199,21 @@ if (cloudOn) (() => {
       }
       for (const c of closes) db.closes[closeKey(s.id, c.day)] = { opening: +c.opening, counted: +c.counted, diff: Math.round((c.counted - c.expected) * 100) / 100, note: c.note, locked: c.locked, reopened: c.reopened };
     }
+    /* حساب موظف: حجوزات مكانه بس (القاعدة هي اللي بتحدد إيه اللي يشوفه) */
+    staffMe = null;
+    if (session && recordsReady) {
+      const [m] = await rpc('my_staff', {}, true).catch(() => []) || [];
+      const s = m && db.shops.find(x => x.id === m.shop_id);
+      if (s && !owned().includes(s)) {
+        staffMe = { id: m.id, shopId: m.shop_id, barberId: m.barber_id || '', name: m.name };
+        for (const b of s.barbers) if (b.id === m.barber_id) b.commission = 0;
+        db.bookings.push(...(await all(`bookings?shop_id=eq.${s.id}&order=id`)).map(r => bookingIn(r, s)));
+      }
+    }
+    for (const s of owned()) {
+      db.staff = [...(db.staff || []), ...(recordsReady ? await all(`staff?shop_id=eq.${s.id}&order=id`) : []).map(r => ({ id: r.id, shopId: r.shop_id, name: r.name, barberId: r.barber_id || '', code: r.code || '', joined: !!r.user_id }))];
+      db.surveys = [...(db.surveys || []), ...(recordsReady ? await all(`surveys?shop_id=eq.${s.id}&order=booking_id`) : []).map(r => ({ bookingId: r.booking_id, shopId: r.shop_id, score: r.score, again: r.again, note: r.note, date: r.created_at.slice(0, 10) }))];
+    }
     snapshot();
     // حجوزات العميل على جهازه
     for (const b of mine.list) if (!db.bookings.some(x => x.id === b.id) && db.shops.some(s => s.id === b.shopId)) db.bookings.push({ ...b });
@@ -214,7 +235,7 @@ if (cloudOn) (() => {
   }
   addEventListener('hashchange', () => { busyFor = ''; loadBusy().catch(fail); });
   const boot = start;
-  start = async () => { const stale = takeRecovery(); await boot(); if (stale) toast(t('This link has expired. Ask for a new one.')); if (session && owned()[0]) sessionStorage.setItem('miaadak.owner', owned()[0].id); render(); document.querySelector('.demo')?.remove(); loadBusy().catch(fail); };
+  start = async () => { const stale = takeRecovery(); await boot(); if (stale) toast(t('This link has expired. Ask for a new one.')); const mineId = session && (owned()[0]?.id || staffMe?.shopId); if (mineId) sessionStorage.setItem('miaadak.owner', mineId); render(); document.querySelector('.demo')?.remove(); loadBusy().catch(fail); };
 
   /* ---------- صور المكان: الملف في التخزين، وسطر ليه في shop_photos ---------- */
   async function storage(path, method, body) {
@@ -255,7 +276,7 @@ if (cloudOn) (() => {
     if (!r.ok) throw new Error(r.status);
     return r;
   }
-  ACT.verify = () => { const s = owned()[0]; modal(`<h2>${t('Verify my place')}</h2><form data-form="verify">
+  ACT.verify = () => { const s = me(); modal(`<h2>${t('Verify my place')}</h2><form data-form="verify">
     <label>${t('Address')}<input name="address" maxlength="100" required value="${esc(s.address)}"></label>
     ${field('Your three-part name as on the ID', 'name="full" maxlength="80" required autocomplete="name"')}
     ${field('Your mobile number', `name="mobile" type="tel" inputmode="tel" dir="ltr" maxlength="15" required autocomplete="tel" value="${esc(s.phone)}"`)}
@@ -267,13 +288,13 @@ if (cloudOn) (() => {
     <label class="check"><span><input type="checkbox" name="agree" required> ${t('These details are mine and correct, and I agree to them being kept for verification.')}</span></label>
     <ul class="missing bad-t"></ul><button class="btn acc">${t('Send')}</button></form>`); };
   ACT['verify-locate'] = el => navigator.geolocation?.getCurrentPosition(async pos => {
-    const s = owned()[0], at = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) };
+    const s = me(), at = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) };
     try { await rest('shops?id=eq.' + s.id, { method: 'PATCH', body: at }); Object.assign(s, at); snapshot(); el.parentElement.innerHTML = `<span class="good">${t('Location set')} ✓</span>`; }
     catch (e) { fail(e); }
   }, () => toast(t('Could not get your location, allow it in your browser')), { enableHighAccuracy: true, timeout: 15000 });
   let verifying = false;
   FORM.verify = async f => {
-    const s = owned()[0], files = [f.elements.card.files[0], f.elements.back.files[0]], list = f.querySelector('.missing');
+    const s = me(), files = [f.elements.card.files[0], f.elements.back.files[0]], list = f.querySelector('.missing');
     if (verifying || !files[0] || !files[1] || !f.elements.agree.checked) return;
     verifying = true; list.innerHTML = '';
     try {
@@ -398,20 +419,36 @@ if (cloudOn) (() => {
   ACT['drop-photo'] = el => { if (confirm(t('Delete this photo?'))) removePhoto(shopById(el.dataset.id), el.dataset.v).then(() => render(true)).catch(fail); };
   const basePage = ownerPage;
   ownerPage = tab => {
-    const html = basePage(tab), s = owned()[0];
+    const html = basePage(tab), s = staffMe ? null : owned().find(x => x.id === me()?.id) || owned()[0];
     return (admin ? `<p class="row"><a class="btn sm" href="#/admin">${t('Site management')}</a></p>` : '')
       + (s && !s.approved ? `<div class="card notice">${verifyReady ? `<p>${t('Verify your place to show it to clients. Approval is instant when everything is complete.')}</p><button class="btn acc" data-act="verify">${t('Verify my place')}</button>` : t('Your place is under review. It will appear to clients once approved.')}</div>` : '') + html;
   };
 
   /* ---------- حساب صاحب النشاط ---------- */
-  const enter = () => { const s = owned()[0]; if (s) sessionStorage.setItem('miaadak.owner', s.id); else sessionStorage.removeItem('miaadak.owner'); };
+  const enter = () => { const id = owned()[0]?.id || staffMe?.shopId; if (id) sessionStorage.setItem('miaadak.owner', id); else sessionStorage.removeItem('miaadak.owner'); };
+  addStaffMember = async (s, data) => { await rest('staff', { method: 'POST', body: { id: uid(), shop_id: s.id, name: data.name, barber_id: data.barberId || null, code: newCode() } }).catch(fail); await pull(); };
+  removeStaffMember = async id => { await rest(`staff?id=eq.${id}`, { method: 'DELETE' }).catch(fail); await pull(); };
+  joinWithCode = async code => {
+    if (!session) { toast(t('Create your account first, then write the code')); return false; }
+    const ok = await rpc('join_staff', { p_code: code }, true).catch(() => false);
+    if (ok) { await pull(); enter(); }
+    return ok;
+  };
+  addBranch = async (s, data) => {
+    const b = await makeShop({ ...data, pin: uid(), phone: s.phone, country: s.country, type: s.type, barbers: [t('Me')] });
+    Object.assign(b, { owner: session.user.id, approved: false }); delete b.pin;
+    b.services = s.services.map(x => ({ ...x, id: uid(), addonOf: '' }));
+    db.shops.push(b); save(); await queue; return b;
+  };
+  sendSurvey = (shopId, bookingId, d) => rpc('add_survey', { p_booking: bookingId, p_score: d.score, p_again: d.again, p_note: d.note }).catch(e => { fail(e); return false; });
   const demoAuth = authPage;
   authPage = () => {
     const account = `${field('Email', 'name="email" type="email" dir="ltr" required autocomplete="email"')}${field('Password', 'name="password" type="password" minlength="6" required')}`;
     if (session) return demoAuth().replace(/^[\s\S]*?<div class="card"><h2>[^<]*<\/h2><form data-form="register">/, `<div class="card"><button class="btn line sm" data-act="logout">${t('Sign out')}</button><h2>${t('Register your shop for free')}</h2><form data-form="register">`)
       .replace(/<label>[^<]*<input name="pin"[^>]*><\/label>/, '');
     return `<div class="card"><h2>${t('Owner sign in')}</h2><form data-form="login">${account}<button class="btn">${t('Sign in')}</button><button type="button" class="btn line sm" data-act="forgot">${t('Forgot your password?')}</button></form></div>
-      <div class="card"><h2>${t('New here? Create an account')}</h2><form data-form="signup">${account}<button class="btn acc">${t('Create account')}</button></form></div>`;
+      <div class="card"><h2>${t('New here? Create an account')}</h2><form data-form="signup">${account}<button class="btn acc">${t('Create account')}</button></form></div>
+      <p class="mut">${t('Work at a place? Create your account, then write the join code.')}</p>`;
   };
   async function signIn(f, path) {
     try {

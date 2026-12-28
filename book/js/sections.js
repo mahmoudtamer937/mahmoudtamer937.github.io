@@ -3,23 +3,23 @@ let recordsReady = true; // false لو القاعدة لسه من غير update-
 
 const SECTIONS = [
   ['bookings', 'Bookings', ['today', 'week'], '<path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M9 15l2 2 4-4"/>'],
-  ['people', 'Clients', ['clients', 'reviews'], '<circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'],
+  ['people', 'Clients', ['clients', 'reviews', 'survey'], '<circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'],
   ['team', 'Team', ['barbers', 'attendance', 'access'], '<circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.500"/><path d="M3 20c.6-3.500 3-5 6-5s5.400 1.500 6 5M15.500 15c3 0 5 1.500 5.500 4.500"/>'],
   ['account', 'The accountant', ['books', 'close', 'money', 'debts', 'suppliers', 'invoices', 'stock', 'yearly', 'reports'], '<path d="M6 3h12v18H6zM9 7h6M9 11h1M14 11h1M9 14h1M14 14h1M9 17h6"/>'],
-  ['market', 'Marketing', ['grow', 'coupons', 'packages', 'gifts', 'friends', 'sources'], '<path d="M4 10v4h4l8 5V5l-8 5zM19 9v6"/>'],
-  ['place', 'My place', ['settings', 'photos', 'assets', 'holidays'], '<path d="M4 20h16M6 20V9l6-5 6 5v11M10 20v-6h4v6"/>']
+  ['market', 'Marketing', ['grow', 'coupons', 'friends', 'sources'], '<path d="M4 10v4h4l8 5V5l-8 5zM19 9v6"/>'],
+  ['place', 'My place', ['settings', 'photos', 'assets', 'holidays', 'branches'], '<path d="M4 20h16M6 20V9l6-5 6 5v11M10 20v-6h4v6"/>']
 ];
-Object.assign(TABS, { week: 'The week', reviews: 'Reviews', attendance: 'Attendance and leave', debts: 'Credit (owed to you)', invoices: 'Invoices', coupons: 'Offers and codes', friends: 'Invite and birthdays', sources: 'Where clients come from', holidays: 'Days off', access: 'Staff access', suppliers: 'Suppliers', packages: 'Packages and subscriptions', gifts: 'Gift cards', assets: 'Equipment care' });
+Object.assign(TABS, { week: 'The week', reviews: 'Reviews', attendance: 'Attendance and leave', debts: 'Credit (owed to you)', invoices: 'Invoices', coupons: 'Offers and codes', friends: 'Invite and birthdays', sources: 'Where clients come from', holidays: 'Days off', access: 'Staff accounts', suppliers: 'Suppliers', survey: 'Satisfaction survey', branches: 'Branches', assets: 'Equipment care' });
 
 function ownerNav(s, tab) {
   const locked = staffOnly(s);
   document.body.classList.toggle('staff-mode', locked);
-  if (locked) return `<div class="card staff-bar"><span>${t('Staff mode: bookings only')}</span><button class="btn line sm" data-act="unlock">${t('Owner')}</button></div>
+  if (locked) return `${staffHeader(s)}
     <nav class="tabs">${STAFF_TABS.map(k => `<a href="#/owner/${k}" class="${k === tab ? 'on' : ''}">${t(TABS[k])}</a>`).join('')}</nav>`;
   const shown = k => k in TABS && !(k === 'attendance' && typeOf(s).resource);
   const current = SECTIONS.find(x => x[2].includes(tab)) || SECTIONS[0];
   const name = k => k === 'barbers' ? t(typeOf(s).accounts) : t(TABS[k]);
-  return `<nav class="sections">${SECTIONS.map(([id, label, tabs, art]) => `<a href="#/owner/${tabs[0]}" class="${id === current[0] ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art}</svg><span>${t(label)}</span></a>`).join('')}</nav>
+  return `${branchSwitch(s)}<nav class="sections">${SECTIONS.map(([id, label, tabs, art]) => `<a href="#/owner/${tabs[0]}" class="${id === current[0] ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art}</svg><span>${t(label)}</span></a>`).join('')}</nav>
     <nav class="tabs">${current[2].filter(shown).map(k => `<a href="#/owner/${k}" class="${k === tab ? 'on' : ''}">${name(k)}</a>`).join('')}</nav>`;
 }
 
@@ -275,117 +275,13 @@ FORM.invite = f => {
   };
 }
 
-/* ---------- صلاحيات الموظفين: قفل شاشة على الجهاز، من غير أرباح ولا إعدادات ---------- */
-const STAFF_TABS = ['today', 'week'];
-const staffOnly = s => localStorage.getItem('bookvo.staff') === s.id;
-PAGES.access = () => `<div class="card"><h3>${t('Staff access')}</h3><p>${t('Hand the phone or computer to reception: they can book and check out, without seeing profits, reports or settings.')}</p>
-  <p class="mut">${t('It locks this device only, and needs your number to open again. Do not give staff your account password.')}</p>
-  <form data-form="lock">${field('A number only you know (4 digits or more)', 'name="pin" type="password" inputmode="numeric" minlength="4" autocomplete="new-password" required')}<button class="btn acc">${t('Start staff mode')}</button></form></div>`;
-FORM.lock = async f => {
-  const s = me(), pin = digits(f.elements.pin.value);
-  if (!/^\d{4,}$/.test(pin)) return toast(t('PIN must be at least 4 digits'));
-  localStorage.setItem('bookvo.staffpin', await hashPin(pin, s.id)); localStorage.setItem('bookvo.staff', s.id);
-  location.hash = '#/owner/today';
-};
-const unlockDevice = () => { localStorage.removeItem('bookvo.staff'); localStorage.removeItem('bookvo.staffpin'); document.body.classList.remove('staff-mode'); };
-ACT.unlock = () => modal(`<h3>${t('Open the full dashboard')}</h3><form data-form="unlock">${field('Your number', 'name="pin" type="password" inputmode="numeric" required')}<button class="btn">${t('Open')}</button></form>
-  <p><button class="btn line sm" data-act="forgot-pin">${t('Forgot it? Sign out and sign in again')}</button></p>`);
-FORM.unlock = async f => {
-  if (await hashPin(digits(f.elements.pin.value), me().id) !== localStorage.getItem('bookvo.staffpin')) return toast(t('Wrong PIN'));
-  unlockDevice(); closeModal(); render(true);
-};
-ACT['forgot-pin'] = () => { closeModal(); unlockDevice(); ACT.logout(); };
-
-/* ---------- فلوس داخلة من غير حجز (باقة أو كارت هدية) ---------- */
-function takeMoney(s, amount, method) {
-  const date = bizToday(s);
-  if (locked(s, date)) return false;
-  db.sales.push({ id: uid(), shopId: s.id, productId: null, qty: 1, amount, cost: 0, method, date });
-  return true;
-}
+/* دفعة من الخزنة بتتسجل في المصروفات */
 function payOut(s, amount, note) {
   const date = bizToday(s);
   if (locked(s, date)) return false;
   db.moves.push({ id: uid(), shopId: s.id, date, type: 'expense', amount, barberId: '', note: note.slice(0, 80) });
   return true;
 }
-const methodSelect = () => `<label>${t('Payment method')}<select name="method">${methodOptions()}</select></label>`;
-
-/* ---------- الباقات والاشتراكات ---------- */
-const activeSubs = s => records(s, 'sub').filter(r => r.data.left > 0 && r.data.until >= bizToday(s));
-PAGES.packages = gated(s => {
-  const packs = records(s, 'package'), subs = activeSubs(s);
-  return `<div class="card"><h3>${t('Your packages')}</h3><p class="mut">${t('For example: 5 haircuts for the price of 4, or a monthly subscription.')}</p>
-    ${table([t('Name'), t('Visits'), t('Price'), t('Days valid'), ''], packs.map(r => [esc(r.data.name), r.data.visits, cash(r.data.price), r.data.days, removeButton(r.id)]))}
-    <form data-form="package">${field('Package name', 'name="name" required maxlength="40"')}${field('Number of visits', 'name="visits" inputmode="numeric" value="5" required')}${field('Price', 'name="price" inputmode="decimal" required')}${field('Days valid', 'name="days" inputmode="numeric" value="90" required')}<button class="btn">${t('Add')}</button></form></div>
-  ${packs.length ? `<div class="card"><h3>${t('Sell a package')}</h3><form data-form="sub"><label>${t('Package')}<select name="pack">${packs.map(r => opt(r.id, `${r.data.name} - ${cash(r.data.price)}`)).join('')}</select></label>${field('Client name', 'name="name" required maxlength="40"')}${phoneField()}${methodSelect()}<button class="btn acc">${t('Sell')}</button></form></div>` : ''}
-  ${subs.length ? `<div class="card"><h3>${t('Running subscriptions')}</h3>${subs.map(r => `<div class="row between att"><b>${esc(r.data.name)}</b><span class="mut">${esc(r.data.pack)} · ${t('{n} visits left', { n: r.data.left })} · ${r.data.until}</span><button class="btn sm" data-act="use-visit" data-id="${esc(r.id)}">${t('Use a visit')}</button></div>`).join('')}
-    <p class="mut">${t('The money was counted when you sold the package, so check that visit out at 0.')}</p></div>` : ''}`;
-});
-FORM.package = f => {
-  const e = f.elements, name = e.name.value.trim(), visits = num(e.visits.value), price = num(e.price.value), days = num(e.days.value);
-  if (!name || !(visits >= 1) || !(price > 0) || !(days >= 1)) return toast(t('Check the details'));
-  addRecord(me(), 'package', { name, visits, price, days }); done('Saved');
-};
-FORM.sub = f => {
-  const s = me(), e = f.elements, pack = myRecord(e.pack.value)?.data, name = e.name.value.trim();
-  if (!pack || !name) return toast(t('Check the details'));
-  if (!takeMoney(s, pack.price, e.method.value)) return;
-  addRecord(s, 'sub', { pack: pack.name, name, phone: e.phone.value ? normPhone(e.phone.value, s.country) : '', left: pack.visits, total: pack.visits, date: bizToday(s), until: addDays(bizToday(s), pack.days) });
-  done('Recorded');
-};
-ACT['use-visit'] = el => { const r = myRecord(el.dataset.id); if (r && r.data.left > 0 && confirm(t('Use one visit from {name}?', { name: r.data.name }))) { r.data = { ...r.data, left: r.data.left - 1 }; done('Saved'); } };
-
-/* ---------- كروت الهدية ---------- */
-PAGES.gifts = gated(s => {
-  const all = records(s, 'gift'), open = all.filter(r => !r.data.usedOn);
-  return `<div class="card"><h3>${t('New gift card')}</h3><form data-form="gift">${field('Value', 'name="amount" inputmode="decimal" required')}${field('From', 'name="from" required maxlength="30"')}${field('Gift for', 'name="to" required maxlength="30"')}${methodSelect()}<button class="btn acc">${t('Sell the card')}</button></form></div>
-  ${open.map(({ id, data: d }) => `<div class="card"><div class="row between"><b>🎁 ${esc(d.to)}</b><b>${cash(d.amount)}</b></div><p class="mut">${t('From')} ${esc(d.from)} · <bdi>${esc(d.code)}</bdi> · ${d.date}</p><div class="row"><button class="btn sm" data-act="gift-card" data-id="${esc(id)}">${t('Show the card')}</button><button class="btn line sm" data-act="gift-used" data-id="${esc(id)}">${t('Used')}</button></div></div>`).join('')}
-  ${open.length ? `<p class="mut">${t('The money was counted when you sold the card: when it is used, take its value off the bill as a discount.')}</p>` : ''}`;
-});
-FORM.gift = f => {
-  const s = me(), e = f.elements, amount = num(e.amount.value), from = e.from.value.trim(), to = e.to.value.trim();
-  if (!from || !to || !(amount > 0)) return toast(t('Check the details'));
-  if (!takeMoney(s, amount, e.method.value)) return;
-  addRecord(s, 'gift', { amount, from, to, code: 'G' + uid().replace(/-/g, '').slice(-5).toUpperCase(), date: bizToday(s) });
-  done('Recorded');
-};
-ACT['gift-used'] = el => { const r = myRecord(el.dataset.id); if (r && confirm(t('Mark this card as used?'))) { r.data = { ...r.data, usedOn: bizToday(me()) }; done('Saved'); } };
-async function giftCanvas(id) {
-  const r = db.records.find(x => x.id === id), s = shopById(r.shopId), d = r.data, W = 1200, H = 680;
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  await Promise.all(['700 60px Amiri', '400 40px Amiri'].map(f => document.fonts.load(f, 'احجز Book'))).catch(() => {});
-  await Promise.all([sealArt.decode(), wordArt.decode()]).catch(() => {});
-  g.fillStyle = '#3a2c20'; g.fillRect(0, 0, W, H);
-  g.strokeStyle = '#b79a6b'; g.lineWidth = 3; g.strokeRect(30, 30, W - 60, H - 60);
-  g.textAlign = 'center'; g.direction = LANGS[lang].dir;
-  const line = (v, y, size, weight, fill) => { g.fillStyle = fill; let n = size; do { g.font = `${weight} ${n}px Amiri, serif`; n -= 2; } while (g.measureText(v).width > W - 160 && n > 20); g.fillText(v, W / 2, y); };
-  if (sealArt.naturalWidth) g.drawImage(sealArt, W / 2 - 60, 56, 120, 120);
-  line(t('Gift card'), 240, 40, 400, '#d9b877');
-  line(dn(s, s.name), 325, 72, 700, '#f6f1e7');
-  line(money(d.amount, s), 440, 90, 700, '#e6c88a');
-  line(`${t('From')} ${d.from}     ${t('Gift for')} ${d.to}`, 520, 40, 400, '#f6f1e7');
-  g.direction = 'ltr'; line(d.code, 580, 40, 700, '#d9b877'); g.direction = LANGS[lang].dir;
-  line(t('Booking through Bookvo'), 625, 28, 400, '#b79a6b');
-  return c;
-}
-const giftBlob = async id => new Promise(async ok => (await giftCanvas(id)).toBlob(ok, 'image/png'));
-ACT['gift-card'] = el => {
-  const id = esc(el.dataset.id);
-  modal(`<img class="ticket" data-gift="${id}" alt="${t('Gift card')}"><div class="row"><button class="btn acc" data-act="gift-save" data-id="${id}">${t('Save')}</button><button class="btn line" data-act="gift-share" data-id="${id}">${t('Share')}</button></div>`);
-};
-ACT['gift-save'] = async el => download('gift-card.png', await giftBlob(el.dataset.id), 'image/png');
-ACT['gift-share'] = async el => {
-  const file = new File([await giftBlob(el.dataset.id)], 'gift-card.png', { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }).catch(() => {});
-  else download(file.name, file, 'image/png');
-};
-new MutationObserver(() => document.querySelectorAll('img[data-gift]:not([data-drawn])').forEach(async img => {
-  img.dataset.drawn = '1';
-  try { img.src = (await giftCanvas(img.dataset.gift)).toDataURL('image/png'); } catch (e) { img.remove(); }
-})).observe(document.body, { childList: true, subtree: true });
-
 /* ---------- الموردين ---------- */
 PAGES.suppliers = gated(s => {
   const list = records(s, 'supplier');
@@ -446,9 +342,5 @@ const daySummary = s => {
 };
 {
   const today = PAGES.today;
-  PAGES.today = (s, d) => {
-    const subs = recordsReady && !staffOnly(s) ? activeSubs(s).filter(r => db.bookings.some(b => b.shopId === s.id && b.date === ov.date && b.status === 'booked' && b.phone && b.phone === r.data.phone)) : [];
-    const card = subs.length ? `<div class="card">${subs.map(r => `<p>🎟️ <b>${esc(r.data.name)}</b> ${esc(r.data.pack)} · ${t('{n} visits left', { n: r.data.left })}</p>`).join('')}</div>` : '';
-    return daySummary(s) + card + today(s, d);
-  };
+  PAGES.today = (s, d) => daySummary(s) + today(s, d);
 }
