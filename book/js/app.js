@@ -215,8 +215,12 @@ function wizTotals(shop) {
   return { sv, dur: sum(sv, s => s.dur), total: sum(sv, s => s.price) };
 }
 /* خدمة مش في قايمة المكان: العميل يكتبها، وصاحب المكان يسعّرها في الحساب */
-const askedOf = note => (note || '').startsWith('➕ ') ? note.slice(2).split(' | ')[0].split('، ').filter(Boolean) : [];
-const withAsked = note => wiz.custom?.length ? ('➕ ' + wiz.custom.join('، ') + (note ? ' | ' + note : '')).slice(0, 200) : note;
+const askedOf = note => (note || '').startsWith('➕ ') ? note.slice(2).split(' 📣')[0].split(' | ')[0].split('، ').filter(Boolean) : [];
+/* بيضيف للملاحظة الخدمات المطلوبة، ومصدر العميل لو جه من لينك متعلّم */
+const withAsked = note => {
+  const from = sessionStorage.getItem('bookvo.from'), asked = wiz.custom?.length ? '➕ ' + wiz.custom.join('، ') + (note ? ' | ' + note : '') : note;
+  return [(asked || '').slice(0, 185), from && '📣 ' + from].filter(Boolean).join(' ');
+};
 const customBox = tot => `<div class="custom">${(wiz.custom || []).map((x, i) => `<p class="row between"><span>➕ ${esc(x)}</span><button type="button" class="btn line sm" data-act="custom-del" data-i="${i}" aria-label="${t('Remove')}">✕</button></p>`).join('')}
   ${wiz.adding ? `<form data-form="custom" class="row"><input name="what" maxlength="30" required placeholder="${t('Write the service you need')}" aria-label="${t('Write the service you need')}"><button class="btn sm">${t('Add')}</button></form>` : (wiz.custom?.length || 0) < 3 ? `<button type="button" class="btn line" data-act="custom-open">${t('+ Add a service')}</button>` : ''}
   ${wiz.custom?.length ? `<p class="mut">${t('The place sets the price of the added service.')}${tot.dur ? '' : ' ' + t('Pick at least one service from the list too.')}</p>` : ''}</div>`;
@@ -263,7 +267,7 @@ function shopPage(id) {
    ${(wiz.total = tot.total, couponField(s))}
    ${payChoice(s, tot.total)}
    <button class="btn acc" ${wiz.start === null ? 'disabled' : ''}>${t('Confirm booking')}</button></form></div>
-  ${reviews.length ? `<div class="card"><h2>${t('Reviews')}</h2>${reviews.map(r => `<p><b>${esc(dn(s, r.name))}</b> ${'★'.repeat(r.stars)}<br>${esc(dn(s, r.text))}</p>`).join('')}</div>` : ''}`;
+  ${reviews.length ? `<div class="card"><h2>${t('Reviews')}</h2>${reviews.map(r => `<p><b>${esc(dn(s, r.name))}</b> ${'★'.repeat(r.stars)}<br>${esc(dn(s, r.text))}${window.replyOf && replyOf(r) ? `<br><span class="mut">↩ ${esc(replyOf(r))}</span>` : ''}</p>`).join('')}</div>` : ''}`;
 }
 ACT.day = el => { wiz.date = el.dataset.d; wiz.start = null; render(true); };
 ACT.slot = el => { wiz.start = +el.dataset.t; render(true); };

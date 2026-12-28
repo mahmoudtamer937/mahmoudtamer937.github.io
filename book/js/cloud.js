@@ -37,7 +37,7 @@ if (cloudOn) (() => {
     bad_phone: 'That mobile number is not valid', shop_closed: 'No longer available, pick another', day_closed: 'This day is closed, reopen it from Daily close first',
     'Invalid login': 'Wrong email or password', 'already registered': 'This email already has an account', 'Email not confirmed': 'Confirm your email first',
     'at least 6': 'Password must be at least 6 characters', not_available: 'No longer available, pick another', deposit_required: 'A deposit is needed to confirm this booking', deposit_unavailable: 'This number missed appointments before. Please call the place to book.',
-    shop_not_found: 'This place is not accepting bookings yet', not_allowed: 'You can rate after the visit is finished'
+    shop_not_found: 'This place is not accepting bookings yet', shop_closed: 'The place is closed on this day', not_allowed: 'You can rate after the visit is finished'
   };
 
   /* ---------- الوقت: توقيت الدولة <-> UTC ---------- */
@@ -85,7 +85,8 @@ if (cloudOn) (() => {
     moves: s => [...db.moves.filter(m => m.shopId === s.id).map(m => ({ id: m.id, shop_id: s.id, day: m.date, type: m.type, amount: m.amount, method: 'cash', barber_id: m.barberId || null, product_id: null, qty: null, note: m.note })),
       ...db.sales.filter(x => x.shopId === s.id).map(x => ({ id: x.id, shop_id: s.id, day: x.date, type: 'sale', amount: x.amount, method: x.method, barber_id: null, product_id: x.productId, qty: x.qty, note: '' }))],
     daily_closes: s => Object.entries(db.closes).filter(([k]) => k.startsWith(s.id + '|')).map(([k, c]) => { const day = k.split('|')[1];
-      return { id: day, shop_id: s.id, day, opening: c.opening, counted: c.counted, expected: Math.round((c.counted - c.diff) * 100) / 100, note: c.note, locked: c.locked, reopened: c.reopened || 0 }; })
+      return { id: day, shop_id: s.id, day, opening: c.opening, counted: c.counted, expected: Math.round((c.counted - c.diff) * 100) / 100, note: c.note, locked: c.locked, reopened: c.reopened || 0 }; }),
+    owner_records: s => !recordsReady ? [] : (db.records || []).filter(r => r.shopId === s.id).map(r => ({ id: r.id, shop_id: s.id, kind: r.kind, data: r.data, public: ['closed', 'reply', 'leave'].includes(r.kind) }))
   };
   const owned = () => db.shops.filter(s => session && s.owner === session.user.id);
   const snapshot = () => { snap = {}; for (const s of owned()) for (const k in TABLES) for (const row of TABLES[k](s)) snap[`${k}|${s.id}|${row.id}`] = JSON.stringify(row); };
@@ -116,6 +117,7 @@ if (cloudOn) (() => {
     for (const key of Object.keys(snap)) if (!seen.has(key)) {
       const [table, , id] = key.split('|');
       if (table === 'services') await rest(`services?id=eq.${id}`, { method: 'PATCH', body: { active: false } });
+      if (table === 'owner_records') await rest(`owner_records?id=eq.${id}`, { method: 'DELETE' });
       delete snap[key];
     }
   }
@@ -134,14 +136,15 @@ if (cloudOn) (() => {
     /* سؤال المدير الأول (وهو اللي بيجدد الدخول لو قرب يخلص)، وبعده كل الأسئلة مع بعض عشان التحميل يبقى سريع */
     admin = !!session && await rpc('is_admin', {}, true).catch(() => false);
     const probe = p => p.then(() => true, () => false); // ملف تحديث لسه ماتشغلش على القاعدة = الميزة بتستنى
-    const [hasGeo, kinds, shops, reviews, hasCoupons, photos, hasExtras, hasVerify, hasAddons, offers] = await Promise.all([
+    const [hasGeo, kinds, shops, reviews, hasCoupons, photos, hasExtras, hasVerify, hasAddons, offers, shared] = await Promise.all([
       probe(rest('shops?select=lat&limit=1', { auth: false })),
       rest('business_types?select=code', { auth: false }),
       rest('shops?select=*,barbers(id,shop_id,name,active),services(*),trips(*)&order=created_at', { auth: !!session }),
       rest('reviews?select=*', { auth: false }),
       probe(rpc('check_coupon', { p_shop: '00000000-0000-0000-0000-000000000000', p_code: 'x' })),
       all('shop_photos?select=*&order=created_at').catch(() => null),
-      probe(rpc('extras_ready', {})), probe(rpc('verify_ready', {})), probe(rpc('addons_ready', {})), rpc('todays_offers', {}).catch(() => null)
+      probe(rpc('extras_ready', {})), probe(rpc('verify_ready', {})), probe(rpc('addons_ready', {})), rpc('todays_offers', {}).catch(() => null),
+      rest('owner_records?select=*&public=is.true', { auth: false }).catch(() => null)
     ]);
     geo = hasGeo;
     TYPES.delivery.live = kinds.some(x => x.code === 'delivery');
@@ -153,6 +156,10 @@ if (cloudOn) (() => {
     db.reviews = reviews.map(r => ({ id: r.booking_id, bookingId: r.booking_id, shopId: r.shop_id, name: r.name || t('Client'), stars: r.stars, text: r.body }));
     couponsReady = hasCoupons;
     offersReady = !!offers;
+    recordsReady = !!shared;
+    const recordIn = r => ({ id: r.id, shopId: r.shop_id, kind: r.kind, data: r.data });
+    db.records = (shared || []).filter(r => !owned().some(s => s.id === r.shop_id)).map(recordIn);
+    if (recordsReady) for (const s of owned()) db.records.push(...(await all(`owner_records?shop_id=eq.${s.id}&order=id`)).map(recordIn));
     cloudOffers = (offers || []).map(o => ({ shopId: o.shop_id, code: o.code, percent: o.percent }));
     photosReady = !!photos;
     for (const p of photos || []) db.shops.find(s => s.id === p.shop_id)?.photos.push({ id: p.id, path: p.path, url: `${CLOUD.url}/storage/v1/object/public/shop-photos/${p.path}` });

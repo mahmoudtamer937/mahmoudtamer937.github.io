@@ -32,7 +32,5 @@ FORM.coupon = f => {
   done('Saved');
 };
 ACT['del-coupon'] = el => { const c = me().coupons.find(x => x.id === el.dataset.id); if (c) { c.active = false; done(); } };
-{
-  const base = PAGES.settings;
-  PAGES.settings = s => base(s) + couponCard(s);
-}
+TABS.coupons = 'Offers and codes';
+PAGES.coupons = s => couponCard(s) || `<div class="card">${t('This feature needs the latest database update.')}</div>`;

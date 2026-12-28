@@ -55,8 +55,9 @@ function ownerPage(tab) {
   if (!Object.hasOwn(TABS, tab)) tab = 'today';
   const today = bizToday(s);
   ov.date ||= today; ov.to ||= today; ov.from ||= today.slice(0, 8) + '01';
+  postFixed(s);
   return `<div class="row between"><h1>${esc(dn(s, s.name))}</h1><button class="btn line sm" data-act="logout">${t('Sign out')}</button></div>
-   <nav class="tabs">${Object.entries(TABS).map(([k, v]) => `<a href="#/owner/${k}" class="${k === tab ? 'on' : ''}">${k === 'barbers' ? t(typeOf(s).accounts) : t(v)}</a>`).join('')}</nav>` + PAGES[tab](s, today);
+   ${ownerNav(s, tab)}` + PAGES[tab](s, today);
 }
 const datePick = (k, label) => field(label, `type="date" data-on="${k}" value="${ov[k]}"`);
 const range = () => `<div class="filters">${datePick('from', 'From')}${datePick('to', 'To')}</div>`;

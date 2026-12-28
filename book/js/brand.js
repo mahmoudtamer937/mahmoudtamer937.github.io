@@ -62,7 +62,7 @@ ACT.poster = async el => {
   line(t(typeOf(s).label), top - 90, 46, 400, '#8a6a2f');
   line(dn(s, s.name), top + 30, 104, 700, '#3a2c20');
   line(t('Book your time from your phone'), top + 140, 54, 400, '#7d6a55');
-  const q = qrFor(shopLink(s.id)), n = q.getModuleCount(), cell = Math.floor((story ? 640 : 700) / (n + 8)), size = cell * (n + 8), x = (W - size) / 2, y = top + 210;
+  const q = qrFor(sourceLink(s, 'poster')), n = q.getModuleCount(), cell = Math.floor((story ? 640 : 700) / (n + 8)), size = cell * (n + 8), x = (W - size) / 2, y = top + 210;
   g.fillStyle = '#ffffff'; g.fillRect(x, y, size, size); g.strokeRect(x, y, size, size);
   g.fillStyle = '#3a2c20';
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(x + (k + 4) * cell, y + (r + 4) * cell, cell, cell);
