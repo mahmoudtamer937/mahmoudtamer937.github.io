@@ -81,3 +81,14 @@ dialog{border-radius:4px!important;background:#fffcf6!important}
 .cats div button.all{flex:1 0 100%!important;flex-direction:row!important;justify-content:center;align-items:center;gap:12px!important;margin-top:6px;padding:4px 0 8px!important;background:transparent!important;border:0!important;border-radius:0!important;color:#3a2c20!important;font-size:1.15rem!important}
 .cats div button.all::before,.cats div button.all::after{content:"";flex:1;height:1px;background:#d9ccb2}
 .cats div button.all b{font-weight:400;color:#a8823c;font-size:1.3rem;line-height:1}
+/* الأقسام الكبيرة: أيقونة رفيعة هادية واسم القسم */
+.cats>div.groups{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:0}
+.cats div.groups button{flex-direction:column!important;align-items:center;justify-content:center;gap:6px!important;min-height:92px!important;padding:12px 4px 10px!important;border-radius:4px!important;background:#fffcf6!important;border:1px solid #e6dcc8!important;color:#3a2c20!important;font-size:1rem!important;line-height:1.4;white-space:normal}
+.cats div.groups button svg{width:30px;height:30px;color:#a8823c}
+.cats div.groups button.on{border-color:#3a2c20!important;background:#f3ecde!important}
+.cats .picked{display:block;margin:10px auto 0;font:inherit;background:#3a2c20;color:#f6f1e7;border:0;border-radius:99px;padding:3px 18px 7px;cursor:pointer}
+@media(min-width:900px){.cats>div.groups{grid-template-columns:repeat(9,minmax(0,1fr))!important}}
+/* أيقونات جوه الأقسام: خط رفيع هادي */
+.picker .ic3d{background:#f6f1e7!important;border:1px solid #e6dcc8;border-radius:50%!important}
+.picker .ic3d::before,.picker .ic3d::after{display:none!important}
+.picker .ic3d svg{stroke:#8a6a2f!important;stroke-width:1.2!important;filter:none!important}
