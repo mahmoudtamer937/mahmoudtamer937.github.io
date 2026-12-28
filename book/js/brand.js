@@ -68,7 +68,7 @@ ACT.poster = async el => {
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(x + (k + 4) * cell, y + (r + 4) * cell, cell, cell);
   line(t('Point your camera at the code'), y + size + 80, 46, 400, '#3a2c20');
   line(`${place(s.city)} · ${place(s.gov)}`, y + size + 145, 38, 400, '#7d6a55');
-  g.drawImage(sealArt, W / 2 - 75, H - 265, 150, 150);
+  if (sealArt.naturalWidth) g.drawImage(sealArt, W / 2 - 75, H - 265, 150, 150);
   g.direction = 'ltr'; line(BRAND.toUpperCase().split('').join(' '), H - 70, 42, 700, '#3a2c20');
   c.toBlob(blob => download(`${el.dataset.v}-bookvo.png`, blob, 'image/png'));
 };
@@ -76,34 +76,39 @@ ACT.poster = async el => {
 /* ---------- تيكت الحجز للعميل ---------- */
 const wordArt = new Image(); wordArt.src = 'brand/word.svg';
 async function ticketCanvas(id) {
-  const b = db.bookings.find(x => x.id === id), s = shopById(b.shopId), W = 900, H = 1500;
+  const b = db.bookings.find(x => x.id === id), s = shopById(b.shopId), W = 1200, H = 680, rtl = LANGS[lang].dir === 'rtl';
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), plain = h => new DOMParser().parseFromString(h, 'text/html').body.textContent;
   await Promise.all(['700 60px Amiri', '400 40px Amiri'].map(f => document.fonts.load(f, 'احجز Book'))).catch(() => {});
   await Promise.all([sealArt.decode(), wordArt.decode()]).catch(() => {});
-  g.fillStyle = '#f6f1e7'; g.fillRect(0, 0, W, H);
-  g.strokeStyle = '#b79a6b'; g.lineWidth = 3; g.strokeRect(30, 30, W - 60, H - 60);
-  g.textAlign = 'center'; g.direction = LANGS[lang].dir;
-  const line = (text, y, size, weight, fill) => { g.fillStyle = fill; let n = size; do { g.font = `${weight} ${n}px Amiri, serif`; n -= 2; } while (g.measureText(text).width > W - 140 && n > 20); g.fillText(text, W / 2, y); };
-  g.drawImage(sealArt, W / 2 - 70, 62, 140, 140);
-  g.drawImage(wordArt, W / 2 - 150, 214, 300, 54);
+  g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#d9ccb2'; g.lineWidth = 2; g.strokeRect(24, 24, W - 48, H - 48);
+  g.direction = LANGS[lang].dir;
+  /* التصميم مرسوم من اليمين للشمال، وفي اللغات التانية بيتقلب */
+  const X = x => rtl ? x : W - x;
+  const text = (v, x, y, size, weight, fill, max, align = 'start') => { g.textAlign = align; g.fillStyle = fill; let n = size; do { g.font = `${weight} ${n}px Amiri, serif`; n -= 2; } while (g.measureText(v).width > max && n > 18); g.fillText(v, X(x), y); };
+  const rule = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(X(x1), y1); g.lineTo(X(x2), y2); g.stroke(); };
   const waiting = b.deposit && !b.depositOk;
-  line(t(waiting ? 'Waiting for your deposit to be confirmed' : 'Booked ✓'), 350, 44, 700, waiting ? '#a4522a' : '#8a6a2f');
-  line(dn(s, s.name), 450, 80, 700, '#3a2c20');
-  line(t(typeOf(s).label), 505, 36, 400, '#7d6a55');
-  g.fillStyle = '#3a2c20'; g.fillRect(70, 550, W - 140, 290);
-  line(dayName(b.date), 635, 56, 700, '#f6f1e7');
-  line(`${time12(b.start)}${b.start >= 1440 ? ' ' + t('(after midnight)') : ''}`, 730, 76, 700, '#d9b877');
-  line(plain(serviceNames(s, b)), 805, 38, 400, '#f6f1e7');
-  const rows = [b.name, b.barberId && barberName(s, b.barberId), money(b.total, s), [s.address && dn(s, s.address), place(s.city), place(s.gov)].filter(Boolean).join('، ')].filter(Boolean);
-  rows.forEach((v, i) => line(v, 905 + i * 58, 40, 400, '#3a2c20'));
-  /* خط القص زي تيكت حقيقي */
-  g.setLineDash([14, 12]); g.beginPath(); g.moveTo(70, 1140); g.lineTo(W - 70, 1140); g.stroke(); g.setLineDash([]);
-  g.fillStyle = '#e4dac6'; for (const x of [30, W - 30]) { g.beginPath(); g.arc(x, 1140, 30, 0, 7); g.fill(); }
-  line(t('Booking code'), 1210, 36, 400, '#7d6a55');
-  g.direction = 'ltr'; line(String(b.code).split('').join(' '), 1315, 100, 700, '#3a2c20'); g.direction = LANGS[lang].dir;
-  line(t('Show this ticket when you arrive'), 1385, 36, 400, '#3a2c20');
-  line(t('Booking through Bookvo'), 1435, 30, 400, '#8a6a2f');
+  text(dn(s, s.name), 1130, 130, 66, 700, '#3a2c20', 560);
+  text(`${t(typeOf(s).label)}  ·  ${t(waiting ? 'Waiting for your deposit to be confirmed' : 'Booked ✓')}`, 1130, 184, 32, 400, waiting ? '#a4522a' : '#8a6a2f', 560);
+  const at = x => rtl ? x : W - x;
+  if (sealArt.naturalWidth) g.drawImage(sealArt, at(370) - (rtl ? 0 : 92), 70, 92, 92);
+  if (wordArt.naturalWidth) g.drawImage(wordArt, at(482) - (rtl ? 0 : 190), 100, 190, 34);
+  rule(370, 226, 1130, 226);
+  const cell = (label, value, x, y) => { if (!value) return; text(label, x, y, 26, 400, '#a08a68', 230); text(value, x, y + 56, 42, 700, '#3a2c20', 235); };
+  cell(t('Date'), dayName(b.date), 1130, 286);
+  cell(t('Time'), `${time12(b.start)}${b.start >= 1440 ? ' ' + t('(after midnight)') : ''}`, 850, 286);
+  cell(t('Service'), plain(serviceNames(s, b)), 570, 286);
+  cell(t('Booked by'), b.name, 1130, 428);
+  cell(t(typeOf(s).staffTitle), b.barberId && barberName(s, b.barberId), 850, 428);
+  cell(t('Price'), money(b.total, s), 570, 428);
+  rule(370, 546, 1130, 546);
+  text([s.address && dn(s, s.address), place(s.city), place(s.gov)].filter(Boolean).join('، '), 1130, 606, 30, 400, '#7d6a55', 480);
+  text(t('Booking through Bookvo'), 370, 606, 28, 400, '#8a6a2f', 260, 'end');
+  g.setLineDash([10, 12]); rule(320, 40, 320, H - 40); g.setLineDash([]);
+  text(t('Booking code'), 172, 250, 30, 400, '#a08a68', 250, 'center');
+  g.direction = 'ltr'; text(String(b.code), 172, 355, 82, 700, '#3a2c20', 250, 'center'); g.direction = LANGS[lang].dir;
+  text(t('Show this ticket when you arrive'), 172, 440, 26, 400, '#7d6a55', 260, 'center');
   return c;
 }
 const ticketBlob = async id => new Promise(async done => (await ticketCanvas(id)).toBlob(done, 'image/png'));
@@ -121,5 +126,5 @@ ACT.ticket = el => {
 /* أي مكان فيه خانة تيكت بيترسم جواها */
 new MutationObserver(() => document.querySelectorAll('img[data-ticket]:not([data-drawn])').forEach(async img => {
   img.dataset.drawn = '1';
-  if (db?.bookings.some(x => x.id === img.dataset.ticket)) img.src = (await ticketCanvas(img.dataset.ticket)).toDataURL('image/png');
+  if (db?.bookings.some(x => x.id === img.dataset.ticket)) try { img.src = (await ticketCanvas(img.dataset.ticket)).toDataURL('image/png'); } catch (e) { img.remove(); } /* لو الموقع مفتوح كملف، المتصفح بيمنع تصدير الصورة */
 })).observe(document.body, { childList: true, subtree: true });

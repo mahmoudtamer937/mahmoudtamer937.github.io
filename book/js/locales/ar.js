@@ -1267,5 +1267,7 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Save the ticket": "احفظ التيكت",
  "Ticket": "التيكت",
  "Booking code": "كود الحجز",
- "Show this ticket when you arrive": "ورّي التيكت ده لما توصل"
+ "Show this ticket when you arrive": "ورّي التيكت ده لما توصل",
+ "Date": "التاريخ",
+ "Booked by": "الاسم"
 } };

@@ -104,4 +104,6 @@ dialog{border-radius:4px!important;background:#fffcf6!important}
 }
 @media print{#doc-head .doc-brand{display:flex;justify-content:center;align-items:center;gap:8px;direction:ltr;margin-bottom:6px}#doc-head .doc-brand img{width:42px;height:42px}#doc-head .doc-brand .word{width:112px;height:auto}.doc-twice{display:none!important}}
 @media print{html,body{background:#fff!important;min-height:0!important;padding-bottom:0!important}}
-img.ticket{display:block;width:100%;max-width:360px;margin:12px auto;aspect-ratio:3/5}
+img.ticket{display:block;width:100%;max-width:640px;margin:12px auto;aspect-ratio:30/17;height:auto}
+/* كارت صافي المكسب: خلفية غامقة عشان الكلام يبان */
+.card.net{background:#3a2c20!important;color:#f6f1e7!important}.card.net b{color:#e6c88a}.card.net.loss b{color:#ffa69c}.card.net small{color:#d9ccb2}
