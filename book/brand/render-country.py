@@ -262,11 +262,11 @@ def mud_rock(x, d, k, tilt):
 if LAND:
     CAMELS = [(-30, 165, 2.4, 0, 1)]
     mud_rock(36, 76, 1.35, -1)
-    BALLOONS = [(-78, 190, 12.5, 'c0462c', .36)]
+    BALLOONS = [(-68, 190, 9.0, 'c0462c', .27)]
 else:
     CAMELS = [(-9, 92, 2.0, 0, 1)]
     mud_rock(5.6, 29, .85, -1)
-    BALLOONS = [(-37, 170, 10.5, 'c0462c', .43)]
+    BALLOONS = [(-46, 170, 7.3, 'c0462c', .145)]
 # بالونات الأقصر في السما
 def balloon(x, d_, r, colour, v):
     a_ = mat('bal' + colour, colour, colour, 1.0, .55, .02, haze=False); b_ = mat('balw' + colour, 'f2e3c4', 'f7ecd2', 1.0, .55, .02, haze=False)
