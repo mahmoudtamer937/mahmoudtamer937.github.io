@@ -1244,5 +1244,10 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Trust and safety": "الأمان والتواصل",
  "Common questions": "أسئلة شائعة",
  "Ask for a quote": "اطلب عرض سعر",
- "Guides": "دلائل ونصايح"
+ "Guides": "دلائل ونصايح",
+ "+ Add a service": "+ إضافة خدمة",
+ "Write the service you need": "اكتب الخدمة اللي محتاجها",
+ "Add": "ضيف",
+ "The place sets the price of the added service.": "سعر الخدمة المضافة بيتحدد في المكان.",
+ "Pick at least one service from the list too.": "اختار كمان خدمة واحدة على الأقل من القايمة."
 } };

@@ -342,7 +342,7 @@ if (cloudOn) (() => {
     sending = true;
     try {
       const [r] = await rpc('create_booking', { p_shop: s.id, p_barber: slot.barberId, p_start: toUtc(wiz.date, wiz.start, countryOf(s).tz), p_services: tot.sv.map(x => x.id), p_name: name, p_phone: phone,
-        p_prepay_method: way || null, p_prepay_ref: way ? ref : null, p_note: note, p_address: address }, !!session);
+        p_prepay_method: way || null, p_prepay_ref: way ? ref : null, p_note: withAsked(note), p_address: address }, !!session);
       await booked(r, s, { barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone });
     } catch (e) { if (String(e.message).includes('deposit_required')) wiz.flagged = true; fail(e); await loadBusy(true).catch(() => {}); render(true); } finally { sending = false; }
   };

@@ -55,3 +55,13 @@ dialog{border-radius:4px!important;background:#fffcf6!important}
 /* الكمبيوتر */
 .hero .filters{max-width:none!important}
 @media(min-width:900px){.top nav{border:0!important}.cats>div{justify-content:center}}
+/* الكارت مستطيل وعريض: صورة قصيرة، الكلام جنب بعض، و«احجز» لوحدها */
+.cover{height:96px!important}
+.cover .ic3d{width:52px!important;height:52px!important}
+.grid>.card .card-body{justify-content:center!important;text-align:center!important;padding:10px 4px 18px!important;column-gap:10px!important}
+.grid>.card .card-body h3{font-size:1.2rem!important}
+/* أنواع الخدمات باينة كلها تحت الزرارين */
+.cats>div{display:flex!important;flex-wrap:wrap!important;justify-content:center;gap:8px!important;overflow:visible!important;white-space:normal}
+.cats div button,.cats div button.on{background:#fffcf6!important;border:1px solid #b79a6b!important;border-radius:2px!important;padding:6px 14px 9px!important;color:#3a2c20!important;font-size:1.05rem!important}
+.cats div button.on{background:#3a2c20!important;color:#f6f1e7!important}
+.custom{margin-top:10px}.custom form.row{gap:8px;flex-wrap:nowrap}.custom input{flex:1;min-width:0}

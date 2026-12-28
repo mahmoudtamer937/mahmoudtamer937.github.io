@@ -213,6 +213,19 @@ function wizTotals(shop) {
   const sv = shop.services.filter(s => wiz.services.includes(s.id));
   return { sv, dur: sum(sv, s => s.dur), total: sum(sv, s => s.price) };
 }
+/* خدمة مش في قايمة المكان: العميل يكتبها، وصاحب المكان يسعّرها في الحساب */
+const askedOf = note => (note || '').startsWith('➕ ') ? note.slice(2).split(' | ')[0].split('، ').filter(Boolean) : [];
+const withAsked = note => wiz.custom?.length ? ('➕ ' + wiz.custom.join('، ') + (note ? ' | ' + note : '')).slice(0, 200) : note;
+const customBox = tot => `<div class="custom">${(wiz.custom || []).map((x, i) => `<p class="row between"><span>➕ ${esc(x)}</span><button type="button" class="btn line sm" data-act="custom-del" data-i="${i}" aria-label="${t('Remove')}">✕</button></p>`).join('')}
+  ${wiz.adding ? `<form data-form="custom" class="row"><input name="what" maxlength="30" required placeholder="${t('Write the service you need')}" aria-label="${t('Write the service you need')}"><button class="btn sm">${t('Add')}</button></form>` : (wiz.custom?.length || 0) < 3 ? `<button type="button" class="btn line" data-act="custom-open">${t('+ Add a service')}</button>` : ''}
+  ${wiz.custom?.length ? `<p class="mut">${t('The place sets the price of the added service.')}${tot.dur ? '' : ' ' + t('Pick at least one service from the list too.')}</p>` : ''}</div>`;
+ACT['custom-open'] = () => { wiz.adding = true; render(true); document.querySelector('[data-form=custom] input')?.focus(); };
+ACT['custom-del'] = el => { wiz.custom.splice(+el.dataset.i, 1); render(true); };
+FORM.custom = f => {
+  const x = f.elements.what.value.replace(/[|،]/g, ' ').trim();
+  if (!x) return;
+  wiz.custom = [...(wiz.custom || []), x]; wiz.adding = false; render(true);
+};
 function shopPage(id) {
   const s = shopById(id);
   if (s && modeOf(s) !== 'time') return otherPage(s);
@@ -235,7 +248,7 @@ function shopPage(id) {
    <button class="btn line sm heart" data-act="fav" data-id="${esc(id)}" aria-pressed="${db.favs.includes(id)}">${icon('heart')} ${t('Favourite')}</button></div></div>
   ${wiz.moveId ? `<div class="card">${t('You are moving your booking: pick a new day and time, then confirm.')}</div>` : ''}
   <div class="card"><h2>${t('1. Services')}</h2>${mainServices(s).map(x => { const extra = addonsOf(s, x), on = wiz.services.includes(x.id);
-    return svcRow(s, x, extra.length && !on ? t('{n} extras available', { n: extra.length }) : '') + (on && extra.length ? `<div class="addons"><p class="mut">${t('Add to it?')}</p>${extra.map(e => svcRow(s, e)).join('')}</div>` : ''); }).join('')}</div>
+    return svcRow(s, x, extra.length && !on ? t('{n} extras available', { n: extra.length }) : '') + (on && extra.length ? `<div class="addons"><p class="mut">${t('Add to it?')}</p>${extra.map(e => svcRow(s, e)).join('')}</div>` : ''); }).join('')}${wiz.moveId ? '' : customBox(tot)}</div>
   <div class="card"><h2>${ts(s, '2. {Staff}')}</h2><select data-on="barber" aria-label="${ts(s, '{Staff}')}">${opt('', ts(s, 'Any free {staff}'), wiz.barberId)}${s.barbers.filter(b => b.active).map(b => opt(b.id, dn(s, b.name), wiz.barberId)).join('')}</select></div>
   <div class="card"><h2>${t('3. Time')}</h2><div class="days">${days.map(d => `<button data-act="day" data-d="${d}" class="${d === wiz.date ? 'on' : ''}" ${s.offDays.includes(weekday(d)) ? 'disabled' : ''}>${dayName(d)}</button>`).join('')}</div>
    ${!tot.dur ? `<p class="mut">${t('Pick a service first.')}</p>` : !free.length ? `<p class="mut">${t('No free times on this day, try another one.')}</p>` :
@@ -279,7 +292,7 @@ FORM.book = f => {
   const prepay = way && payWays(s).includes(way) ? { method: way, ref, amount: due || tot.total } : null;
   if (b) Object.assign(b, { date: wiz.date, start: wiz.start, barberId: slot.barberId, name, phone, prepay: prepay || b.prepay, address: address || b.address, note: note || b.note });
   else {
-    b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked', source: 'online', prepay, deposit: due, address, note };
+    b = { id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: slot.barberId, date: wiz.date, start: wiz.start, dur: tot.dur, services: tot.sv.map(x => ({ ...x })), total: tot.total, name, phone, status: 'booked', source: 'online', prepay, deposit: due, address, note: withAsked(note) };
     Object.assign(b, demoOff(s, b.total)); db.bookings.push(b); db.mine.unshift(b.id);
   }
   save(); wiz = null; location.hash = '#/ok/' + b.id;

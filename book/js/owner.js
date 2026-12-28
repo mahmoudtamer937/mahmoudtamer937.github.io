@@ -247,6 +247,12 @@ ACT.pay = el => {
    <div class="extras"></div><p><button type="button" class="btn line sm" data-act="add-extra">${t('+ Add an item not on the list')}</button></p>
    <label class="chipbox"><input type="checkbox" name="keep"> ${t('Save new items to my price list')}</label>
    ${field('Final amount', `name="final" inputmode="decimal" value="${b.total}" data-base="${b.total}"`)}${field('Discount', 'name="discount" inputmode="decimal" value="0"')}${field('Tip', 'name="tip" inputmode="decimal" value="0"')}<button class="btn acc">${t('Paid')}</button></form>`);
+  const form = document.querySelector('[data-form=pay]');
+  for (const name of askedOf(b.note)) {
+    ACT['add-extra'](form.querySelector('[data-act=add-extra]'));
+    const row = form.querySelector('.extras').lastElementChild;
+    row.dataset.asked = '1'; row.querySelector('[name=xname]').value = name;
+  }
 };
 FORM.pay = f => {
   const s = me(), b = mineBooking(f.dataset.id), today = bizToday(s);
@@ -263,7 +269,7 @@ FORM.pay = f => {
   done('Payment recorded');
 };
 /* بنود مش في القايمة: بتتجمع على المبلغ النهائي */
-const extraRows = f => [...f.querySelectorAll('.extra')].map(r => ({ name: r.querySelector('[name=xname]').value.trim(), price: num(r.querySelector('[name=xprice]').value || 'x') })).filter(x => x.name || x.price);
+const extraRows = f => [...f.querySelectorAll('.extra')].map(r => ({ name: r.querySelector('[name=xname]').value.trim(), price: num(r.querySelector('[name=xprice]').value || 'x'), skip: r.dataset.asked && !r.querySelector('[name=xprice]').value })).filter(x => !x.skip && (x.name || x.price));
 ACT['add-extra'] = el => { el.closest('form').querySelector('.extras').insertAdjacentHTML('beforeend', `<div class="filters extra"><input name="xname" maxlength="40" placeholder="${t('Item')}" aria-label="${t('Item')}"><input name="xprice" inputmode="decimal" placeholder="${t('Price')}" aria-label="${t('Price')}"></div>`); };
 document.addEventListener('input', e => {
   const f = e.target.closest('[data-form=pay]'); if (!f || !e.target.matches('[name=xprice]')) return;
@@ -272,17 +278,19 @@ document.addEventListener('input', e => {
 ACT.walkin = () => {
   const s = me();
   modal(`<h3>${t('Walk-in client')}</h3><form data-form="walkin">${field('Name', `name="name" placeholder="${t('Optional')}" maxlength="40"`)}${field('Mobile', `name="phone" inputmode="tel" placeholder="${t('Optional')}" dir="ltr"`)}
-   <label>${ts(s, '{Staff}')}<select name="barber">${barberOptions(s)}</select></label>${s.services.map(x => `<label class="check"><span><input type="checkbox" name="svc" value="${esc(x.id)}">${esc(dn(s, x.name))}</span><b>${cash(x.price)}</b></label>`).join('')}<button class="btn acc">${t('Add now')}</button></form>`);
+   <label>${ts(s, '{Staff}')}<select name="barber">${barberOptions(s)}</select></label>${s.services.map(x => `<label class="check"><span><input type="checkbox" name="svc" value="${esc(x.id)}">${esc(dn(s, x.name))}</span><b>${cash(x.price)}</b></label>`).join('')}<div class="extras"></div><p><button type="button" class="btn line sm" data-act="add-extra">${t('+ Add an item not on the list')}</button></p><button class="btn acc">${t('Add now')}</button></form>`);
 };
 FORM.walkin = f => {
   const s = me(), ids = [...f.querySelectorAll('[name=svc]:checked')].map(x => x.value), sv = s.services.filter(x => ids.includes(x.id));
   const barber = f.elements.barber.value;
-  if (!sv.length || !barber) return toast(ts(s, 'Pick a service and a {staff}'));
+  const more = extraRows(f);
+  if (more.some(x => !x.name || !(x.price > 0))) return toast(t('Check the numbers'));
+  if (!(sv.length + more.length) || !barber) return toast(ts(s, 'Pick a service and a {staff}'));
   const phone = normPhone(f.elements.phone.value, s.country);
   if (phone && !countryOf(s).phone.test(phone)) return toast(t('That mobile number is not valid'));
-  const date = bizToday(s), n = now(s), start = n.min + (n.date > date ? 1440 : 0), dur = sum(sv, x => x.dur);
+  const date = bizToday(s), n = now(s), start = n.min + (n.date > date ? 1440 : 0), dur = sum(sv, x => x.dur) || 30;
   if (!barberFree(s.id, barber, date, start, dur) && !confirm(ts(s, 'This {staff} has a booking at this time. Add anyway?'))) return;
-  db.bookings.push({ id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: barber, date, start, dur, services: sv.map(x => ({ ...x })), total: sum(sv, x => x.price), name: f.elements.name.value.trim() || t('Guest'), phone, status: 'arrived', source: 'walkin' });
+  db.bookings.push({ id: uid(), code: uid().slice(-5).toUpperCase(), shopId: s.id, barberId: barber, date, start, dur, services: [...sv.map(x => ({ ...x })), ...more.map(x => ({ name: x.name, price: x.price, dur: 0, extra: true }))], total: sum(sv, x => x.price) + sum(more, x => x.price), name: f.elements.name.value.trim() || t('Guest'), phone, status: 'arrived', source: 'walkin' });
   ov.date = date; done('Added');
 };
 FORM.close = f => {
