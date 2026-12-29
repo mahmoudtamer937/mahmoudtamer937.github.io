@@ -15,16 +15,35 @@ let joinWithCode = async code => {
 
 /* ---------- صفحة حسابات الموظفين عند صاحب المكان ---------- */
 const siteBase = () => location.href.split('#')[0];
+/* الوظايف على حسب مجال المكان، وبعدها الوظايف اللي في أي مكان */
+let rolesReady = true; // false في النسخة الحقيقية لحد ما update-13.sql يتشغل
+const ANY_ROLES = ['Manager', 'Shift supervisor', 'Receptionist', 'Cashier', 'Accountant', 'Customer service', 'Marketing', 'Storekeeper', 'Delivery rider', 'Driver', 'Cleaner', 'Security', 'Trainee'];
+const GROUP_ROLES = {
+  beauty: ['Barber', 'Assistant barber', 'Hairdresser', 'Hair washer', 'Makeup artist', 'Skin care specialist', 'Nail technician', 'Massage therapist', 'Laser specialist'],
+  health: ['Doctor', 'Assistant doctor', 'Nurse', 'Secretary', 'Lab technician', 'Radiology technician', 'Pharmacist', 'Physiotherapist'],
+  cars: ['Mechanic', 'Car electrician', 'Car washer', 'Polishing technician', 'Tyre technician', 'Assistant technician'],
+  home: ['Technician', 'Assistant technician', 'Electrician', 'Plumber', 'Carpenter', 'Painter', 'Courier'],
+  fun: ['Coach', 'Referee', 'Field supervisor', 'Lifeguard', 'Activity organiser'],
+  travel: ['Tour guide', 'Booking agent', 'Housekeeping', 'Bellboy', 'Maintenance technician'],
+  events: ['Event planner', 'Photographer', 'Instructor', 'Sound and light technician', 'Decorator'],
+  food: ['Chef', 'Assistant chef', 'Waiter', 'Host', 'Barista', 'Dishwasher'],
+  services: ['Technician', 'Specialist', 'Assistant', 'Courier']
+};
+const rolesFor = s => [...new Set([...(GROUP_ROLES[typeOf(s).group] || GROUP_ROLES.services), ...ANY_ROLES])];
+const roleSelect = s => `<label>${t('Job')}<select name="role" data-on="role">${rolesFor(s).map(r => `<option value="${r}">${t(r)}</option>`).join('')}<option value="other">${t('Another job…')}</option></select></label><label id="other-role" hidden>${t('Write the job')}<input name="custom" maxlength="30"></label>`;
+document.addEventListener('change', e => { if (e.target.dataset.on === 'role') e.target.closest('form').querySelector('#other-role').hidden = e.target.value !== 'other'; });
+const jobLine = (s, m) => `${m.role ? esc(t(m.role)) + ' · ' : ''}${m.barberId ? staffName(s, m.barberId) : t('All bookings')}`;
 const inviteStaffText = (s, m) => t('Hi {name}, this is your staff account at {shop}. Open {link}, choose "For businesses", create your account, then write this code: {code}', { name: m.name, shop: dn(s, s.name), link: siteBase(), code: m.code });
 PAGES.access = gated(s => `<div class="card"><h3>${t('Staff accounts')}</h3><p class="mut">${t('Each employee signs in with their own account: bookings and checking out only, without profits, reports or settings.')}</p>
-  ${staffList(s).map(m => `<div class="row between att"><b>${esc(m.name)}</b><span class="mut">${m.barberId ? staffName(s, m.barberId) : t('Reception: all bookings')}</span>
+  ${staffList(s).map(m => `<div class="row between att"><b>${esc(m.name)}</b><span class="mut">${jobLine(s, m)}</span>
     ${m.code ? `<span><bdi>${esc(m.code)}</bdi></span><a class="btn line sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(inviteStaffText(s, m))}">${t('Send on WhatsApp')}</a>` : `<span class="good">${t('Joined')}</span>`}
     <button class="btn line sm" data-act="del-staff" data-id="${esc(m.id)}">${t('Remove')}</button></div>`).join('')}
-  <form data-form="staff">${field('Employee name', 'name="name" required maxlength="40"')}<label>${t('Works as')}<select name="barber"><option value="">${t('Reception: all bookings')}</option>${typeOf(s).resource ? '' : barberOptions(s)}</select></label><button class="btn acc">${t('Create staff account')}</button></form></div>`);
+  <form data-form="staff">${field('Employee name', 'name="name" required maxlength="40"')}${rolesReady ? roleSelect(s) : ''}<label>${t('Which bookings they see')}<select name="barber"><option value="">${t('All bookings')}</option>${typeOf(s).resource ? '' : barberOptions(s)}</select></label><button class="btn acc">${t('Create staff account')}</button></form></div>`);
 FORM.staff = async f => {
   const e = f.elements, name = e.name.value.trim();
   if (!name) return toast(t('Check the details'));
-  await addStaffMember(me(), { name, barberId: e.barber.value }); render(true); toast(t('Now send them the code'));
+  const role = !e.role ? '' : e.role.value === 'other' ? e.custom.value.trim() : e.role.value;
+  await addStaffMember(me(), { name, barberId: e.barber.value, ...(role ? { role } : {}) }); render(true); toast(t('Now send them the code'));
 };
 ACT['del-staff'] = async el => { if (confirm(t('Remove this account? They will no longer get in.'))) { await removeStaffMember(el.dataset.id); render(true); } };
 
@@ -53,7 +72,7 @@ function staffHeader(s) {
   const list = mine.filter(b => b.date === today), done = list.filter(b => b.status === 'done');
   const month = mine.filter(b => b.status === 'done' && b.pay?.date >= monthStart(today));
   const line = (label, value) => `<div class="row between"><span>${label}</span><b>${value}</b></div>`;
-  return `<div class="card summary"><h3>${t('Hello {name}', { name: esc(m.name) })}</h3><p class="mut">${m.barberId ? t('You see your own bookings') : t('Reception: all bookings')}</p>
+  return `<div class="card summary"><h3>${t('Hello {name}', { name: esc(m.name) })}</h3><p class="mut">${m.barberId ? t('You see your own bookings') : t('All bookings')}</p>
     ${line(t('Still waiting'), list.filter(b => ['booked', 'arrived'].includes(b.status)).length)}${line(t('Finished'), done.length)}
     ${m.barberId ? line(t('Your earnings today'), money(earned(done), s)) + line(t('Your earnings this month'), money(earned(month), s)) : ''}
     <details><summary>${t('How your day works')}</summary><ol><li>${t('When the client arrives, press "Arrived".')}</li><li>${t('After the service, press "Check out" and pick the payment method.')}</li><li>${t('If the client did not come, press "No-show".')}</li><li>${t('A client from the street: press "+ Walk-in".')}</li></ol></details></div>`;

@@ -241,7 +241,8 @@ if (cloudOn) (() => {
       }
     }
     for (const s of owned()) {
-      db.staff = [...(db.staff || []), ...(recordsReady ? await all(`staff?shop_id=eq.${s.id}&order=id`) : []).map(r => ({ id: r.id, shopId: r.shop_id, name: r.name, barberId: r.barber_id || '', code: r.code || '', joined: !!r.user_id }))];
+      db.staff = [...(db.staff || []), ...(recordsReady ? await all(`staff?shop_id=eq.${s.id}&order=id`) : []).map(r => ({ id: r.id, shopId: r.shop_id, name: r.name, barberId: r.barber_id || '', role: r.role || '', code: r.code || '', joined: !!r.user_id }))];
+      if (recordsReady) rolesReady = await rest('staff?select=role&limit=1').then(() => true, () => false);
       db.surveys = [...(db.surveys || []), ...(recordsReady ? await all(`surveys?shop_id=eq.${s.id}&order=booking_id`) : []).map(r => ({ bookingId: r.booking_id, shopId: r.shop_id, score: r.score, again: r.again, note: r.note, date: r.created_at.slice(0, 10) }))];
     }
     snapshot();
@@ -474,7 +475,7 @@ if (cloudOn) (() => {
 
   /* ---------- حساب صاحب النشاط ---------- */
   const enter = () => { const id = owned()[0]?.id || staffMe?.shopId; if (id) sessionStorage.setItem('miaadak.owner', id); else sessionStorage.removeItem('miaadak.owner'); };
-  addStaffMember = async (s, data) => { await rest('staff', { method: 'POST', body: { id: uid(), shop_id: s.id, name: data.name, barber_id: data.barberId || null, code: newCode() } }).catch(fail); await pull(); };
+  addStaffMember = async (s, data) => { await rest('staff', { method: 'POST', body: { id: uid(), shop_id: s.id, name: data.name, barber_id: data.barberId || null, code: newCode(), ...(data.role && rolesReady ? { role: data.role } : {}) } }).catch(fail); await pull(); };
   removeStaffMember = async id => { await rest(`staff?id=eq.${id}`, { method: 'DELETE' }).catch(fail); await pull(); };
   joinWithCode = async code => {
     if (!session) { toast(t('Create your account first, then write the code')); return false; }

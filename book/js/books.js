@@ -32,7 +32,7 @@ function advice(s) {
   if (!out.length) add('good', t('Everything is in order. Nothing needs you right now.'));
   return out;
 }
-const QUICK = ['Rent', 'Electricity', 'Water', 'Salaries', 'Supplies', 'Marketing'];
+const QUICK = ['Rent', 'Electricity', 'Water', 'Gas', 'Internet and phone', 'Salaries', 'Supplies', 'Cleaning supplies', 'Maintenance', 'Equipment', 'Hospitality', 'Transport', 'Marketing', 'Subscriptions', 'Taxes and fees'];
 PAGES.books = (s, today) => {
   const from = ov.from, to = ov.to, now_ = statement(s, from, to), len = Math.max(1, daysBetween(from, to));
   const prev = statement(s, addDays(from, -len), addDays(from, -1));
