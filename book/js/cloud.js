@@ -145,11 +145,16 @@ if (cloudOn) (() => {
     const out = [];
     for (;;) { const page = await rest(`${path}&limit=1000&offset=${out.length}`); out.push(...page); if (page.length < 1000) return out; }
   }
+  const PUB = 'bookvo.public';
+  let first = true, next = null;
+  const recall = () => { try { const x = JSON.parse(localStorage.getItem(PUB)); return x && Date.now() - x.at < 7 * 864e5 ? x.data : null; } catch (e) { return null; } };
+  const keep = data => { try { localStorage.setItem(PUB, JSON.stringify({ at: Date.now(), data })); } catch (e) { /* التخزين مقفول أو مليان */ } };
   async function pull() {
     /* سؤال المدير الأول (وهو اللي بيجدد الدخول لو قرب يخلص)، وبعده كل الأسئلة مع بعض عشان التحميل يبقى سريع */
     admin = !!session && await rpc('is_admin', {}, true).catch(() => false);
     const probe = p => p.then(() => true, () => false); // ملف تحديث لسه ماتشغلش على القاعدة = الميزة بتستنى
-    const [hasGeo, kinds, shops, reviews, hasMove, hasEdits, hasCoupons, photos, hasExtras, hasVerify, hasAddons, offers, shared] = await Promise.all([
+    /* البيانات العامة (من غير دخول) بتتحفظ على الجهاز: المرة الجاية بتظهر على طول وبعدين بتتحدث في الخلفية */
+    const ask = () => Promise.all([
       probe(rest('shops?select=lat&limit=1', { auth: false })),
       rest('business_types?select=code', { auth: false }),
       rest('shops?select=*,barbers(id,shop_id,name,active),services(*),trips(*)&order=created_at', { auth: !!session }),
@@ -161,6 +166,20 @@ if (cloudOn) (() => {
       probe(rpc('extras_ready', {})), probe(rpc('verify_ready', {})), probe(rpc('addons_ready', {})), rpc('todays_offers', {}).catch(() => null),
       rest('owner_records?select=*&public=is.true', { auth: false }).catch(() => null)
     ]);
+    let found = next; next = null;
+    if (!found && !session && first) {
+      const old = recall();
+      if (old) {
+        found = old;
+        ask().then(fresh => {
+          keep(fresh);
+          if (JSON.stringify(fresh) !== JSON.stringify(old)) { next = fresh; load().then(() => { busyFor = ''; render(true); loadBusy().catch(() => {}); }); }
+        }).catch(() => {});
+      }
+    }
+    if (!found) { found = await ask(); if (!session) keep(found); }
+    first = false;
+    const [hasGeo, kinds, shops, reviews, hasMove, hasEdits, hasCoupons, photos, hasExtras, hasVerify, hasAddons, offers, shared] = found;
     geo = hasGeo;
     TYPES.delivery.live = kinds.some(x => x.code === 'delivery');
     /* حالة حجوزات العميل بتتغير عند صاحب المكان: بنسأل عنها عشان يقدر يقيّم */

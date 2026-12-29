@@ -114,6 +114,8 @@ setTimeout(endSplash, Math.max(0, 2600 - performance.now())); // النت بطي
 const tagline = document.querySelector('#splash p');
 try { if ((localStorage.getItem('miaadak.lang') || 'ar') !== 'ar') tagline.textContent = 'Book anything'; } catch (e) { /* التخزين مقفول */ }
 start().finally(() => setTimeout(endSplash, Math.max(0, 500 - performance.now())));
+/* أول مرة: شاشة اختيار الدولة مش محتاجة بيانات، فبتظهر على طول والبيانات تكمل وراها */
+try { if (!localStorage.getItem('miaadak.country')) setTimeout(endSplash, Math.max(0, 700 - performance.now())); } catch (e) { /* التخزين مقفول */ }
 /* لو التحميل طوّل (نت ضعيف أو ملف ما وصلش) بنقول للناس ونديهم زرار يعيدوا */
 setTimeout(() => {
   const wait = document.querySelector('#app>p:only-child');

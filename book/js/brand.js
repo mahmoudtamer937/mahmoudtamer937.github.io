@@ -28,7 +28,7 @@ addEventListener('afterprint', docUnframe);
 
 /* ---------- ملفات Excel و CSV ---------- */
 let sheetArt = null;
-fetch('brand/xlsx.png').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) sheetArt = { bytes: new Uint8Array(b), w: 260, h: 47 }; }).catch(() => {});
+setTimeout(() => fetch('brand/xlsx.png').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) sheetArt = { bytes: new Uint8Array(b), w: 260, h: 47 }; }).catch(() => {}), 3000);
 /* بيقرا النص المفصول بفواصل لصفوف (مع علامات التنصيص)، والأرقام بترجع أرقام */
 function csvRows(text) {
   const rows = [[]];

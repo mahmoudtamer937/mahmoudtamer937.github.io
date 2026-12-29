@@ -163,6 +163,11 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 .assist-chips button{font:inherit;font-size:.9rem;background:none;border:1px solid #e3d8c2;border-radius:99px;padding:2px 12px 6px;color:#6d5a46;cursor:pointer}
 .assist form .btn{width:auto!important;flex:0 0 auto!important;margin:0}
 
+/* زرار المحادثة في الشريط اللي فوق، والشباك بيفتح تحته */
+.top .helper-fab{background:none!important;color:#3a2c20!important;width:36px;height:36px}
+.top .helper-fab .ic{width:22px;height:22px}
+.helper{top:64px;bottom:auto}
+@media print{.helper-fab{display:none!important}}
 /* لوجو النوافذ المنبثقة: تحت، جنب زرار القفل (التذكرة والفاتورة عليهم اللوجو أصلاً) */
 #modal .mfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 #modal .mfoot .btn{margin:0}#modal .mfoot img{height:24px;width:auto}

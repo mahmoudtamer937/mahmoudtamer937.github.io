@@ -22,5 +22,5 @@ ROUTES.about = () => {
     ['Our goal', 'To make booking any service quick and easy, for anyone, anywhere.']];
   return `<article class="legal"><h1>${t('About us')}</h1>${parts.map(([h, p]) => `<div class="card"><h2>${h}</h2><p>${p}</p></div>`).join('')}</article>`;
 };
-ACT['flip-lang'] = () => { setLang(lang === 'ar' ? 'en' : 'ar'); applyShell(); render(true); };
+ACT['flip-lang'] = () => { setLang(lang === 'ar' ? 'en' : 'ar'); applyShell(); if (db) render(true); };
 ACT['find-area'] = () => { location.hash = '#/'; setTimeout(() => $('.govs')?.scrollIntoView({ behavior: 'smooth' }), 60); };
