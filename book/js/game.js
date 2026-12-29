@@ -11,7 +11,7 @@ const today = () => now({ country: DEFAULT_COUNTRY }).date;
 const playedToday = () => gameState().day === today();
 function gameModal() {
   modal(`<div class="game"><p class="game-kicker">${t('New game, new chance')}</p><h2>${t('Pick a card and win')}</h2>
-    <div class="deck">${[0, 1, 2, 3].map(i => `<button data-act="flip" data-i="${i}" aria-label="${t('Card {n}', { n: i + 1 })}"><img src="brand/mark.svg" alt=""><b>?</b></button>`).join('')}</div>
+    <div class="deck">${[0, 1, 2, 3].map(i => `<button data-act="flip" data-i="${i}" aria-label="${t('Card {n}', { n: i + 1 })}"><b>?</b></button>`).join('')}</div>
     <p class="mut">${t('Every card hides a discount. One pick a day.')}</p></div>`);
 }
 ACT.game = gameModal;

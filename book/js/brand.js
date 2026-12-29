@@ -11,7 +11,7 @@ function docFrame() {
   const app = document.querySelector('#app'), s = docShop();
   if (!app) return;
   const head = '<header id="doc-head"><div class="doc-brand"><img src="brand/seal.webp" alt=""><img class="word" src="brand/word.svg" alt="Bookvo"></div>';
-  const foot = () => app.insertAdjacentHTML('beforeend', `<footer id="doc-foot"><img src="brand/seal.webp" alt=""><div><img class="word" src="brand/word.svg" alt="Bookvo"><p>${esc(docStamp())}</p><p dir="ltr">${esc(location.host + location.pathname)}</p></div></footer>`);
+  const foot = () => app.insertAdjacentHTML('beforeend', `<footer id="doc-foot"><div><p>${esc(docStamp())}</p><p dir="ltr">${esc(location.host + location.pathname)}</p></div></footer>`);
   if (!s) { app.insertAdjacentHTML('afterbegin', head + '</header>'); foot(); return; }
   const title = document.querySelector('.tabs [aria-current=page], .tabs a.on')?.textContent.trim() || t('Report');
   app.insertAdjacentHTML('afterbegin', `${head}<h1>${esc(dn(s, s.name))}</h1><p>${docInfo(s).map(esc).join(' · ')}</p><p class="doc-title">${esc(title)}</p></header>`);
