@@ -79,8 +79,8 @@ function browsing() { return !!(view.type || view.q.trim() || view.gov || view.s
 let serviceTab = '';
 ROUTES.services = () => {
   const groups = liveGroups(), on = groups.includes(serviceTab) ? serviceTab : groups[0];
-  return `<h1>${t('The services')}</h1><div class="svc-tabs">${groups.map(g => `<button data-act="svc-tab" data-id="${g}" class="${g === on ? 'on' : ''}">${t(GROUPS[g])}</button>`).join('')}</div>
-    <div class="picker svc-grid"><section><div>${liveTypes().filter(k => TYPES[k].group === on).map(k => `<button data-act="svc-open" data-id="${k}">${icon3d(k)}<span>${t(TYPES[k].label)}</span></button>`).join('')}</div></section></div>`;
+  return `<h1>${t('Places and services')}</h1><div class="svc-tabs">${groups.map(g => `<button data-act="svc-tab" data-id="${g}" class="${g === on ? 'on' : ''}">${t(GROUPS[g])}</button>`).join('')}</div>
+    <div class="picker svc-grid"><section><div>${liveTypes().filter(k => TYPES[k].group === on).map(k => `<button data-act="svc-open" data-id="${k}">${icon3d(k)}<span>${t(TYPES[k].label)}</span></button>`).join('')}</div></section></div>${window.offersStrip ? offersStrip() : ''}`;
 };
 ACT['svc-tab'] = el => { serviceTab = el.dataset.id; render(true); };
 ACT['svc-open'] = el => {

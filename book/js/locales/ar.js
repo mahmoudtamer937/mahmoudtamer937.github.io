@@ -1546,5 +1546,7 @@ LANGS.ar = { label: 'العربية', dir: 'rtl', locale: 'ar-EG-u-nu-latn', pla
  "Hospitality": "ضيافة",
  "Transport": "مواصلات ونقل",
  "Subscriptions": "اشتراكات",
- "Taxes and fees": "ضرايب ورسوم"
+ "Taxes and fees": "ضرايب ورسوم",
+ "Home page": "الرئيسية",
+ "Places and services": "الأماكن والخدمات"
 } };

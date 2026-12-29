@@ -104,7 +104,6 @@ function home() {
   ${view.map ? '<div id="map"></div>' : ''}
   <ol class="steps"><li>${icon3d('tap')}${t('Pick a service')}</li><li>${icon3d('clock')}${t('Pick your time')}</li><li>${icon3d('bell')}${t('We remind you')}</li></ol>
   ${catsNav()}
-  ${window.offersStrip ? offersStrip() : ''}
   <div id="results">${shopCards()}</div>`;
 }
 ACT.fav = el => {
