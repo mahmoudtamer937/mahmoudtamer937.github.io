@@ -100,7 +100,7 @@ dialog{border-radius:4px!important;background:#fffcf6!important}
   #doc-head{display:block;text-align:center;border-bottom:2px solid #a8823c;margin-bottom:14px;padding-bottom:6px;color:#3a2c20}
   #doc-head h1{margin:0;font-size:2rem}#doc-head p{margin:0;color:#7d6a55}#doc-head .doc-title{color:#3a2c20;font-size:1.25rem;margin-top:4px}
   #doc-foot{display:flex;justify-content:center;align-items:center;gap:14px;border-top:1px solid #a8823c;margin-top:18px;padding-top:10px;break-inside:avoid;color:#7d6a55;font-size:.85rem}
-  #doc-foot p{margin:0;text-align:center}
+  #doc-foot p{margin:0;text-align:center}#doc-foot .lockup{display:block;height:30px;width:auto;margin:0 auto 4px}
 }
 @media print{#doc-head .doc-brand{display:flex;justify-content:center;align-items:center;gap:8px;direction:ltr;margin-bottom:6px}#doc-head .doc-brand img{width:42px;height:42px}#doc-head .doc-brand .word{width:112px;height:auto}.doc-twice{display:none!important}}
 @media print{html,body{background:#fff!important;min-height:0!important;padding-bottom:0!important}}
@@ -163,6 +163,11 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 .assist-chips button{font:inherit;font-size:.9rem;background:none;border:1px solid #e3d8c2;border-radius:99px;padding:2px 12px 6px;color:#6d5a46;cursor:pointer}
 .assist form .btn{width:auto!important;flex:0 0 auto!important;margin:0}
 
+/* لوجو النوافذ المنبثقة: تحت، جنب زرار القفل (التذكرة والفاتورة عليهم اللوجو أصلاً) */
+#modal .mfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+#modal .mfoot .btn{margin:0}#modal .mfoot img{height:24px;width:auto}
+#modal:has(img.ticket) .mfoot img{display:none}
+#menu::after,.helper-panel::after{content:"";display:block;flex:none;height:24px;margin:10px 0;background:url(brand/logo.svg) center/contain no-repeat}
 /* لوجو المقالات */
 .g-brand{display:flex;justify-content:center;margin:0 0 14px}.g-brand img{height:34px;width:auto}
 

@@ -35,7 +35,7 @@ function toast(msg) {
   el.textContent = msg; el.classList.add('on');
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2800);
 }
-function modal(html) { const m = $('#modal'); m.innerHTML = html + `<button class="btn line sm" data-act="close-modal">${t('Close')}</button>`; m.showModal(); }
+function modal(html) { const m = $('#modal'); m.innerHTML = html + `<div class="mfoot"><button class="btn line sm" data-act="close-modal">${t('Close')}</button><img src="brand/logo.svg" alt="Bookvo"></div>`; m.showModal(); }
 const closeModal = () => { const m = $('#modal'); document.body.appendChild($('#toast')); if (m.open) m.close(); };
 
 /* كل زر data-act وكل فورم data-form */
