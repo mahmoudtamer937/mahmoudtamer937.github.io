@@ -167,7 +167,7 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 #welcome[open]{display:flex;flex-direction:column;width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0;padding:24px 40px 34px;background:#f6f1e7!important;color:#3a2c20;outline:0}
 #welcome .mid{margin:auto;width:100%;max-width:320px;display:flex;flex-direction:column;align-items:center}
 #welcome img.seal{height:auto;width:110px}
-#welcome img.word{height:40px;margin-top:12px}
+#welcome img.word{height:44px;width:auto;margin-top:12px}
 #welcome .go{margin-top:60px;border-radius:4px;background:#3a2c20;color:#f6f1e7;font-family:'Amiri',serif;font-weight:400;font-size:1.35rem;padding:8px 12px 13px}
 #welcome .other{position:relative;margin:16px 0 0;font-family:'Amiri',serif;font-weight:400;font-size:1.15rem;color:#8a6a2f;padding:4px 12px 8px;cursor:pointer}
 #welcome .other select{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;margin:0;cursor:pointer}

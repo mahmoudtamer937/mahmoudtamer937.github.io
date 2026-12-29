@@ -7,7 +7,7 @@ const d = document.createElement('dialog');
 d.id = 'welcome';
 function draw(code = DEFAULT_COUNTRY) {
   const name = COUNTRIES[code] ? place(COUNTRIES[code].name) : new Intl.DisplayNames([document.documentElement.lang || 'ar'], { type: 'region' }).of(code);
-  d.innerHTML = `<div class="mid"><img class="seal" src="brand/seal.webp" alt=""><img class="word" src="brand/word.svg" alt="Bookvo">
+  d.innerHTML = `<div class="mid"><img class="seal" src="brand/seal.webp" alt=""><img class="word" src="brand/word-anim.svg" alt="Bookvo">
   <button class="go">${t('Enter {country}', { country: name })} ${flagOf(code)}</button>
   <label class="other">${t('Another country')}<select aria-label="${t('Country')}">${worldOptions(code)}</select></label></div>
   <button class="alt" data-lang>${t('Switch language')}</button>`;

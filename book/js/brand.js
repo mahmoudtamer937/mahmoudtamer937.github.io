@@ -24,6 +24,8 @@ addEventListener('beforeprint', docFrame);
 addEventListener('afterprint', docUnframe);
 
 /* ---------- ملفات Excel و CSV ---------- */
+let sheetArt = null;
+fetch('brand/xlsx.png').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) sheetArt = { bytes: new Uint8Array(b), w: 260, h: 47 }; }).catch(() => {});
 {
   const book = workbook;
   workbook = (sheets, rtl) => {
@@ -31,8 +33,9 @@ addEventListener('afterprint', docUnframe);
     return book(!s ? sheets : sheets.map(([name, rows]) => {
       const blank = Array(Math.max(0, rows[0].length - 1)).fill('');
       const head = Object.assign([...rows[0]], { bold: true });
-      return [name, [[dn(s, s.name), ...blank], [docInfo(s).join(' · ')], [docStamp()], [], head, ...rows.slice(1)]];
-    }), rtl);
+      const top = sheetArt ? [Object.assign(['', ...blank], { tall: true })] : [];
+      return [name, [...top, [dn(s, s.name), ...blank], [docInfo(s).join(' · ')], [docStamp()], [], head, ...rows.slice(1)]];
+    }), rtl, s ? sheetArt : null);
   };
   const save = download;
   download = (name, text, type) => {
@@ -69,7 +72,8 @@ ACT.poster = async el => {
   line(t('Point your camera at the code'), y + size + 80, 46, 400, '#3a2c20');
   line(`${place(s.city)} · ${place(s.gov)}`, y + size + 145, 38, 400, '#7d6a55');
   if (sealArt.naturalWidth) g.drawImage(sealArt, W / 2 - 75, H - 265, 150, 150);
-  g.direction = 'ltr'; line(BRAND.toUpperCase().split('').join(' '), H - 70, 42, 700, '#3a2c20');
+  await wordArt.decode().catch(() => {});
+  if (wordArt.naturalWidth) g.drawImage(wordArt, W / 2 - 160, H - 108, 320, 55);
   c.toBlob(blob => download(`${el.dataset.v}-bookvo.png`, blob, 'image/png'));
 };
 
@@ -93,7 +97,7 @@ async function ticketCanvas(id) {
   text(`${t(typeOf(s).label)}  ·  ${t(waiting ? 'Waiting for your deposit to be confirmed' : 'Booked ✓')}`, 1130, 184, 32, 400, waiting ? '#a4522a' : '#8a6a2f', 560);
   const at = x => rtl ? x : W - x;
   if (sealArt.naturalWidth) g.drawImage(sealArt, at(370) - (rtl ? 0 : 92), 70, 92, 92);
-  if (wordArt.naturalWidth) g.drawImage(wordArt, at(482) - (rtl ? 0 : 190), 100, 190, 34);
+  if (wordArt.naturalWidth) g.drawImage(wordArt, at(482) - (rtl ? 0 : 190), 100, 190, 32);
   rule(370, 226, 1130, 226);
   const cell = (label, value, x, y) => { if (!value) return; text(label, x, y, 26, 400, '#a08a68', 230); text(value, x, y + 56, 42, 700, '#3a2c20', 235); };
   cell(t('Date'), dayName(b.date), 1130, 286);
