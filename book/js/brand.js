@@ -9,10 +9,13 @@ let oldTitle = '';
 function docFrame() {
   docUnframe();
   const app = document.querySelector('#app'), s = docShop();
-  if (!app || !s) return;
+  if (!app) return;
+  const head = '<header id="doc-head"><div class="doc-brand"><img src="brand/seal.webp" alt=""><img class="word" src="brand/word.svg" alt="Bookvo"></div>';
+  const foot = () => app.insertAdjacentHTML('beforeend', `<footer id="doc-foot"><img src="brand/seal.webp" alt=""><div><img class="word" src="brand/word.svg" alt="Bookvo"><p>${esc(docStamp())}</p><p dir="ltr">${esc(location.host + location.pathname)}</p></div></footer>`);
+  if (!s) { app.insertAdjacentHTML('afterbegin', head + '</header>'); foot(); return; }
   const title = document.querySelector('.tabs [aria-current=page], .tabs a.on')?.textContent.trim() || t('Report');
-  app.insertAdjacentHTML('afterbegin', `<header id="doc-head"><div class="doc-brand"><img src="brand/seal.webp" alt=""><img class="word" src="brand/word.svg" alt="Bookvo"></div><h1>${esc(dn(s, s.name))}</h1><p>${docInfo(s).map(esc).join(' · ')}</p><p class="doc-title">${esc(title)}</p></header>`);
-  app.insertAdjacentHTML('beforeend', `<footer id="doc-foot"><img src="brand/seal.webp" alt=""><div><img class="word" src="brand/word.svg" alt="Bookvo"><p>${esc(docStamp())}</p><p dir="ltr">${esc(location.host + location.pathname)}</p></div></footer>`);
+  app.insertAdjacentHTML('afterbegin', `${head}<h1>${esc(dn(s, s.name))}</h1><p>${docInfo(s).map(esc).join(' · ')}</p><p class="doc-title">${esc(title)}</p></header>`);
+  foot();
   app.querySelectorAll('h2, h1').forEach(h => { if (!h.closest('#doc-head') && h.textContent.trim() === dn(s, s.name)) h.classList.add('doc-twice'); });
   oldTitle = document.title; document.title = `${dn(s, s.name)} - ${title} - Bookvo`;
 }
@@ -26,6 +29,16 @@ addEventListener('afterprint', docUnframe);
 /* ---------- ملفات Excel و CSV ---------- */
 let sheetArt = null;
 fetch('brand/xlsx.png').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) sheetArt = { bytes: new Uint8Array(b), w: 260, h: 47 }; }).catch(() => {});
+/* بيقرا النص المفصول بفواصل لصفوف (مع علامات التنصيص)، والأرقام بترجع أرقام */
+function csvRows(text) {
+  const rows = [[]];
+  for (const [, quoted, plain, end] of text.replace(/^\ufeff/, '').matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n|\n|$)/g)) {
+    rows.at(-1).push(quoted !== undefined ? quoted.replace(/""/g, '"') : plain !== '' && Number.isFinite(+plain) ? +plain : plain);
+    if (end === '') break;
+    if (end !== ',') rows.push([]);
+  }
+  return rows;
+}
 {
   const book = workbook;
   workbook = (sheets, rtl) => {
@@ -40,10 +53,11 @@ fetch('brand/xlsx.png').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if 
   const save = download;
   download = (name, text, type) => {
     const s = docShop();
+    /* ملف CSV نص بس ومايشيلش صورة، فبنطلعه ملف Excel وفوقه اللوجو */
     if (s && name.endsWith('.csv')) {
-      const cell = v => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
-      text = '\ufeff' + [dn(s, s.name), docInfo(s).join(' · '), docStamp()].map(cell).join('\r\n') + '\r\n\r\n' + text.replace(/^\ufeff/, '');
-      name = `${dn(s, s.name)} - ${name}`.replace(/[\\/:*?"<>|]/g, ' ');
+      const title = document.querySelector('.tabs [aria-current=page], .tabs a.on')?.textContent.trim() || t('Report');
+      text = workbook([[title, csvRows(text)]], document.documentElement.dir === 'rtl');
+      name = name.replace(/csv$/, 'xlsx'); type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     }
     if (s && name.endsWith('.xlsx')) name = `${dn(s, s.name)} - ${name}`.replace(/[\\/:*?"<>|]/g, ' ');
     save(name, text, type);

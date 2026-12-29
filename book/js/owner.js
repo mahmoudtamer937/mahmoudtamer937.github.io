@@ -118,7 +118,7 @@ const PAGES = {
     return `${range()}<div class="card">${table([typeOf(s).staffTitle, 'Clients served', 'Revenue', 'Rate %', 'Commission', 'Tips', 'Advances', 'Paid out', 'Still owed'].map(k => t(k)),
       rows.map(r => [esc(dn(s, r.barber.name)), r.clients, cash(r.revenue), r.barber.commission + '%', cash(r.commission), cash(r.tips), cash(r.advances), cash(r.payouts), `<b><bdi class="${r.due < 0 ? 'bad-t' : ''}">${cash(r.due)}</bdi></b>`]))}
       <p class="mut">${ts(s, 'Still owed = commission + tips − advances − payouts, for the selected period. A negative number means the {staff} has taken more than earned.')}</p>
-      <div class="row"><button class="btn sm" data-act="print">${t('Print')}</button><button class="btn line sm" data-act="csv">${t('Export to Excel (CSV)')}</button></div></div>`;
+      <div class="row"><button class="btn sm" data-act="print">${t('Print')}</button><button class="btn line sm" data-act="csv">${t('Download Excel')}</button></div></div>`;
   },
   money(s, today) {
     const l = ledger(s.id, ov.from, ov.to);

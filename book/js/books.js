@@ -48,7 +48,7 @@ PAGES.books = (s, today) => {
    <div class="card"><h3>${t('Things to take care of')}</h3>${advice(s).map(a => `<div class="advice ${a.level}"><span>${a.text}</span>${a.tab ? `<a class="btn line sm" href="#/owner/${a.tab}">${t('Open')}</a>` : ''}</div>`).join('')}</div>
    <div class="card"><h3>${t('Profit and loss')}</h3>${line(t('Income from services'), now_.l.services)}${line(t('Product sales'), now_.l.products)}${line(t('Cost of products sold'), -now_.l.productCost)}${line(t('Commissions'), -now_.commission)}${line(t('Expenses'), -now_.l.expenses)}${line(t(now_.profit < 0 ? 'Net loss' : 'Net profit'), now_.profit, 'total')}
      <p class="mut">${t('Tips belong to your team and are not counted as your income.')}</p>
-     <div class="row"><button class="btn sm" data-act="print">${t('Print')}</button><button class="btn line sm" data-act="pl-csv">${t('Export to Excel (CSV)')}</button></div></div>
+     <div class="row"><button class="btn sm" data-act="print">${t('Print')}</button><button class="btn line sm" data-act="pl-csv">${t('Download Excel')}</button></div></div>
    <div class="card"><h3>${t('Record an expense for today')}</h3><form data-form="move"><input type="hidden" name="type" value="expense">
      <label>${t('For what?')}<select name="note">${QUICK.map(k => `<option>${t(k)}</option>`).join('')}<option>${t('Other')}</option></select></label>${field('Amount', 'name="amount" inputmode="decimal" required')}<button class="btn">${t('Record')}</button></form>
      ${Object.keys(groups).length ? `<h3>${t('Where the money went')}</h3>${bars(Object.entries(groups).sort((a, b) => b[1] - a[1]).map(([k, v]) => [esc(k), v]))}` : ''}</div>
