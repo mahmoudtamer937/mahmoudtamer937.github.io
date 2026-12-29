@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { background: #1B1A17; }
+  body { @apply min-h-screen bg-ink font-sans text-ivory antialiased; }
+  h1, h2, h3 { @apply font-display font-bold; }
+  :focus-visible { outline: 2px solid #E2C08A; outline-offset: 3px; }
+  [dir='rtl'] body { line-height: 1.8; }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-gold { @apply btn border border-goldlight bg-gradient-to-b from-goldlight to-gold text-ink hover:from-ivory hover:to-goldlight; }
+  .btn-line { @apply btn border border-gold/70 text-ivory hover:bg-gold/15; }
+  .btn-ink { @apply btn border border-library text-library hover:bg-library hover:text-ivory; }
+  .field { @apply block w-full min-h-11 rounded-sm border border-library/30 bg-ivory px-3 py-2 text-sm text-ink placeholder:text-library/50; }
+  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wider text-library rtl:tracking-normal; }
+  /* parchment sheet: layered gradients, no image needed */
+  .paper {
+    @apply text-ink;
+    background-color: #EFE3CA;
+    background-image:
+      radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(122, 82, 36, .28)),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .29 0 0 0 0 .14 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .leather {
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.6' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='225' elevation='55'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E"),
+      linear-gradient(100deg, rgba(0,0,0,.55), rgba(0,0,0,0) 16%, rgba(255,255,255,.13) 45%, rgba(0,0,0,0) 70%, rgba(0,0,0,.5));
+    background-blend-mode: soft-light, normal;
+  }
+  .wood { background: linear-gradient(#6b4023, #3a2416 45%, #22130a); box-shadow: inset 0 1px 0 rgba(226,192,138,.45), 0 14px 22px -8px rgba(0,0,0,.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
