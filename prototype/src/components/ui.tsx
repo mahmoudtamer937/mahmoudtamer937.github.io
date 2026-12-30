@@ -4,7 +4,7 @@ import { categoryOf, priceOf, type Item } from '../data';
 import { T } from '../i18n';
 import { go } from '../router';
 import { useApp } from '../state';
-import { Engraving } from './Engraving';
+import { COVERS, SCENES } from '../art';
 
 export function Favorite({ id, className = '' }: { id: string; className?: string }) {
   const { favorites, toggleFavorite, tx } = useApp();
@@ -21,11 +21,13 @@ export function Favorite({ id, className = '' }: { id: string; className?: strin
 /** An "illustrated plate": engraved artwork on the category's leather colour. */
 export function Plate({ item, className = '' }: { item: Item; className?: string }) {
   const cat = categoryOf(item.cat)!;
+  const scene = SCENES[item.cat];
+  // Sample listings of one category share a photograph; each is framed differently.
+  const frame = ['50% 50%', '20% 60%', '80% 45%'][item.id.length % 3];
   return (
-    <div className={`leather relative grid place-items-center overflow-hidden text-goldlight ${className}`} style={{ backgroundColor: cat.leather }}>
-      <span aria-hidden="true" className="absolute inset-2 border border-goldlight/50" />
-      <span aria-hidden="true" className="absolute h-[140%] w-[140%] bg-[repeating-conic-gradient(from_0deg,rgba(226,192,138,.09)_0_4deg,transparent_4deg_12deg)]" />
-      <Engraving id={item.cat} className="relative h-3/5 w-3/5 max-w-40" />
+    <div className={`leather relative grid place-items-center overflow-hidden ${className}`} style={{ backgroundColor: cat.leather }}>
+      <img src={scene ?? COVERS[item.cat]} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: scene ? frame : '50% 45%' }} />
+      <span aria-hidden="true" className="absolute inset-2 border border-goldlight/60" />
     </div>
   );
 }

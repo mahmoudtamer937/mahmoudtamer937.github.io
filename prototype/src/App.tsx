@@ -1,5 +1,6 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useEffect, type ReactNode } from 'react';
+import { Backdrop } from './components/Backdrop';
 import { Layout } from './components/Layout';
 import { categoryOf, itemOf } from './data';
 import { T } from './i18n';
@@ -39,6 +40,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <Backdrop route={page} />
       <Layout page={page}>
         <AnimatePresence mode="wait">
           <motion.div key={key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>

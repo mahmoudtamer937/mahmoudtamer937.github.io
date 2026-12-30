@@ -39,7 +39,7 @@ export function CategoryPage({ cat }: { cat: Category }) {
       <Journal
         left={
           <>
-            <BookCover cat={cat} className="mx-auto mb-5 hidden w-40 lg:flex" />
+            <BookCover cat={cat} className="mx-auto mb-5 hidden w-40 lg:block" />
             <h2 className="mb-3 text-2xl">{tx(T.searchTitle)}</h2>
             <form onSubmit={submit} className="grid grid-cols-2 gap-3" noValidate>
               {cat.fields.map(f => (

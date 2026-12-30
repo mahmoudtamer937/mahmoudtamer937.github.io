@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState, type FormEvent } from 'react';
 import QRCode from 'qrcode';
+import { PHOTOS } from '../art';
 import { Empty, Favorite, Journal, PageTitle, Plate } from '../components/ui';
 import { categoryOf, itemOf, priceOf, type Item } from '../data';
 import { T } from '../i18n';
@@ -168,6 +169,7 @@ export function Confirmation({ reference }: { reference: string }) {
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle sub={tx(T.notReal)}>{tx(T.confirmed)}</PageTitle>
+      <img src={PHOTOS.openbook} alt="" className="mb-5 aspect-[5/2] w-full rounded-md border border-gold object-cover" />
       <motion.article className="paper relative grid overflow-hidden rounded-md shadow-page sm:grid-cols-[1fr_13rem]" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
         <div className="p-6">
           <p className="font-type text-xs">BOOKVO · بوك فو</p>

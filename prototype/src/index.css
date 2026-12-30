@@ -4,7 +4,7 @@
 
 @layer base {
   html { background: #1B1A17; }
-  body { @apply min-h-screen bg-ink font-sans text-ivory antialiased; }
+  body { @apply min-h-screen font-sans text-ivory antialiased; }
   h1, h2, h3 { @apply font-display font-bold; }
   :focus-visible { outline: 2px solid #E2C08A; outline-offset: 3px; }
   [dir='rtl'] body { line-height: 1.8; }

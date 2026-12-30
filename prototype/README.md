@@ -16,4 +16,4 @@ npx vite build --mode single         # one self-contained HTML file
 - `src/components` — books, opening animation, typewriter, listing cards, open-book layout
 - `src/pages` — home, category and results, details, checkout, payment, confirmation, journal, favourites, offers, profile, support
 
-The scenery in `src/assets` was rendered for this project in Blender. The `bookvo` logo is the project's own.
+The photographs and book covers in `src/assets` were supplied by the project owner. The plain covers for cars, sports and more are recolours of one of them.
