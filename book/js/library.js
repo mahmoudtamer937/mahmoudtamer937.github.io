@@ -41,7 +41,7 @@ addEventListener('click', e => {
   const el = e.target.closest(BOOKS);
   if (!el) return;
   const style = el.matches('.sections a') ? getComputedStyle(el.querySelector('svg')) : el.matches('.picker button') ? getComputedStyle(el.querySelector('.ic3d')) : getComputedStyle(el, '::before');
-  const art = style.backgroundImage;
+  const art = style.backgroundImage === 'none' ? 'url("img/bk-fun.webp")' : style.backgroundImage;
   const icon = /bk-(beauty|travel|food|events)/.test(art) ? null : el.querySelector('svg')?.cloneNode(true);
   const book = { art, icon, name: el.querySelector('span:last-child')?.textContent || '' };
   lastBook = el.closest('dialog') ? lastBook : book;
