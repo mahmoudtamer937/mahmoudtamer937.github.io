@@ -1,62 +1,40 @@
-/* هوية المكتبة: صورة ورا كل صفحة، المحتوى على ورق، والأيقونات كتب. للشاشة بس. */
+/* هوية المكتبة، النسخة الهادية: كريمي، صورة واحدة ناعمة، وكتب جلد سادة. للشاشة بس. */
 @media screen{
-:root{--paper:#f4ead6;--leather:#1b1a17;--gold:#b78b57;--shot:url(img/bg-home.webp)}
-html{background:#170d07}
-html body{background:transparent!important}
-html body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(18,9,3,.25),rgba(18,9,3,.55)),var(--shot) center/cover}
-body[data-page=services]{--shot:url(img/bg-services.webp)}
-body[data-page=my]{--shot:url(img/bg-my.webp)}
-body[data-page=owner]{--shot:url(img/bg-owner.webp)}
-body:is([data-page=favs],[data-page=offers]){--shot:url(img/bg-fav.webp)}
-body:is([data-page=about],[data-page=faq],[data-page=terms],[data-page=privacy],[data-page=trust],[data-page=shop]){--shot:url(img/bg-map.webp)}
-/* الإطار: جلد غامق ودهبي */
-html body .top,html body .top::before,html body .top nav{background:var(--leather)!important;border-color:var(--gold)!important}
-html body .top{border-bottom:1px solid var(--gold)!important}
-html body .top .lockup{content:url(brand/logo-light.svg)}
-html body .top .hbtn,html body .top .hbtn *,html body .top nav a,html body .top nav a *{color:#f3e2bd!important}
-html body .top nav a[aria-current=page],html body .top nav a[aria-current=page] *{color:#e9be6b!important}
-html body .demo{background:#5a1f1f!important;color:#fbeeda!important}
-/* الصفحة: ورقة كتاب فوق الصورة */
-html body #app{background:var(--paper)!important;margin-top:130px!important;margin-bottom:24px!important;width:calc(100% - 20px)!important;padding:14px 12px 24px!important;border:1px solid var(--gold);border-radius:6px;outline:4px solid var(--leather);outline-offset:0}
-html body .card,html body dialog{background:#fffaf0!important;border-color:#d8c39a!important}
-html body dialog{border:2px solid var(--gold)!important}
-html body .foot{background:var(--leather)!important;color:#f3e2bd!important}
-html body .foot :is(a,button,p,h4,span){color:#f3e2bd!important}
-html body .foot .lockup{content:url(brand/logo-light.svg)}
-/* الرئيسية: العنوان على الصورة نفسها */
-html body[data-page=""] #app{background:linear-gradient(transparent 215px,var(--paper) 215px)!important;border:0;outline:0;margin-top:0!important;padding-top:0!important}
-html body[data-page=""] main .hero{background:none!important;padding:26px 0 10px!important}
-html body[data-page=""] main .hero h1,html body[data-page=""] main .hero p{color:#fff0d2!important;text-align:center}
-html body[data-page=""] main .hero p{margin-bottom:18px!important}
-html body .hero .filters{border:2px solid var(--gold)!important}
-/* الأقسام كتب */
-html body .cats>div.groups{gap:8px 6px!important}
-html body .cats>div.groups button,html body .cats>div.groups button.on{background:none!important;border:0!important;outline:0!important;position:relative;gap:3px!important;padding:0!important;justify-content:flex-start!important}
-html body .cats>div.groups button::before{content:"";display:block;width:76%;aspect-ratio:33/40;background:var(--bk) center/100% 100%;border-radius:2px 5px 5px 2px;filter:drop-shadow(0 6px 6px rgba(40,20,5,.45));transition:transform .2s}
-html body .cats>div.groups button:hover::before,html body .cats>div.groups button.on::before{transform:translateY(-5px)}
-html body .cats>div.groups button svg{position:absolute;top:26px;left:50%;translate:-42% 0;width:38px!important;height:38px!important;fill:none!important;stroke:#eccd8b!important;color:#eccd8b!important}
-html body #app .cats div.groups button span{color:#2a170a!important;background:none;line-height:1.5}
-.cats button[data-id=beauty]{--bk:url(img/bk-beauty.webp)}.cats button[data-id=health]{--bk:url(img/bk-health.webp)}.cats button[data-id=cars]{--bk:url(img/bk-cars.webp)}
-.cats button[data-id=home]{--bk:url(img/bk-home.webp)}.cats button[data-id=fun]{--bk:url(img/bk-fun.webp)}.cats button[data-id=services]{--bk:url(img/bk-services.webp)}
-.cats button[data-id=travel]{--bk:url(img/bk-travel.webp)}.cats button[data-id=food]{--bk:url(img/bk-food.webp)}.cats button[data-id=events]{--bk:url(img/bk-events.webp)}
-html body .cats>div.groups button:is([data-id=beauty],[data-id=travel],[data-id=food],[data-id=events]) svg{display:none}
-/* الأنشطة وأقسام صاحب المحل: كتب صغيرة */
-html body .svc-grid,.picker{--bk:url(img/bk-fun.webp)}
-.picker button:nth-child(5n+2){--bk:url(img/bk-health.webp)}.picker button:nth-child(5n+3){--bk:url(img/bk-services.webp)}.picker button:nth-child(5n+4){--bk:url(img/bk-home.webp)}.picker button:nth-child(5n+5){--bk:url(img/bk-cars.webp)}
-html body .picker .ic3d{width:66px!important;height:84px!important;border:0!important;border-radius:2px 5px 5px 2px!important;background:var(--bk) center/100% 100%!important;filter:drop-shadow(0 4px 4px rgba(40,20,5,.4));display:grid;place-items:center}
+:root{--paper:#f6f1e7;--ink:#2e2013;--line:#e3d9c4;--gold:#a8823c}
+html,html body{background:var(--paper)!important}
+html body .top,html body .top::before,html body .top nav{background:var(--paper)!important;border-color:var(--line)!important}
+html body .demo{background:transparent!important;color:#8a7458!important;font-size:.8rem!important;padding-block:2px!important}
+/* الرئيسية: صورة هادية بتدوب في الكريمي */
+html body main .hero{background:linear-gradient(rgba(30,18,8,.42),rgba(30,18,8,.42) 45%,var(--paper) 99%),url(img/bg-home.webp) center 60%/cover!important;text-align:center!important;padding:30px 0 22px!important;margin-inline:-16px;border:0!important}
+html body main .hero h1,html body main .hero p{color:#fbf3e2!important}
+html body .hero .filters{margin-inline:16px!important;border:1px solid var(--line)!important;border-radius:14px!important}
+html body #app .finder .btn.line{border:0!important;background:transparent!important;color:#6b5434!important;min-height:0!important;padding-block:2px!important}
+/* صورة صغيرة هادية فوق باقي الصفحات */
+body:is([data-page=services],[data-page=my],[data-page=favs],[data-page=offers],[data-page=owner]) #app::before{content:"";display:block;height:96px;margin:6px 0 16px;border-radius:14px;background:linear-gradient(rgba(246,241,231,.05),rgba(246,241,231,.25)),var(--banner) center 62%/cover}
+body[data-page=services] #app{--banner:url(img/bg-services.webp)}
+body[data-page=my] #app{--banner:url(img/bg-my.webp)}
+body:is([data-page=favs],[data-page=offers]) #app{--banner:url(img/bg-fav.webp)}
+body[data-page=owner] #app{--banner:url(img/bg-owner.webp)}
+/* كل الأيقونات كتاب سادة، بلونين تلاتة هاديين ورمز دهبي رفيع */
+html body .cats>div.groups{gap:18px 8px!important;margin-top:10px!important}
+html body #app .cats>div.groups button,html body #app .cats>div.groups button.on{background:none!important;border:0!important;outline:0!important;box-shadow:none!important;position:relative;gap:6px!important;padding:0!important;min-height:0!important;justify-content:flex-start!important}
+html body #app .cats>div.groups button::before{content:"";display:block;width:58px;height:74px;background:var(--bk) center/100% 100%;border-radius:2px 5px 5px 2px;filter:saturate(.7) brightness(1.15) drop-shadow(0 3px 3px rgba(60,35,10,.22));transition:transform .2s}
+html body #app .cats>div.groups button:hover::before{transform:translateY(-3px)}
+html body #app .cats>div.groups button svg{position:absolute;display:block!important;top:23px;left:50%;translate:-44% 0;width:28px!important;height:28px!important;stroke-width:1.3;fill:none!important;stroke:#ecd59c!important;color:#ecd59c!important}
+html body #app .cats div.groups button span{color:var(--ink)!important;background:none;font-size:.98rem;line-height:1.4}
+.cats button:nth-child(3n+1),.picker button:nth-child(3n+1){--bk:url(img/bk-fun.webp)}
+.cats button:nth-child(3n+2),.picker button:nth-child(3n+2){--bk:url(img/bk-health.webp)}
+.cats button:nth-child(3n),.picker button:nth-child(3n){--bk:url(img/bk-home.webp)}
+html body .picker .ic3d{width:52px!important;height:66px!important;border:0!important;border-radius:2px 5px 5px 2px!important;background:var(--bk) center/100% 100%!important;filter:saturate(.7) brightness(1.15) drop-shadow(0 3px 3px rgba(60,35,10,.2));display:grid;place-items:center}
 html body .picker .ic3d::before,html body .picker .ic3d::after{display:none!important}
-html body .picker .ic3d svg{width:30px!important;height:30px!important;margin-left:8%;fill:none!important;stroke:#eccd8b!important;color:#eccd8b!important}
-html body .sections a,html body .sections a.on{background:none!important;border:0!important;color:#2a170a!important}
-html body .sections a *{color:#2a170a!important}
-html body .sections a svg{box-sizing:border-box;width:66px!important;height:82px!important;padding:24px 15px 24px 20px;background:url(img/bk-fun.webp) center/100% 100%;fill:none!important;stroke:#eccd8b!important;color:#eccd8b!important;filter:drop-shadow(0 5px 5px rgba(40,20,5,.4))!important}
-html body .sections a:nth-child(2) svg{background-image:url(img/bk-health.webp)}html body .sections a:nth-child(3) svg{background-image:url(img/bk-services.webp)}
-html body .sections a:nth-child(4) svg{background-image:url(img/bk-home.webp)}html body .sections a:nth-child(5) svg{background-image:url(img/bk-fun.webp)}html body .sections a:nth-child(6) svg{background-image:url(img/bk-cars.webp)}
-html body .sections a.on{background:#ead9b4!important;border-bottom:3px solid var(--leather)!important}
-dialog:has(img[data-ticket])::before{content:"";display:block;aspect-ratio:3/2;margin-bottom:10px;border-radius:4px;background:url(img/open-book.webp) center/cover}
-@media(min-width:900px){
- html body #app{max-width:1080px;margin-inline:auto!important;padding:24px!important}
- html body[data-page=""] #app{background:linear-gradient(transparent 250px,var(--paper) 250px)!important}
-}
+html body .picker .ic3d svg{width:25px!important;height:25px!important;margin-left:8%;fill:none!important;stroke:#ecd59c!important;color:#ecd59c!important}
+/* لوحة صاحب المكان: رموز رفيعة من غير زحمة */
+html body .sections a,html body .sections a.on{background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;color:var(--ink)!important}
+html body #app .sections a span{color:var(--ink)!important}
+html body .sections a svg{fill:none!important;stroke:var(--gold)!important;color:var(--gold)!important}
+html body .sections a.on{border-bottom-color:var(--ink)!important}
+html body .card{background:#fffcf6!important;border-color:var(--line)!important;border-radius:12px!important}
+dialog:has(img[data-ticket])::before{content:"";display:block;aspect-ratio:3/2;margin-bottom:10px;border-radius:12px;background:url(img/open-book.webp) center/cover}
 /* فتح الكتاب */
 .bookopen{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;display:grid;place-items:center;background:rgba(18,9,3,.72);pointer-events:none;z-index:200}
 .bookopen .book{position:relative;width:min(62vw,270px);aspect-ratio:33/44;perspective:1400px;transform-style:preserve-3d}
@@ -64,45 +42,15 @@ dialog:has(img[data-ticket])::before{content:"";display:block;aspect-ratio:3/2;m
 .bookopen .page{display:grid;place-items:center;text-align:center;padding:16px;background:linear-gradient(90deg,#cdb78c,#f6ecd6 14%,#f6ecd6);color:#2a170a;font-size:1.8rem;font-family:'Amiri',serif}
 .bookopen .lid{background:center/100% 100%;transform-origin:left center;backface-visibility:hidden}
 .bookopen .lid svg{position:absolute;top:30%;left:28%;width:52%;height:auto;fill:none!important;stroke:#eccd8b!important;color:#eccd8b}
-html body #app .sections a.on span{color:#2a170a!important;font-weight:700}
-html body #app .cats>div.groups button{box-shadow:none!important;border:0!important}
-html body[data-page=""] #app{background:linear-gradient(transparent 232px,var(--paper) 232px)!important}
-@media(max-width:600px){
-html body #app .cats>div.groups button::before{width:64%}
-html body #app .cats>div.groups button svg{top:21px;width:32px!important;height:32px!important}
-html body[data-page=""] main .hero{padding:12px 0 6px!important}
-html body[data-page=""] main .hero p{margin-bottom:10px!important}
-html body[data-page=""] #app{background:linear-gradient(transparent 205px,var(--paper) 205px)!important}
-html body #app .finder{margin-block:2px!important}
-}
-
-/* غلاف الجلد حوالين الصفحة */
-html body #app{border:14px solid #3a2416!important;outline:2px solid #b78b57;outline-offset:-9px;border-radius:10px!important;box-shadow:0 18px 40px rgba(0,0,0,.6)!important;background:linear-gradient(90deg,#e6d3ac,#f6ecd6 7% 93%,#e6d3ac)!important;margin-top:90px!important}
-html body[data-page=""] #app{border:0!important;outline:0;box-shadow:none!important;background:none!important;margin-top:0!important}
-html body[data-page=""] .cats>div.groups{background:linear-gradient(#2b170d,#1a0e07)!important;border:2px solid #b78b57!important;border-radius:8px;padding:14px 6px 8px!important}
-html body[data-page=""] #app .cats div.groups button span{color:#f7e3b6!important}
-html body[data-page=""] #app .finder .btn.line{background:#f4ead6!important}
-html body[data-page=""] .cats button.all,html body[data-page=""] .cats button.all *,html body[data-page=""] .pick-hint{color:#f7e3b6!important}
-
 /* صفحات بتتقلب */
 .bookopen .sheet{position:absolute;inset:3px;border-radius:3px 9px 9px 3px;background:linear-gradient(90deg,#c9b084,#f4e8cc 12%,#f8efda);border-right:1px solid #cbb489;transform-origin:left center;backface-visibility:hidden}
 /* الختم بعد الحجز */
 .stamped{position:relative}
 .stamped>.stamp{position:absolute;inset-inline-end:-6px;bottom:-22px;width:clamp(84px,24vw,130px);pointer-events:none;filter:drop-shadow(0 8px 8px rgba(30,15,0,.45))}
-html body dialog#welcome[open]{background:linear-gradient(rgba(18,9,3,.55),rgba(18,9,3,.85)),url(img/bg-home.webp) center/cover!important}
+html body dialog#welcome[open]{background:linear-gradient(rgba(18,9,3,.55),rgba(18,9,3,.8)),url(img/bg-home.webp) center/cover!important}
 html body #welcome :is(p,label,button.alt){color:#fbeeda!important}
 html body #welcome img.word{filter:brightness(0) invert(1) sepia(.35)}
-html body #welcome .go{background:#b78b57!important;color:#1b1a17!important;border-color:#e2c08a!important}
-/* غلاف الجلد حوالين الصفحة */
-html body #app{border:14px solid #3a2416!important;outline:2px solid #b78b57;outline-offset:-9px;border-radius:10px!important;box-shadow:0 18px 40px rgba(0,0,0,.6)!important;background:linear-gradient(90deg,#e6d3ac,#f6ecd6 7% 93%,#e6d3ac)!important;margin-top:90px!important}
-html body[data-page=""] #app{border:0!important;outline:0;box-shadow:none!important;background:none!important;margin-top:0!important}
-html body[data-page=""] .cats>div.groups{background:linear-gradient(#2b170d,#1a0e07)!important;border:2px solid #b78b57!important;border-radius:8px;padding:14px 6px 8px!important}
-html body[data-page=""] #app .cats div.groups button span{color:#f7e3b6!important}
-html body[data-page=""] #app .finder .btn.line{background:#f4ead6!important}
-html body[data-page=""] .cats button.all,html body[data-page=""] .cats button.all *,html body[data-page=""] .pick-hint{color:#f7e3b6!important}
-
-/* صور الأماكن */
-html body .cover{background:linear-gradient(rgba(20,10,4,.2),rgba(20,10,4,.45)),url(img/bg-owner.webp) center/cover!important}
-html body .gallery>*{background:linear-gradient(rgba(20,10,4,.2),rgba(20,10,4,.45)),url(img/bg-home.webp) center/cover!important}
-html body .gallery>*:nth-child(2n){background-image:linear-gradient(rgba(20,10,4,.2),rgba(20,10,4,.45)),url(img/bg-owner.webp)!important}
+html body #welcome .go{background:#f6f1e7!important;color:#2e2013!important;border-color:#f6f1e7!important}
+html body .cover{background:url(img/bg-owner.webp) center/cover!important}
+html body .gallery>*{background:url(img/bg-home.webp) center/cover!important}
 }
