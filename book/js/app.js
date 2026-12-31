@@ -92,10 +92,9 @@ const shopCard = s => `<article class="card" ${color(typeOf(s).group)}>
     <a class="btn acc" href="#/shop/${esc(s.id)}">${t('Book')}</a></div></article>`;
 function home() {
   const countries = Object.keys(COUNTRIES), types = liveTypes();
-  return `${upcomingBanner()}<section class="hero"><h1>${t('Book anything')}</h1>
-  <p>${t('No waiting. No sign-up.')}</p>
+  return `${upcomingBanner()}<section class="hero"><h1>${t('Your spot, saved.')}</h1>
   <div class="filters">
-   <input type="search" data-on="q" placeholder="${t('Shop name or area')}" value="${esc(view.q)}" aria-label="${t('Search')}">
+   <input type="search" data-on="q" placeholder="${t('Where shall we save your spot?')}" value="${esc(view.q)}" aria-label="${t('Search')}">
    <select data-on="gov" aria-label="${t('Region')}">${options(Object.keys(viewRegions()), view.gov, t('All regions'))}</select>
    <select data-on="city" aria-label="${t('City')}">${options(viewRegions()[view.gov] || [], view.city, t('All cities'))}</select>
    <select data-on="sort" aria-label="${t('Sort')}">${opt('rating', t('Top rated'), view.sort)}${opt('price', t('Cheapest'), view.sort)}</select>
@@ -315,7 +314,7 @@ const barberName = (s, id) => dn(s, s.barbers.find(b => b.id === id)?.name || ''
 function confirmation(id) {
   const b = db.bookings.find(x => x.id === id), s = b && shopById(b.shopId);
   if (!s) return `<div class="card">${t('Booking not found.')}</div>`;
-  return `<div class="card"><h1>${t(b.deposit && !b.depositOk ? 'Waiting for your deposit to be confirmed' : 'Booked ✓')}</h1><div class="code">${esc(b.code)}</div>
+  return `<div class="card booked"><h1>${t(b.deposit && !b.depositOk ? 'Waiting for your deposit to be confirmed' : 'Booked, your spot is saved.')}</h1>${b.deposit && !b.depositOk ? '' : '<img class="bigseal" src="brand/seal.webp" alt="">'}<div class="code">${esc(b.code)}</div>
    <p>${b.barberId ? t('{shop} with {barber}', { shop: esc(dn(s, s.name)), barber: esc(barberName(s, b.barberId)) }) : esc(dn(s, s.name))}<br>${dayName(b.date)} · ${time12(b.start)} ${b.start >= 1440 ? t('(after midnight)') : ''}<br>${serviceNames(s, b)} · ${money(b.total, s)}</p>
    <img class="ticket" data-ticket="${esc(b.id)}" alt="${t('Your booking ticket')}">
    <div class="row"><button class="btn acc" data-act="ticket-save" data-id="${esc(b.id)}">${t('Save the ticket')}</button><button class="btn" data-act="ics" data-id="${esc(b.id)}">${t('Add to calendar')}</button><a class="btn line" href="#/my">${t('My bookings')}</a></div></div>`;

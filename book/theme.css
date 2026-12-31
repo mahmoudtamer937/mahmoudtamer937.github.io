@@ -1,45 +1,45 @@
 /* الهوية الكريمي: ختم + BOOKVO. بيتحمّل بعد style.css */
-:root{--ink:#3a2c20;--brand:#3a2c20;--primary:#8a6a2f;--acc:#3a2c20;--acc-ink:#f6f1e7;--bg:#f6f1e7;--card:#fffcf6;--soft:#efe8da;--mut:#4a3522;--line:#ddd2bd;--r-s:2px;--r:3px;--r-l:4px;--shadow:none;--shadow-up:none;--font:'Amiri',serif;--display:'Amiri',serif}
-body{background:#f6f1e7!important;font-size:17px!important;color:#3a2c20}
+:root{--ink:#1e2a44;--brand:#1e2a44;--primary:#8a6a2f;--acc:#1e2a44;--acc-ink:#f1e6d0;--bg:#f1e6d0;--card:#f8f0de;--soft:#e8dbc0;--mut:#414b66;--line:#cbbd9e;--r-s:2px;--r:3px;--r-l:4px;--shadow:none;--shadow-up:none;--font:'Amiri',serif;--display:'Amiri',serif}
+body{background:#f1e6d0!important;font-size:17px!important;color:#1e2a44}
 *{text-shadow:none!important;box-shadow:none!important;letter-spacing:0}
 h1,h2,h3,.hero h1{font-family:'Amiri',serif!important;font-weight:400!important}
-.top,.top::before{background:#f6f1e7!important;backdrop-filter:none!important;border-color:#e6dcc8!important}
-.demo{background:#efe8da!important;color:#4a3522!important;border:0!important;font-size:.85rem!important}
-.hero{background:none!important;color:#3a2c20!important;text-align:start!important;padding:14px 0 18px!important;border:0!important}
-.hero h1{font-size:2.6rem!important;line-height:1.35!important;max-width:none!important;margin:0!important;color:#3a2c20!important}
-.hero p{color:#4a3522!important;font-size:1.1rem!important;margin:0 0 14px!important}
-.hero .filters{background:#fffcf6!important;border:1px solid #d9ccb2!important;border-radius:2px!important;padding:8px!important;margin:0!important}
-.filters input,.filters select,input,select,textarea{background-color:#fffcf6!important;border:1px solid #e6dcc8!important;border-radius:2px!important;color:#3a2c20!important}
+.top,.top::before{background:#f1e6d0!important;backdrop-filter:none!important;border-color:#e6dcc8!important}
+.demo{background:#e8dbc0!important;color:#414b66!important;border:0!important;font-size:.85rem!important}
+.hero{background:none!important;color:#1e2a44!important;text-align:start!important;padding:14px 0 18px!important;border:0!important}
+.hero h1{font-size:2.6rem!important;line-height:1.35!important;max-width:none!important;margin:0!important;color:#1e2a44!important}
+.hero p{color:#414b66!important;font-size:1.1rem!important;margin:0 0 14px!important}
+.hero .filters{background:#f8f0de!important;border:1px solid #d9ccb2!important;border-radius:2px!important;padding:8px!important;margin:0!important}
+.filters input,.filters select,input,select,textarea{background-color:#f8f0de!important;border:1px solid #e6dcc8!important;border-radius:2px!important;color:#1e2a44!important}
 .hero .filters input{border-width:0 0 1px!important}
 .hero .filters select{border:0!important;background-color:#f3ecde!important;font-size:.95rem}
 .steps{display:none!important}
-.finder .btn.line{background:transparent!important;border:1px solid #3a2c20!important;color:#3a2c20!important}
-.btn,button.btn{border-radius:2px!important;font-weight:400!important;background:#3a2c20!important;color:#f6f1e7!important;border:1px solid #3a2c20!important}
-.btn.line,.btn.bad{background:transparent!important;color:#3a2c20!important}
+.finder .btn.line{background:transparent!important;border:1px solid #1e2a44!important;color:#1e2a44!important}
+.btn,button.btn{border-radius:2px!important;font-weight:400!important;background:#1e2a44!important;color:#f1e6d0!important;border:1px solid #1e2a44!important}
+.btn.line,.btn.bad{background:transparent!important;color:#1e2a44!important}
 .cats,.cats>div,.cats .tabs{background:none!important;border:0!important}
 .cats>div{display:flex!important;gap:22px!important;overflow-x:auto;scrollbar-width:none;white-space:nowrap;margin:0 0 4px;padding:6px 0}
-.cats div button{flex:0 0 auto!important;background:none!important;border:0!important;border-bottom:1px solid transparent!important;border-radius:0!important;padding:0 0 4px!important;font-size:1.1rem!important;font-weight:400!important;color:#4a3522!important;min-height:0!important}
+.cats div button{flex:0 0 auto!important;background:none!important;border:0!important;border-bottom:1px solid transparent!important;border-radius:0!important;padding:0 0 4px!important;font-size:1.1rem!important;font-weight:400!important;color:#414b66!important;min-height:0!important}
 .cats div button .chip,.cats div button .ic3d{display:none!important}
-.cats div button.on{color:#3a2c20!important;border-bottom-color:#b79a6b!important}
-.card,.grid>.card{background:#fffcf6!important;border:1px solid #e6dcc8!important;border-radius:3px!important}
+.cats div button.on{color:#1e2a44!important;border-bottom-color:#b79a6b!important}
+.card,.grid>.card{background:#f8f0de!important;border:1px solid #e6dcc8!important;border-radius:3px!important}
 .grid>.card{background:transparent!important;border:0!important}
 .cover{height:210px!important;background:radial-gradient(80% 60% at 28% 18%,#ecdfc7,transparent 70%),linear-gradient(165deg,#d3bb92,#b79a6b 55%,#8d7048)!important}
 .cover>.ic,.cover .ic3d::before,.cover .ic3d::after{display:none!important}
 .cover .ic3d{background:none!important;border:1px solid rgba(255,250,238,.75);border-radius:50%!important}
 .cover .ic3d svg,.shop-head .ic3d svg{stroke:#fffaf0!important;stroke-width:1!important;filter:none!important}
-.cover .tag{background:rgba(255,252,246,.9)!important;color:#3a2c20!important;border-radius:2px!important}
+.cover .tag{background:rgba(255,252,246,.9)!important;color:#1e2a44!important;border-radius:2px!important}
 .card-body{padding:12px 2px 26px!important}
 .card-body h3{font-size:1.45rem!important}
-.card-body .btn{background:transparent!important;color:#3a2c20!important;width:100%}
+.card-body .btn{background:transparent!important;color:#1e2a44!important;width:100%}
 .tag,.badge,.chip,.tab,.tabs button{border-radius:2px!important}
-.top nav{background:#f6f1e7!important;border-top:1px solid #ddd2bd!important}
-.top nav a{font-size:1rem!important;background:none!important;color:#4a3522!important;border-radius:0!important}
-.top nav a[aria-current=page]{color:#3a2c20!important;font-weight:700!important}
+.top nav{background:#f1e6d0!important;border-top:1px solid #cbbd9e!important}
+.top nav a{font-size:1rem!important;background:none!important;color:#414b66!important;border-radius:0!important}
+.top nav a[aria-current=page]{color:#1e2a44!important;font-weight:700!important}
 .top nav a .ic3d,.top nav a .ic{display:none!important}
-.foot{background:#efe8da!important;color:#3a2c20!important}
-dialog{border-radius:4px!important;background:#fffcf6!important}
+.foot{background:#e8dbc0!important;color:#1e2a44!important}
+dialog{border-radius:4px!important;background:#f8f0de!important}
 .cats>div{flex-wrap:nowrap!important;grid-template-columns:none!important}
-.days button.on,.slots button.on,.segs button.on{background:#3a2c20!important;color:#f6f1e7!important;border:1px solid #3a2c20!important}
+.days button.on,.slots button.on,.segs button.on{background:#1e2a44!important;color:#f1e6d0!important;border:1px solid #1e2a44!important}
 .days button,.slots button{border:1px solid #d9ccb2!important;border-radius:2px!important}
 .gallery>*{background:linear-gradient(165deg,#d3bb92,#b79a6b 55%,#8d7048)!important;border-radius:3px!important}
 .gallery .ph .art{display:none!important}
@@ -50,7 +50,7 @@ dialog{border-radius:4px!important;background:#fffcf6!important}
 .grid>.card .card-body h3{font-size:1.45rem!important}
 .top .lockup{height:28px;width:auto;direction:ltr}
 .foot .lockup{height:34px;width:auto}
-#helper-fab,.helper-fab{background:#3a2c20!important;color:#f6f1e7!important;border-radius:50%!important}
+#helper-fab,.helper-fab{background:#1e2a44!important;color:#f1e6d0!important;border-radius:50%!important}
 #helper-fab .ic3d,.helper-fab .ic3d{background:none!important}
 /* الكمبيوتر */
 .hero .filters{max-width:none!important}
@@ -62,34 +62,34 @@ dialog{border-radius:4px!important;background:#fffcf6!important}
 .grid>.card .card-body h3{font-size:1.2rem!important}
 /* أنواع الخدمات باينة كلها تحت الزرارين */
 .cats>div{display:flex!important;flex-wrap:wrap!important;justify-content:center;gap:8px!important;overflow:visible!important;white-space:normal}
-.cats div button,.cats div button.on{background:#fffcf6!important;border:1px solid #b79a6b!important;border-radius:2px!important;padding:6px 14px 9px!important;color:#3a2c20!important;font-size:1.05rem!important}
-.cats div button.on{background:#3a2c20!important;color:#f6f1e7!important}
+.cats div button,.cats div button.on{background:#f8f0de!important;border:1px solid #b79a6b!important;border-radius:2px!important;padding:6px 14px 9px!important;color:#1e2a44!important;font-size:1.05rem!important}
+.cats div button.on{background:#1e2a44!important;color:#f1e6d0!important}
 .custom{margin-top:10px}.custom form.row{gap:8px;flex-wrap:nowrap}.custom input{flex:1;min-width:0}
 /* عروض النهارده وحجز العيلة */
 .offers h2{margin:10px 0 8px;font-size:1.5rem}
 .offers>div{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
-.offer{flex:0 0 min(62%,220px);display:flex;flex-direction:column;background:#3a2c20;color:#f6f1e7;text-decoration:none;border-radius:3px;padding:12px 16px 14px;line-height:1.6}
+.offer{flex:0 0 min(62%,220px);display:flex;flex-direction:column;background:#1e2a44;color:#f1e6d0;text-decoration:none;border-radius:3px;padding:12px 16px 14px;line-height:1.6}
 .offer b{font-size:1.6rem;font-weight:400;color:#d9b877}.offer small{color:#cdbfa8}
-.cover .off{position:absolute;bottom:8px;inset-inline-start:10px;z-index:2;background:#3a2c20;color:#f0d9a8;padding:0 10px 3px;border-radius:2px;font-size:.95rem}
+.cover .off{position:absolute;bottom:8px;inset-inline-start:10px;z-index:2;background:#1e2a44;color:#f0d9a8;padding:0 10px 3px;border-radius:2px;font-size:.95rem}
 .family{margin-bottom:10px}.family .row{flex-wrap:wrap;gap:6px}
-.family button[data-act=who]{font:inherit;background:#fffcf6;border:1px solid #b79a6b;color:#3a2c20;border-radius:2px;padding:3px 14px 6px;cursor:pointer}
-.family button[data-act=who].on{background:#3a2c20;color:#f6f1e7}
+.family button[data-act=who]{font:inherit;background:#f8f0de;border:1px solid #b79a6b;color:#1e2a44;border-radius:2px;padding:3px 14px 6px;cursor:pointer}
+.family button[data-act=who].on{background:#1e2a44;color:#f1e6d0}
 /* أنواع الخدمات هادية، و«كل الخدمات» خط فاصل في النص */
 .cats>div{gap:8px!important}
 .cats div button:not(.all):not(.on){background:transparent!important;border:1px solid #e3d8c2!important;color:#6d5a46!important}
 .cats div button:not(.all){border-radius:99px!important;font-size:1rem!important;padding:3px 14px 7px!important}
-.cats div button.all{flex:1 0 100%!important;flex-direction:row!important;justify-content:center;align-items:center;gap:12px!important;margin-top:6px;padding:4px 0 8px!important;background:transparent!important;border:0!important;border-radius:0!important;color:#3a2c20!important;font-size:1.15rem!important}
+.cats div button.all{flex:1 0 100%!important;flex-direction:row!important;justify-content:center;align-items:center;gap:12px!important;margin-top:6px;padding:4px 0 8px!important;background:transparent!important;border:0!important;border-radius:0!important;color:#1e2a44!important;font-size:1.15rem!important}
 .cats div button.all::before,.cats div button.all::after{content:"";flex:1;height:1px;background:#d9ccb2}
 .cats div button.all b{font-weight:400;color:#a8823c;font-size:1.3rem;line-height:1}
 /* الأقسام الكبيرة: أيقونة رفيعة هادية واسم القسم */
 .cats>div.groups{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:0}
-.cats div.groups button{flex-direction:column!important;align-items:center;justify-content:center;gap:6px!important;min-height:92px!important;padding:12px 4px 10px!important;border-radius:4px!important;background:#fffcf6!important;border:1px solid #e6dcc8!important;color:#3a2c20!important;font-size:1rem!important;line-height:1.4;white-space:normal}
+.cats div.groups button{flex-direction:column!important;align-items:center;justify-content:center;gap:6px!important;min-height:92px!important;padding:12px 4px 10px!important;border-radius:4px!important;background:#f8f0de!important;border:1px solid #e6dcc8!important;color:#1e2a44!important;font-size:1rem!important;line-height:1.4;white-space:normal}
 .cats div.groups button svg{width:30px;height:30px;color:#a8823c}
-.cats div.groups button.on{border-color:#3a2c20!important;background:#f3ecde!important}
-.cats .picked{display:block;margin:10px auto 0;font:inherit;background:#3a2c20;color:#f6f1e7;border:0;border-radius:99px;padding:3px 18px 7px;cursor:pointer}
+.cats div.groups button.on{border-color:#1e2a44!important;background:#f3ecde!important}
+.cats .picked{display:block;margin:10px auto 0;font:inherit;background:#1e2a44;color:#f1e6d0;border:0;border-radius:99px;padding:3px 18px 7px;cursor:pointer}
 @media(min-width:900px){.cats>div.groups{grid-template-columns:repeat(9,minmax(0,1fr))!important}}
 /* أيقونات جوه الأقسام: خط رفيع هادي */
-.picker .ic3d{background:#f6f1e7!important;border:1px solid #e6dcc8;border-radius:50%!important}
+.picker .ic3d{background:#f1e6d0!important;border:1px solid #e6dcc8;border-radius:50%!important}
 .picker .ic3d::before,.picker .ic3d::after{display:none!important}
 .picker .ic3d svg{stroke:#8a6a2f!important;stroke-width:1.2!important;filter:none!important}
 /* رأس وذيل الورقة المطبوعة */
@@ -97,20 +97,20 @@ dialog{border-radius:4px!important;background:#fffcf6!important}
 @media print{
   body{background:#fff!important}
   .print-head,.demo,#helper-fab,.helper,.helper-fab,.notice-pop,.tabs,#wa{display:none!important}
-  #doc-head{display:block;text-align:center;border-bottom:2px solid #a8823c;margin-bottom:14px;padding-bottom:6px;color:#3a2c20}
-  #doc-head h1{margin:0;font-size:2rem}#doc-head p{margin:0;color:#4a3522}#doc-head .doc-title{color:#3a2c20;font-size:1.25rem;margin-top:4px}
-  #doc-foot{display:flex;justify-content:center;align-items:center;gap:14px;border-top:1px solid #a8823c;margin-top:18px;padding-top:10px;break-inside:avoid;color:#4a3522;font-size:.85rem}
+  #doc-head{display:block;text-align:center;border-bottom:2px solid #a8823c;margin-bottom:14px;padding-bottom:6px;color:#1e2a44}
+  #doc-head h1{margin:0;font-size:2rem}#doc-head p{margin:0;color:#414b66}#doc-head .doc-title{color:#1e2a44;font-size:1.25rem;margin-top:4px}
+  #doc-foot{display:flex;justify-content:center;align-items:center;gap:14px;border-top:1px solid #a8823c;margin-top:18px;padding-top:10px;break-inside:avoid;color:#414b66;font-size:.85rem}
   #doc-foot p{margin:0;text-align:center}#doc-foot .lockup{display:block;height:30px;width:auto;margin:0 auto 4px}
 }
 @media print{#doc-head .doc-brand{display:flex;justify-content:center;align-items:center;gap:8px;direction:ltr;margin-bottom:6px}#doc-head .doc-brand img{width:42px;height:42px}#doc-head .doc-brand .word{width:112px;height:auto}.doc-twice{display:none!important}}
 @media print{html,body{background:#fff!important;min-height:0!important;padding-bottom:0!important}}
 img.ticket{display:block;width:100%;max-width:640px;margin:12px auto;aspect-ratio:30/17;height:auto}
 /* كارت صافي المكسب: خلفية غامقة عشان الكلام يبان */
-.card.net{background:#3a2c20!important;color:#f6f1e7!important}.card.net b{color:#e6c88a}.card.net.loss b{color:#ffa69c}.card.net small{color:#d9ccb2}
+.card.net{background:#1e2a44!important;color:#f1e6d0!important}.card.net b{color:#e6c88a}.card.net.loss b{color:#ffa69c}.card.net small{color:#d9ccb2}
 /* الخانات الرئيسية للوحة صاحب المكان */
 .sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.sections a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;background:#fffcf6;border:1px solid #e6dcc8;border-radius:4px;color:#3a2c20;text-decoration:none;text-align:center;line-height:1.4}
-.sections svg{width:30px;height:30px;color:#a8823c}.sections a.on{background:#3a2c20;color:#f6f1e7;border-color:#3a2c20}.sections a.on svg{color:#d9b877}
+.sections a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;background:#f8f0de;border:1px solid #e6dcc8;border-radius:4px;color:#1e2a44;text-decoration:none;text-align:center;line-height:1.4}
+.sections svg{width:30px;height:30px;color:#a8823c}.sections a.on{background:#1e2a44;color:#f1e6d0;border-color:#1e2a44}.sections a.on svg{color:#d9b877}
 nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!important}
 .meter{height:10px;background:#e9e0cd;border-radius:99px;overflow:hidden;margin-bottom:10px}.meter i{display:block;height:100%;background:#a8823c}
 .att{flex-wrap:wrap;gap:8px;border-bottom:1px solid #e6dcc8;padding:8px 0}
@@ -125,15 +125,15 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 .summary details{margin-top:8px}.summary summary{cursor:pointer;color:#8a6a2f}
 .scores{display:flex;justify-content:space-between;gap:6px;margin-bottom:12px;direction:ltr}
 .scores label{flex:1;text-align:center;margin:0}.scores input{position:absolute;opacity:0;width:1px}.scores span{display:block;font-size:2rem;border:1px solid #e6dcc8;border-radius:4px;padding:6px 0;cursor:pointer}
-.scores input:checked+span{background:#3a2c20}.scores input:focus-visible+span{outline:2px solid #a8823c}
+.scores input:checked+span{background:#1e2a44}.scores input:focus-visible+span{outline:2px solid #a8823c}
 .summary .row{padding:6px 0;margin:0}.summary h4{margin:12px 0 4px}
 
 /* ---------- خانة العروض وصفحتها ---------- */
-.offers-door{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:640px;margin:14px auto;padding:12px 18px 15px;background:#3a2c20;color:#f6f1e7;border-radius:3px;text-decoration:none}
+.offers-door{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:640px;margin:14px auto;padding:12px 18px 15px;background:#1e2a44;color:#f1e6d0;border-radius:3px;text-decoration:none}
 .offers-door b{font-family:'Amiri',serif;font-weight:400;font-size:1.35rem;color:#e6c98a}
 .offers-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px}
 .offers-list .offer{width:auto;min-width:0}
-.pick-hint{text-align:center;color:#4a3522;margin:26px 0;font-size:1.1rem}
+.pick-hint{text-align:center;color:#414b66;margin:26px 0;font-size:1.1rem}
 
 /* ---------- الصفحة الرئيسية في النص ---------- */
 .cats div.groups button{width:auto!important}
@@ -146,8 +146,8 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 
 /* ---------- صفحة الخدمات ---------- */
 .svc-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 16px}
-.svc-tabs button{font:inherit;background:#fffcf6;border:1px solid #e3d8c2;border-radius:99px;padding:3px 14px 7px;color:#6d5a46;cursor:pointer}
-.svc-tabs button.on{background:#3a2c20;border-color:#3a2c20;color:#f6f1e7}
+.svc-tabs button{font:inherit;background:#f8f0de;border:1px solid #e3d8c2;border-radius:99px;padding:3px 14px 7px;color:#6d5a46;cursor:pointer}
+.svc-tabs button.on{background:#1e2a44;border-color:#1e2a44;color:#f1e6d0}
 .svc-grid{max-width:900px;margin:0 auto}
 
 .own-items summary{cursor:pointer;color:#8a6a2f;margin-top:8px}.own-items .att span:last-child{display:flex;gap:6px}
@@ -157,14 +157,14 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 .tabs[hidden]{display:none!important}
 .assist-log{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .assist-log p{margin:0;padding:8px 12px;border-radius:12px;max-width:85%;background:#f3ecde}
-.assist-log p.mine{align-self:flex-end;background:#3a2c20;color:#f6f1e7}
+.assist-log p.mine{align-self:flex-end;background:#1e2a44;color:#f1e6d0}
 .assist form{flex-wrap:nowrap}.assist form input{flex:1;min-width:0}
 .assist-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .assist-chips button{font:inherit;font-size:.9rem;background:none;border:1px solid #e3d8c2;border-radius:99px;padding:2px 12px 6px;color:#6d5a46;cursor:pointer}
 .assist form .btn{width:auto!important;flex:0 0 auto!important;margin:0}
 
 /* زرار المحادثة في الشريط اللي فوق، والشباك بيفتح تحته */
-.top .helper-fab{background:none!important;color:#3a2c20!important;width:36px;height:36px}
+.top .helper-fab{background:none!important;color:#1e2a44!important;width:36px;height:36px}
 .top .helper-fab .ic{width:22px;height:22px}
 .helper{top:64px;bottom:auto}
 @media print{.helper-fab{display:none!important}}
@@ -177,24 +177,24 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;overflow:visible!import
 .g-brand{display:flex;justify-content:center;margin:0 0 14px}.g-brand img{height:34px;width:auto}
 
 /* ---------- شاشة أول فتحة: الختم وزرار واحد ---------- */
-#welcome[open]{display:flex;flex-direction:column;width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0;padding:24px 40px 34px;background:#f6f1e7!important;color:#3a2c20;outline:0}
+#welcome[open]{display:flex;flex-direction:column;width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0;padding:24px 40px 34px;background:#f1e6d0!important;color:#1e2a44;outline:0}
 #welcome .mid{margin:auto;width:100%;max-width:320px;display:flex;flex-direction:column;align-items:center}
 #welcome img.seal{height:auto;width:110px}
 #welcome img.word{height:44px;width:auto;margin-top:12px}
-#welcome .go{margin-top:60px;border-radius:4px;background:#3a2c20;color:#f6f1e7;font-family:'Amiri',serif;font-weight:400;font-size:1.35rem;padding:8px 12px 13px}
+#welcome .go{margin-top:60px;border-radius:4px;background:#1e2a44;color:#f1e6d0;font-family:'Amiri',serif;font-weight:400;font-size:1.35rem;padding:8px 12px 13px}
 #welcome .other{position:relative;margin:16px 0 0;font-family:'Amiri',serif;font-weight:400;font-size:1.15rem;color:#8a6a2f;padding:4px 12px 8px;cursor:pointer}
 #welcome .other select{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;margin:0;cursor:pointer}
 #welcome .other:focus-within{outline:2px solid #a8823c;border-radius:4px}
-#welcome .alt{align-self:center;margin:0;color:#4a3522;text-decoration:none;font-family:'Amiri',serif;font-size:1.05rem}
+#welcome .alt{align-self:center;margin:0;color:#414b66;text-decoration:none;font-family:'Amiri',serif;font-size:1.05rem}
 
 /* ---------- أوضح: كتابة أغمق وأكبر، وأيقونات مليانة (الشاشة بس) ---------- */
 @media screen{
-:root{--mut:#4a3522;--ic-line:#4a3310;--ic-fill:#e3c98f}
+:root{--mut:#414b66;--ic-line:#1e2a44;--ic-fill:#f1e6d0}
 html{font-size:108%}
-body{font-size:16.2px;color:#1f1308}
+body{font-size:16.2px;color:#131b30}
 body *:not(svg):not(svg *){font-weight:700!important;-webkit-text-stroke-width:.3px}
 h1,h1 *{-webkit-text-stroke-width:0!important}
-h2,h3{color:#1f1308}
+h2,h3{color:#131b30}
 .sub,.muted,small,.hint,.foot a,.foot button{color:#452f1c!important}
 .top nav a{color:#3f2e1c!important}
 .top nav a[aria-current]{color:#24170c!important;box-shadow:inset 0 -3px 0 #8a6420}
@@ -209,23 +209,23 @@ h1+p{margin-block:0 6px!important}
 .finder .btn{margin-block:0!important;padding-block:8px!important}
 .cats,.cats>div{margin-top:6px!important}
 .cats div.groups{gap:6px!important}
-.cats div.groups button{color:#1f1308!important;font-size:.95rem!important;white-space:nowrap;padding-block:4px!important;min-height:0!important;gap:0!important;line-height:1.5!important}
+.cats div.groups button{color:#131b30!important;font-size:.95rem!important;white-space:nowrap;padding-block:4px!important;min-height:0!important;gap:0!important;line-height:1.5!important}
 .cats div.groups button svg{width:30px!important;height:30px!important}
-.cats div.groups button:not(.on) *:not(svg):not(svg *){color:#1f1308!important}
+.cats div.groups button:not(.on) *:not(svg):not(svg *){color:#131b30!important}
 
 /* الأيقونات */
 .cats div.groups button svg,.svc-grid .ic3d svg,.sections a svg,.sections button svg,button[data-act=assist] svg{fill:var(--ic-fill)!important;stroke:var(--ic-line)!important;color:var(--ic-line)!important;stroke-width:1.6!important}
-.svc-grid .ic3d{border-width:1.8px!important;border-color:#8a6420!important;background:#fffcf6!important}
+.svc-grid .ic3d{border-width:1.8px!important;border-color:#8a6420!important;background:#f8f0de!important}
 .svc-grid .ic3d svg{width:30px!important;height:30px!important}
 .svc-grid button{color:#24170c!important;font-size:1rem!important}
 .sections a svg,.sections button svg,button[data-act=assist] svg{width:38px!important;height:38px!important}
-.sections a,.sections button{color:#1f1308!important;border-color:#cbb68e!important}
-.sections a.on,.sections a.on *,.tabs a.on,.tabs a.on *{color:#fffcf6!important}
-.sections a.on{border-color:#3a2c20!important}
+.sections a,.sections button{color:#131b30!important;border-color:#cbb68e!important}
+.sections a.on,.sections a.on *,.tabs a.on,.tabs a.on *{color:#f8f0de!important}
+.sections a.on{border-color:#1e2a44!important}
 .sections a.on svg{fill:#8a6420!important;stroke:#f0d9a8!important;color:#f0d9a8!important}
-.tabs a:not(.on),.svc-tabs button:not(.on){color:#1f1308!important;border-color:#cbb68e!important}
-.svc-tabs button.on,.svc-tabs button.on *{color:#fffcf6!important}
-.gallery .ph .ic3d,.cover .ic3d{border-width:2px!important;border-color:#fffcf6!important;background:rgba(58,44,32,.55)}
-.gallery .ph .ic3d svg,.cover .ic3d svg{stroke-width:1.9!important;stroke:#fffcf6!important}
+.tabs a:not(.on),.svc-tabs button:not(.on){color:#131b30!important;border-color:#cbb68e!important}
+.svc-tabs button.on,.svc-tabs button.on *{color:#f8f0de!important}
+.gallery .ph .ic3d,.cover .ic3d{border-width:2px!important;border-color:#f8f0de!important;background:rgba(58,44,32,.55)}
+.gallery .ph .ic3d svg,.cover .ic3d svg{stroke-width:1.9!important;stroke:#f8f0de!important}
 }
 @media screen and (max-width:360px){.cats div.groups button{white-space:normal}}

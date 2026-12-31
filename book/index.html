@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bookvo | احجز ميعادك</title>
 <meta name="description" content="منصة حجز لكل حاجة: دكتور، فندق، ملعب، مغسلة، صنايعي، حلاق وغيرهم. ولصاحب النشاط: المواعيد والخزنة والمخزون وتقفيل اليوم في مكان واحد.">
-<meta name="theme-color" content="#f6f1e7">
+<meta name="theme-color" content="#f1e6d0">
 <meta property="og:title" content="Bookvo | احجز ميعادك">
 <meta property="og:description" content="احجز أي حاجة من غير انتظار.">
 <meta property="og:image" content="https://mahmoudtamer937.github.io/book/brand/share.png">
@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="library.css">
 <style>
-#splash{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:20px;background:#f6f1e7;color:#3a2c20;font-family:'Amiri',serif;transition:opacity .35s}
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:20px;background:#f1e6d0;color:#1e2a44;font-family:'Amiri',serif;transition:opacity .35s}
 #splash .seal{width:132px;height:132px;animation:stamp 1.3s ease-in-out infinite}
 #splash .word{width:250px;height:auto}
 #splash p{margin:0;font-size:1.25rem;color:#7d6a55}
@@ -34,7 +34,7 @@
 <div id="splash" role="status" aria-label="Loading">
 <img class="seal" src="brand/seal.webp" alt="" width="132" height="132">
 <img class="word" src="brand/word.svg" alt="Bookvo" width="250" height="43">
-<p>احجز أي حاجة</p>
+<p>مكانك محفوظ</p>
 </div>
 <header class="top"><div class="wrap">
 <a class="logo" href="#/"><img class="lockup" src="brand/logo.svg" alt="Bookvo"></a>
@@ -53,7 +53,7 @@
 <main id="app" class="wrap"><p style="text-align:center;padding:48px 0;font-weight:600">بنحمّل…</p></main>
 <footer class="foot"><div class="wrap">
 <a class="logo" href="#/"><img class="lockup" src="brand/logo.svg" alt="Bookvo"></a>
-<p data-t="Book anything"></p>
+<p data-t="Your spot, saved."></p>
 <div class="foot-cols">
  <nav><h4 data-t="Find by"></h4><button data-act="all-services" data-t="Service"></button><button data-act="find-area" data-t="Region"></button></nav>
  <nav><h4>Bookvo</h4><a href="#/about" data-t="About us"></a><a href="#/trust" data-t="Trust and safety"></a><a href="guides/" data-t="Guides"></a><button data-act="game" id="game-link" data-t="Pick a card and win" hidden></button></nav>
@@ -114,7 +114,7 @@
 const endSplash = () => { const el = document.getElementById('splash'); if (!el) return; el.classList.add('done'); setTimeout(() => el.remove(), 400); };
 setTimeout(endSplash, Math.max(0, 2600 - performance.now())); // النت بطيء: نفتح الصفحة والبيانات تكمل وراها
 const tagline = document.querySelector('#splash p');
-try { if ((localStorage.getItem('miaadak.lang') || 'ar') !== 'ar') tagline.textContent = 'Book anything'; } catch (e) { /* التخزين مقفول */ }
+try { if ((localStorage.getItem('miaadak.lang') || 'ar') !== 'ar') tagline.textContent = 'Your spot, saved.'; } catch (e) { /* التخزين مقفول */ }
 start().finally(() => setTimeout(endSplash, Math.max(0, 500 - performance.now())));
 /* أول مرة: شاشة اختيار الدولة مش محتاجة بيانات، فبتظهر على طول والبيانات تكمل وراها */
 try { if (!localStorage.getItem('miaadak.country')) setTimeout(endSplash, Math.max(0, 700 - performance.now())); } catch (e) { /* التخزين مقفول */ }
@@ -122,7 +122,7 @@ try { if (!localStorage.getItem('miaadak.country')) setTimeout(endSplash, Math.m
 setTimeout(() => {
   const wait = document.querySelector('#app>p:only-child');
   if (!wait || !/…$/.test(wait.textContent)) return;
-  const en = tagline.textContent === 'Book anything';
+  const en = tagline.textContent === 'Your spot, saved.';
   wait.insertAdjacentHTML('afterend', `<p style="text-align:center">${en ? 'The connection is slow.' : 'النت بطيء، استنى شوية أو جرّب تاني.'}</p><p style="text-align:center"><button class="btn" onclick="location.reload()">${en ? 'Try again' : 'حاول تاني'}</button></p>`);
 }, 8000);
 </script>
